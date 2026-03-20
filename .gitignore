@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+target/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Build
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+*.db
+*.h2.db
+
+# Environment
+.env
+.env.local
+
+# Backup
+*.bak
+*.backup
