@@ -1,0 +1,376 @@
+Vue 文件图标检查报告
+生成时间: 2026-03-15T00:32:35.323928
+检查目录: D:\forpath-refactor\forpath-web\src
+发现问题文件数: 46
+
+============================================================
+详细报告
+============================================================
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\competence\index.vue
+------------------------------------------------------------
+导入的图标: Document, Warning, Grid, ArrowLeft, User, Delete, Plus, Odometer, TrendCharts, Histogram, Clock, CollectionTag, Search, DocumentChecked, RefreshRight, Download, Refresh, Boxes, Calendar
+使用的图标: Document, Warning, Grid, User, Key, Plus, Odometer, TrendCharts, Histogram, Clock, CollectionTag, Search, FirstAidKit, DocumentChecked, RefreshRight, Download, Refresh, Check, Calendar
+错误: 未导入但使用的图标: Key, FirstAidKit, Check
+修复建议: 需要添加导入: import { Key, FirstAidKit, Check } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\confidentiality\index.vue
+------------------------------------------------------------
+导入的图标: Lock, View, List, Search, InfoFilled, Plus
+使用的图标: Lock, View, Clock, List, Search, InfoFilled, Check, Calendar, Plus
+错误: 未导入但使用的图标: Clock, Check, Calendar
+修复建议: 需要添加导入: import { Clock, Check, Calendar } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\corrective\index.vue
+------------------------------------------------------------
+导入的图标: Document, Edit, Warning, CircleClose, ArrowLeft, View, CircleCheck, Delete, Tools, Plus, TrendCharts, Clock, QuestionFilled, CollectionTag, List, Search, Timer, Download, Share, Boxes, Check
+使用的图标: Document, Edit, CircleClose, ArrowLeft, View, User, CircleCheck, Delete, Tools, Plus, TrendCharts, ScaleToOriginal, QuestionFilled, List, Search, Setting, Download, Share, OfficeBuilding, Boxes, Check
+错误: 未导入但使用的图标: User, ScaleToOriginal, Setting, OfficeBuilding
+修复建议: 需要添加导入: import { User, ScaleToOriginal, Setting, OfficeBuilding } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\critical-value\index.vue
+------------------------------------------------------------
+导入的图标: View, List, Search, PhoneFilled, Check, Plus
+使用的图标: View, Clock, WarningFilled, List, Check, Search, PhoneFilled, CircleCheck, Plus, Phone
+错误: 未导入但使用的图标: Clock, WarningFilled, CircleCheck, Phone
+修复建议: 需要添加导入: import { Clock, WarningFilled, CircleCheck, Phone } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\data-backup\index.vue
+------------------------------------------------------------
+导入的图标: View, Download, Refresh, PieChart, List, Boxes, Setting, RefreshLeft, Edit, InfoFilled, Delete, Plus, Check
+使用的图标: Loading, Download, Clock, Refresh, PieChart, List, Boxes, Setting, Coin, RefreshLeft, InfoFilled, Edit, Delete, Calendar, Plus, Collection
+错误: 未导入但使用的图标: Loading, Clock, Coin, Calendar, Collection
+修复建议: 需要添加导入: import { Loading, Clock, Coin, Calendar, Collection } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\department\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, Folder, SetUp, OfficeBuilding, Refresh, Search, User, FirstAidKit, Edit, Connection, Delete, Plus
+使用的图标: ArrowLeft, Folder, SetUp, OfficeBuilding, Refresh, UserFilled, User, FirstAidKit, Edit, Connection, Delete, Remove, Plus
+错误: 未导入但使用的图标: UserFilled, Remove
+修复建议: 需要添加导入: import { UserFilled, Remove } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\approach.vue
+------------------------------------------------------------
+导入的图标: Lock, ArrowLeft, View, Download, FolderOpen, List, Document, Star, Edit, Check
+使用的图标: Lock, Medal, ArrowLeft, Connection, Folder, Share, List, Document, Star, Warning, Check, Grid, Sunny, Link
+错误: 未导入但使用的图标: Medal, Connection, Folder, Share, Warning, Grid, Sunny, Link
+修复建议: 需要添加导入: import { Medal, Connection, Folder, Share, Warning, Grid, Sunny, Link } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\editor.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, ArrowRight, ArrowLeftBold, List, Bottom, Check, Grid
+使用的图标: ArrowLeft, ArrowRight, ArrowLeftBold, List, Document, Bottom, Check, Grid
+错误: 未导入但使用的图标: Document
+修复建议: 需要添加导入: import { Document } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\hierarchy.vue
+------------------------------------------------------------
+导入的图标: DocumentAdd, ArrowLeft, View, FolderOpen, Refresh, OfficeBuilding, Fold, Magic, Search, User, Expand, Edit, Connection, Delete, Warning, Tools, Plus
+使用的图标: DocumentAdd, ArrowLeft, View, FolderOpen, Refresh, OfficeBuilding, Fold, Magic, Document, User, Expand, Connection, Tools, Plus
+错误: 未导入但使用的图标: Document
+修复建议: 需要添加导入: import { Document } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, Search, Edit, Delete, Plus, Collection
+使用的图标: ArrowLeft, View, Folder, Search, Edit, Delete, Upload, Plus, Collection
+错误: 未导入但使用的图标: Folder, Upload
+修复建议: 需要添加导入: import { Folder, Upload } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\quality-responsibility.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Delete, Clock, OfficeBuilding, Search, User, Edit, Grid, Plus
+使用的图标: ArrowLeft, RefreshRight, Delete, Clock, OfficeBuilding, Search, User, Edit, Check, Grid, DocumentChecked, Plus
+错误: 未导入但使用的图标: Check, DocumentChecked
+修复建议: 需要添加导入: import { Check, DocumentChecked } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\sop.vue
+------------------------------------------------------------
+导入的图标: View, ArrowLeft, List, Edit, Check, Delete, Plus
+使用的图标: ArrowLeft, View, List, Document, Edit, Check, Delete, Plus
+错误: 未导入但使用的图标: Document
+修复建议: 需要添加导入: import { Document } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\system.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, Download, Folder, Document, Edit, InfoFilled, Delete, Plus
+使用的图标: Document, Edit, Connection, FolderChecked, CircleCheck, RefreshLeft, Delete, Plus, Loading, Folder, Setting, Notebook, DocumentChecked, Back, Link, Refresh, OfficeBuilding, Shield, InfoFilled
+错误: 未导入但使用的图标: Connection, FolderChecked, CircleCheck, RefreshLeft, Loading, Setting, Notebook, DocumentChecked, Back, Link, Refresh, OfficeBuilding, Shield
+修复建议: 需要添加导入: import { Connection, FolderChecked, CircleCheck, RefreshLeft, Loading, Setting, Notebook, DocumentChecked, Back, Link, Refresh, OfficeBuilding, Shield } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\document\view.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, Folder, Document, User, Printer, Edit, Calendar
+使用的图标: ArrowLeft, DocumentDelete, Folder, Document, User, Printer, Edit, Warning, Calendar
+错误: 未导入但使用的图标: DocumentDelete, Warning
+修复建议: 需要添加导入: import { DocumentDelete, Warning } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\equipment\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, Download, List, Search, Edit, Delete, DocumentChecked, Tools, Plus, TrendCharts
+使用的图标: ArrowLeft, RefreshRight, Download, ScaleToOriginal, List, Document, Search, FirstAidKit, Warning, CircleCheck, Edit, DocumentChecked, Tools, Bell, Plus, Collection, TrendCharts
+错误: 未导入但使用的图标: RefreshRight, ScaleToOriginal, Document, FirstAidKit, Warning, CircleCheck, Bell, Collection
+修复建议: 需要添加导入: import { RefreshRight, ScaleToOriginal, Document, FirstAidKit, Warning, CircleCheck, Bell, Collection } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\help\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, ChatDotRound, QuestionFilled, Search, Document, Phone
+使用的图标: ArrowLeft, Menu, VideoPlay, Service, QuestionFilled
+错误: 未导入但使用的图标: Menu, VideoPlay, Service
+修复建议: 需要添加导入: import { Menu, VideoPlay, Service } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\improvement\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, List, Search, Edit, CircleCheck, Delete, Timer, Plus, TrendCharts
+使用的图标: View, List, Edit, Check, Top, Plus, Back
+错误: 未导入但使用的图标: Check, Top, Back
+修复建议: 需要添加导入: import { Check, Top, Back } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\information-system\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, Delete, Refresh, Computer, List, Search, Document, Monitor, Warning, Grid, Plus
+使用的图标: Delete, Refresh, List, Search, CircleCheck, Monitor, Warning, InfoFilled, Edit, CircleClose, Plus
+错误: 未导入但使用的图标: CircleCheck, InfoFilled, Edit, CircleClose
+修复建议: 需要添加导入: import { CircleCheck, InfoFilled, Edit, CircleClose } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\inspection\customer-requirement.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, Edit, Delete, Plus
+使用的图标: Clock, OfficeBuilding, List, Search, Star, CircleCheck, Plus
+错误: 未导入但使用的图标: Clock, OfficeBuilding, Star, CircleCheck
+修复建议: 需要添加导入: import { Clock, OfficeBuilding, Star, CircleCheck } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\inspection\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Search, Edit, Delete, Plus
+使用的图标: ArrowLeft, FirstAidKit
+错误: 未导入但使用的图标: FirstAidKit
+修复建议: 需要添加导入: import { FirstAidKit } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\inspection\nonconforming-results.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, List, Search, CircleCheck, Warning, Edit, Delete, Plus
+使用的图标: WarningFilled, ArrowLeft, Plus
+错误: 未导入但使用的图标: WarningFilled
+修复建议: 需要添加导入: import { WarningFilled } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\inspection\pathology-report.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, Download, List, Search, Document, Edit, CircleCheck, Delete, Plus
+使用的图标: Files, ArrowLeft, Plus
+错误: 未导入但使用的图标: Files
+修复建议: 需要添加导入: import { Files } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\inspection\processing-tracking.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, List, Search, CircleCheck, Delete, Timer
+使用的图标: Refresh, View, ArrowLeft
+错误: 未导入但使用的图标: Refresh
+修复建议: 需要添加导入: import { Refresh } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\inspection\report-management.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, Edit, Delete, Plus
+使用的图标: Search, DocumentChecked, ArrowLeft
+错误: 未导入但使用的图标: DocumentChecked
+修复建议: 需要添加导入: import { DocumentChecked } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\iso15189\assessment.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, Edit, Check, Delete, DocumentChecked, Plus
+使用的图标: WarningFilled, Document, Edit, Grid, ArrowLeft, User, CircleCheck, Tools, Plus, List, FirstAidKit, DocumentChecked, DataAnalysis, Download, OfficeBuilding, Printer, InfoFilled, Check, Calendar
+错误: 未导入但使用的图标: WarningFilled, Document, Grid, User, CircleCheck, Tools, FirstAidKit, DataAnalysis, OfficeBuilding, Printer, InfoFilled, Calendar
+修复建议: 需要添加导入: import { WarningFilled, Document, Grid, User, CircleCheck, Tools, FirstAidKit, DataAnalysis, OfficeBuilding, Printer, InfoFilled, Calendar } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\iso15189\equipment-collection.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, Edit, Delete, Plus
+使用的图标: Cpu, More, Delete, ArrowLeft, ArrowRight, WarningFilled, InfoFilled, CircleCheck, Warning, CircleClose, Upload, Edit, Tools, Plus
+错误: 未导入但使用的图标: Cpu, More, ArrowRight, WarningFilled, InfoFilled, CircleCheck, Warning, CircleClose, Upload, Tools
+修复建议: 需要添加导入: import { Cpu, More, ArrowRight, WarningFilled, InfoFilled, CircleCheck, Warning, CircleClose, Upload, Tools } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\iso15189\facility-collection.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, Document, Edit, Delete, Plus
+使用的图标: ArrowLeft, ArrowRight, WarningFilled, OfficeBuilding, MostlyCloudy, Ruler, Shield, UploadFilled, Document, Warning, Check, Upload, MapLocation, EditPen
+错误: 未导入但使用的图标: ArrowRight, WarningFilled, OfficeBuilding, MostlyCloudy, Ruler, Shield, UploadFilled, Warning, Check, Upload, MapLocation, EditPen
+修复建议: 需要添加导入: import { ArrowRight, WarningFilled, OfficeBuilding, MostlyCloudy, Ruler, Shield, UploadFilled, Warning, Check, Upload, MapLocation, EditPen } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\iso15189\resource-collection.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, Edit, Delete, Plus
+使用的图标: ArrowLeft, WarningFilled, OfficeBuilding, CircleCheckFilled, Document, User, Edit, CircleCheck, DocumentChecked, Tools, Plus, Upload
+错误: 未导入但使用的图标: WarningFilled, OfficeBuilding, CircleCheckFilled, Document, User, CircleCheck, DocumentChecked, Tools, Upload
+修复建议: 需要添加导入: import { WarningFilled, OfficeBuilding, CircleCheckFilled, Document, User, CircleCheck, DocumentChecked, Tools, Upload } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\iso15189\wizard.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, FolderOpen, Magic, List, InfoFilled, Check, Delete, DocumentChecked, Collection
+使用的图标: WarningFilled, VideoPlay, CircleCheckFilled, Document, Promotion, Warning, Tickets, CopyDocument, ArrowLeft, ArrowRight, DataLine, User, FolderAdd, CircleCheck, RefreshLeft, Plus, Trophy, FolderOpen, Clock, Search, DocumentChecked, DataAnalysis, Download, Printer, InfoFilled, Check, Calendar
+错误: 未导入但使用的图标: WarningFilled, VideoPlay, CircleCheckFilled, Document, Promotion, Warning, Tickets, CopyDocument, ArrowRight, DataLine, User, FolderAdd, CircleCheck, RefreshLeft, Plus, Trophy, Clock, Search, DataAnalysis, Download, Printer, Calendar
+修复建议: 需要添加导入: import { WarningFilled, VideoPlay, CircleCheckFilled, Document, Promotion, Warning, Tickets, CopyDocument, ArrowRight, DataLine, User, FolderAdd, CircleCheck, RefreshLeft, Plus, Trophy, Clock, Search, DataAnalysis, Download, Printer, Calendar } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\lab-director\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, OfficeBuilding, UserFilled, List, Search, User, Edit, Delete, Plus, Phone
+使用的图标: ArrowLeft, View, Clock, Camera, UserFilled, Checked, Check, User, CircleCheck, DocumentChecked, Timer, Calendar, Plus, TrendCharts
+错误: 未导入但使用的图标: Clock, Camera, Checked, Check, CircleCheck, DocumentChecked, Timer, Calendar, TrendCharts
+修复建议: 需要添加导入: import { Clock, Camera, Checked, Check, CircleCheck, DocumentChecked, Timer, Calendar, TrendCharts } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\legal-entity\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, OfficeBuilding, List, Search, Edit, Delete, Plus
+使用的图标: ArrowLeft, RefreshRight, View, WarningFilled, OfficeBuilding, List, Search, Edit, Check, Plus
+错误: 未导入但使用的图标: WarningFilled, Check
+修复建议: 需要添加导入: import { WarningFilled, Check } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\management-review\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Search, User, Edit, Check, Delete, Management, Calendar, Plus
+使用的图标: ArrowLeft, View, List, Document, Bookmark, Edit, Check, Plus, TrendCharts
+错误: 未导入但使用的图标: Document, Bookmark, TrendCharts
+修复建议: 需要添加导入: import { Document, Bookmark, TrendCharts } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\nonconformity\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, WarningFilled, List, Search, Edit, CircleCheck, Delete, Plus
+使用的图标: ArrowLeft, View, Download, List, Document, Warning, Edit, Plus, Collection
+错误: 未导入但使用的图标: Download, Document, Warning, Collection
+修复建议: 需要添加导入: import { Download, Document, Warning, Collection } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\personnel\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, UserFilled, List, Search, Edit, Delete, Plus
+使用的图标: ArrowLeft, View, Download, List, Document, Search, User, Edit, RefreshLeft, Delete, Plus, Collection, Check
+错误: 未导入但使用的图标: Document, User, RefreshLeft, Collection, Check
+修复建议: 需要添加导入: import { Document, User, RefreshLeft, Collection, Check } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\qc\dashboard.vue
+------------------------------------------------------------
+导入的图标: Histogram, Download, Search, Warning, Check, Edit, TrendCharts
+使用的图标: ArrowDown, Document, Picture, Warning, CircleClose, ArrowUp, Medal, View, UserFilled, Minus, User, CircleCheck, Watermelon, ColdDrink, TrendCharts, Trophy, List, Search, Aim, Timer, DataAnalysis, Filter, Check, Calendar, Collection
+错误: 未导入但使用的图标: ArrowDown, Document, Picture, CircleClose, ArrowUp, Medal, View, UserFilled, Minus, User, CircleCheck, Watermelon, ColdDrink, Trophy, List, Aim, Timer, DataAnalysis, Filter, Calendar, Collection
+修复建议: 需要添加导入: import { ArrowDown, Document, Picture, CircleClose, ArrowUp, Medal, View, UserFilled, Minus, User, CircleCheck, Watermelon, ColdDrink, Trophy, List, Aim, Timer, DataAnalysis, Filter, Calendar, Collection } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\qc\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, Histogram, View, List, Search, Edit, Delete, Plus
+使用的图标: DocumentAdd, List, Document, Warning, CircleCheck, Edit, CircleClose, Plus, TrendCharts
+错误: 未导入但使用的图标: DocumentAdd, Document, Warning, CircleCheck, CircleClose, TrendCharts
+修复建议: 需要添加导入: import { DocumentAdd, Document, Warning, CircleCheck, CircleClose, TrendCharts } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\quick-start-guide\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, View, List, Document, Boxes
+使用的图标: ArrowRightBold, Money, Folder, Box, WarningFilled, Sunny, QuestionFilled, CircleCheckFilled, List, Check, Document, Boxes, Promotion, Printer, InfoFilled, CircleCheck, Calendar, TrendCharts
+错误: 未导入但使用的图标: ArrowRightBold, Money, Folder, Box, WarningFilled, Sunny, QuestionFilled, CircleCheckFilled, Check, Promotion, Printer, InfoFilled, CircleCheck, Calendar, TrendCharts
+修复建议: 需要添加导入: import { ArrowRightBold, Money, Folder, Box, WarningFilled, Sunny, QuestionFilled, CircleCheckFilled, Check, Promotion, Printer, InfoFilled, CircleCheck, Calendar, TrendCharts } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\reagent\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, FirstAidKit, Edit, Delete, Plus
+使用的图标: ArrowLeft, View, Download, Search, Edit, Delete, CircleClose, Plus
+错误: 未导入但使用的图标: CircleClose
+修复建议: 需要添加导入: import { CircleClose } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\resource\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Boxes, Search, Edit, Delete, Plus
+使用的图标: ArrowLeft, ArrowRight, HomeFilled, Boxes, User, Tools
+错误: 未导入但使用的图标: ArrowRight, HomeFilled, User, Tools
+修复建议: 需要添加导入: import { ArrowRight, HomeFilled, User, Tools } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\risk\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Search, Warning, Edit, Delete, Plus, Check
+使用的图标: ArrowLeft, View, Delete, List, InfoFilled, Warning, Edit, Plus
+错误: 未导入但使用的图标: InfoFilled
+修复建议: 需要添加导入: import { InfoFilled } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\sample-disposal\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Search, Boxes, DeleteFilled, Edit, Check, Delete, Plus
+使用的图标: Clock, Refresh, List, Boxes, Search, User, Warning, CircleCheck, Delete, CircleClose, Calendar
+错误: 未导入但使用的图标: Clock, Refresh, User, Warning, CircleCheck, CircleClose, Calendar
+修复建议: 需要添加导入: import { Clock, Refresh, User, Warning, CircleCheck, CircleClose, Calendar } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\statistics\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, Download, List, Search, TrendCharts
+使用的图标: View, Download, Trophy, TrendUp, PieChart, Document, User, Grid, Tools, TrendCharts
+错误: 未导入但使用的图标: Trophy, TrendUp, PieChart, Document, User, Grid, Tools
+修复建议: 需要添加导入: import { Trophy, TrendUp, PieChart, Document, User, Grid, Tools } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\system-config\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Search, Setting, Edit, Check, Delete, Plus
+使用的图标: Lock, VideoPlay, Promotion, ArrowLeft, ChatDotSquare, Message, Monitor, CircleCheck, RefreshLeft, Key, Bell, SwitchButton, Clock, List, FirstAidKit, Switch, DocumentChecked, Upload, OfficeBuilding, Phone
+错误: 未导入但使用的图标: Lock, VideoPlay, Promotion, ChatDotSquare, Message, Monitor, CircleCheck, RefreshLeft, Key, Bell, SwitchButton, Clock, FirstAidKit, Switch, DocumentChecked, Upload, OfficeBuilding, Phone
+修复建议: 需要添加导入: import { Lock, VideoPlay, Promotion, ChatDotSquare, Message, Monitor, CircleCheck, RefreshLeft, Key, Bell, SwitchButton, Clock, FirstAidKit, Switch, DocumentChecked, Upload, OfficeBuilding, Phone } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\system-log\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, List, Search, Delete
+使用的图标: ArrowLeft, Download, List, Clock
+错误: 未导入但使用的图标: Download, Clock
+修复建议: 需要添加导入: import { Download, Clock } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\training\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, List, Document, Search, Edit, Check, Delete, Plus
+使用的图标: Medal, Clock, List, Document, Search, Warning, CircleCheck, Calendar
+错误: 未导入但使用的图标: Medal, Clock, Warning, CircleCheck, Calendar
+修复建议: 需要添加导入: import { Medal, Clock, Warning, CircleCheck, Calendar } from '@element-plus/icons-vue'
+
+------------------------------------------------------------
+文件: D:\forpath-refactor\forpath-web\src\views\user\index.vue
+------------------------------------------------------------
+导入的图标: ArrowLeft, RefreshRight, View, UserFilled, List, Search, Edit, Delete, Plus
+使用的图标: Refresh, List, Search, Edit, Delete, Plus
+错误: 未导入但使用的图标: Refresh
+修复建议: 需要添加导入: import { Refresh } from '@element-plus/icons-vue'

@@ -1,0 +1,844 @@
+﻿index.vue:6:        <h3><el-icon class="mr-2"><DocumentChecked /></el-icon>内部审核管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增审核计划
+index.vue:27:          <el-icon class="alert-icon"><Collection /></el-icon>
+index.vue:31:              <el-icon><Document /></el-icon> 关联文件: 内部审核程序
+index.vue:73:              <el-icon><Calendar /></el-icon> 审核计划
+index.vue:78:              <el-icon><List /></el-icon>
+index.vue:115:                    <el-icon><View /></el-icon>
+index.vue:118:                    <el-icon><Edit /></el-icon>
+index.vue:121:                    <el-icon><Delete /></el-icon>
+index.vue:133:              <el-icon><VideoPlay /></el-icon> 审核实施
+index.vue:138:              <el-icon><List /></el-icon>
+index.vue:149:              <el-icon><Warning /></el-icon> 不符合项
+index.vue:154:              <el-icon><List /></el-icon>
+index.vue:165:              <el-icon><Document /></el-icon> 审核报告
+index.vue:170:              <el-icon><List /></el-icon>
+index.vue:6:        <h3><el-icon class="header-icon"><ChatDotRound /></el-icon>沟通机制管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Calendar /></el-icon> 会议安排
+index.vue:17:          <el-icon><Plus /></el-icon> 新增沟通
+index.vue:41:                <el-icon><ChatSquare /></el-icon>
+index.vue:54:                <el-icon><Timer /></el-icon>
+index.vue:67:                <el-icon><Warning /></el-icon>
+index.vue:80:                <el-icon><CircleCheck /></el-icon>
+index.vue:128:              <el-icon><Search /></el-icon> 查询
+index.vue:131:              <el-icon><RefreshRight /></el-icon> 重置
+index.vue:144:                  <span><el-icon><List /></el-icon> 列表视图</span>
+index.vue:149:                  <span><el-icon><Calendar /></el-icon> 日历视图</span>
+index.vue:207:                <el-icon v-if="row.requiresReply || row.needReply" class="text-warning">
+index.vue:231:                  <el-icon><View /></el-icon>
+index.vue:240:                  <el-icon><Check /></el-icon>
+index.vue:267:                <el-icon><ArrowLeft /></el-icon>
+index.vue:271:                <el-icon><ArrowRight /></el-icon>
+index.vue:318:          <el-icon class="dialog-icon"><ChatDotRound /></el-icon>
+index.vue:440:            <el-icon><Check /></el-icon> 保存
+index.vue:455:          <el-icon class="dialog-icon"><Calendar /></el-icon>
+index.vue:6:        <h3><el-icon><DocumentChecked /></el-icon> 人员能力验证</h3>
+index.vue:11:          <el-icon><Download /></el-icon> 导出报告
+index.vue:14:          <el-icon><User /></el-icon> 多人员对比
+index.vue:27:          <el-icon><CollectionTag /></el-icon>
+index.vue:32:        <el-icon><Document /></el-icon> 关联文件: 《人员能力验证程序》《培训管理程序》《人员授权管理程序》
+index.vue:131:              <el-icon><Search /></el-icon> 查询
+index.vue:134:              <el-icon><RefreshRight /></el-icon> 重置
+index.vue:137:              <el-icon><Refresh /></el-icon> 刷新
+index.vue:148:            <span class="tab-label"><el-icon><Grid /></el-icon> 能力矩阵</span>
+index.vue:153:                <span><el-icon><Grid /></el-icon> 人员能力矩阵</span>
+index.vue:206:            <span class="tab-label"><el-icon><TrendCharts /></el-icon> 趋势分析</span>
+index.vue:213:                    <span><el-icon><TrendCharts /></el-icon> 能力趋势分析</span>
+index.vue:230:                  <span><el-icon><Clock /></el-icon> 历史评估记录</span>
+index.vue:238:                      <span><el-icon><Calendar /></el-icon> {{ record.month }}</span>
+index.vue:251:            <span class="tab-label"><el-icon><Histogram /></el-icon> 能力对比</span>
+index.vue:256:                <span><el-icon><Histogram /></el-icon> 多人员能力对比</span>
+index.vue:258:                  <el-icon><User /></el-icon> 选择对比人员
+index.vue:275:            <span class="tab-label"><el-icon><Warning /></el-icon> 差距分析</span>
+index.vue:281:                  <span><el-icon><Warning /></el-icon> 关键能力差距</span>
+index.vue:309:                  <span><el-icon><Odometer /></el-icon> 能力分布统计</span>
+index.vue:320:            <span class="tab-label"><el-icon><Reading /></el-icon> 培训需求</span>
+index.vue:327:                    <span><el-icon><Reading /></el-icon> 培训需求识别</span>
+index.vue:329:                      <el-icon><Plus /></el-icon> 生成培训计划
+index.vue:364:                  <span><el-icon><FirstAidKit /></el-icon> 培训建议</span>
+index.vue:392:            <span class="tab-label"><el-icon><Key /></el-icon> 授权建议</span>
+index.vue:397:                <span><el-icon><Key /></el-icon> 人员授权建议</span>
+index.vue:473:          <el-icon><Check /></el-icon> 确认对比
+index.vue:488:              <span><el-icon><User /></el-icon> 基本信息</span>
+index.vue:507:              <span><el-icon><Grid /></el-icon> 能力详情</span>
+index.vue:531:          <el-icon><Reading /></el-icon> 安排培训
+index.vue:6:        <h3><el-icon><ChatDotSquare /></el-icon> 投诉处理管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 登记投诉
+index.vue:52:            <el-icon><List /></el-icon>
+index.vue:87:                <el-icon><View /></el-icon> 查看
+index.vue:90:                <el-icon><Edit /></el-icon> 编辑
+index.vue:215:          <el-icon><Check /></el-icon> 保存
+index.vue:6:        <h3><el-icon><Lock /></el-icon> 保密协议管理</h3>
+index.vue:11:          <el-icon><Plus /></el-icon> 新增协议
+index.vue:26:              <el-icon class="stat-icon"><Lock /></el-icon>
+index.vue:37:              <el-icon class="stat-icon success"><Check /></el-icon>
+index.vue:48:              <el-icon class="stat-icon warning"><Clock /></el-icon>
+index.vue:59:              <el-icon class="stat-icon danger"><Calendar /></el-icon>
+index.vue:73:            <el-icon><InfoFilled /></el-icon>
+index.vue:88:              <el-icon><List /></el-icon>
+index.vue:100:                    <el-icon><Search /></el-icon> 查询
+index.vue:138:                <el-icon><View /></el-icon> 查看
+index.vue:6:        <h3><el-icon><Tools /></el-icon> 纠正措施管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增纠正措施
+index.vue:31:          <el-icon><Document /></el-icon> 关联文件: 纠正措施控制程序、不符合工作控制程序
+index.vue:76:                  <el-icon><Search /></el-icon>
+index.vue:120:                  <el-icon><Search /></el-icon> 查询
+index.vue:123:                  <el-icon><CircleClose /></el-icon> 重置
+index.vue:135:            <span><el-icon><List /></el-icon> 纠正措施列表</span>
+index.vue:138:                <el-icon><Download /></el-icon> 导出
+index.vue:141:                <el-icon><TrendCharts /></el-icon> 统计报表
+index.vue:202:                  <el-icon><Edit /></el-icon>
+index.vue:205:                  <el-icon><View /></el-icon>
+index.vue:208:                  <el-icon><Delete /></el-icon>
+index.vue:299:                <el-icon><QuestionFilled /></el-icon> 5 Why分析
+index.vue:327:                <el-icon><Share /></el-icon> 鱼骨图
+index.vue:337:                          <el-icon><User /></el-icon>
+index.vue:352:                          <el-icon><Setting /></el-icon>
+index.vue:367:                          <el-icon><Box /></el-icon>
+index.vue:382:                          <el-icon><Document /></el-icon>
+index.vue:397:                          <el-icon><OfficeBuilding /></el-icon>
+index.vue:412:                          <el-icon><ScaleToOriginal /></el-icon>
+index.vue:488:                <el-icon><Document /></el-icon> 文字描述
+index.vue:561:                    <el-icon><Plus /></el-icon> 添加
+index.vue:621:            <el-icon><CircleCheck /></el-icon> 措施有效性验证
+index.vue:676:          <el-icon><Check /></el-icon> 保存
+index.vue:726:          <el-icon><Edit /></el-icon> 编辑
+index.vue:776:          <el-icon><Download /></el-icon> 导出报表
+index.vue:7:          <el-icon class="header-icon"><WarningFilled /></el-icon>
+index.vue:14:          <el-icon><Plus /></el-icon>
+index.vue:40:              <el-icon class="stat-icon"><WarningFilled /></el-icon>
+index.vue:51:              <el-icon class="stat-icon"><Clock /></el-icon>
+index.vue:62:              <el-icon class="stat-icon"><Phone /></el-icon>
+index.vue:73:              <el-icon class="stat-icon"><CircleCheck /></el-icon>
+index.vue:86:              <el-icon><List /></el-icon>
+index.vue:98:                    <el-icon><Search /></el-icon>
+index.vue:137:                <el-icon v-if="row.status === 'PENDING'"><Clock /></el-icon>
+index.vue:138:                <el-icon v-else-if="row.status === 'REPORTED'"><Phone /></el-icon>
+index.vue:139:                <el-icon v-else><CircleCheck /></el-icon>
+index.vue:147:                <el-icon><View /></el-icon>
+index.vue:157:                <el-icon><PhoneFilled /></el-icon>
+index.vue:167:                <el-icon><Check /></el-icon>
+index.vue:269:            <el-icon><PhoneFilled /></el-icon>
+index.vue:365:            <el-icon><PhoneFilled /></el-icon>
+index.vue:373:            <el-icon><Check /></el-icon>
+index.vue:7:          <h2><el-icon class="me-2"><FirstAidKit /></el-icon>病理质控驾驶舱</h2>
+index.vue:63:        <el-icon><User /></el-icon> 资源配置指标（PATH-01~02）
+index.vue:69:            <div class="kpi-icon"><el-icon><UserFilled /></el-icon></div>
+index.vue:72:            <div class="kpi-trend"><el-icon><CircleCheck /></el-icon> 达标 ≥2人</div>
+index.vue:78:            <div class="kpi-icon"><el-icon><Tools /></el-icon></div>
+index.vue:81:            <div class="kpi-trend"><el-icon><CircleCheck /></el-icon> 达标 ≥3人</div>
+index.vue:96:        <el-icon><Histogram /></el-icon> 标本处理与制片质量指标（PATH-03~05）
+index.vue:102:            <div class="kpi-icon"><el-icon><CopyDocument /></el-icon></div>
+index.vue:105:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +0.3%</div>
+index.vue:111:            <div class="kpi-icon"><el-icon><Picture /></el-icon></div>
+index.vue:114:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +0.5%</div>
+index.vue:120:            <div class="kpi-icon"><el-icon><Histogram /></el-icon></div>
+index.vue:123:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +0.8%</div>
+index.vue:130:        <el-icon><Timer /></el-icon> 诊断及时性指标（PATH-06~08）
+index.vue:136:            <div class="kpi-icon"><el-icon><Timer /></el-icon></div>
+index.vue:139:            <div class="kpi-trend down"><el-icon><ArrowDown /></el-icon> 较上期 -2.1%</div>
+index.vue:145:            <div class="kpi-icon"><el-icon><Document /></el-icon></div>
+index.vue:148:            <div class="kpi-trend down"><el-icon><ArrowDown /></el-icon> 较上期 -1.5%</div>
+index.vue:154:            <div class="kpi-icon"><el-icon><View /></el-icon></div>
+index.vue:157:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +0.6%</div>
+index.vue:164:        <el-icon><Filter /></el-icon> 分子病理与质控指标（PATH-09~11）
+index.vue:170:            <div class="kpi-icon"><el-icon><CircleCheck /></el-icon></div>
+index.vue:173:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +0.4%</div>
+index.vue:179:            <div class="kpi-icon"><el-icon><Trophy /></el-icon></div>
+index.vue:182:            <div class="kpi-trend"><el-icon><CircleCheck /></el-icon> 连续4次合格</div>
+index.vue:188:            <div class="kpi-icon"><el-icon><Medal /></el-icon></div>
+index.vue:191:            <div class="kpi-trend"><el-icon><CircleCheck /></el-icon> 连续3次合格</div>
+index.vue:198:        <el-icon><Aim /></el-icon> 诊断准确性指标（PATH-12~13）
+index.vue:204:            <div class="kpi-icon"><el-icon><Search /></el-icon></div>
+index.vue:207:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +1.2%</div>
+index.vue:213:            <div class="kpi-icon"><el-icon><Check /></el-icon></div>
+index.vue:216:            <div class="kpi-trend"><el-icon><ArrowUp /></el-icon> 较上期 +0.4%</div>
+index.vue:226:              <h5 class="chart-title"><el-icon><TrendCharts /></el-icon> 关键指标月度趋势</h5>
+index.vue:229:                  更多指标<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+index.vue:247:              <h5 class="chart-title"><el-icon><Warning /></el-icon> 质控预警</h5>
+index.vue:251:              <div class="alert-icon"><el-icon><Timer /></el-icon></div>
+index.vue:258:              <div class="alert-icon"><el-icon><User /></el-icon></div>
+index.vue:265:              <div class="alert-icon"><el-icon><Calendar /></el-icon></div>
+index.vue:285:              <el-icon :class="row.iconClass" class="me-2"><component :is="row.icon" /></el-icon>
+index.vue:303:                <el-icon v-if="row.statusType === 'success'"><CircleCheck /></el-icon>
+index.vue:304:                <el-icon v-else><Warning /></el-icon>
+index.vue:311:              <el-icon :class="row.trendClass"><component :is="row.trendIcon" /></el-icon>
+index.vue:320:        <el-icon><InfoFilled /></el-icon>
+index.vue:6:        <h3><el-icon class="header-icon"><Collection /></el-icon>数据备份管理</h3>
+index.vue:11:          <el-icon><Setting /></el-icon> 备份配置
+index.vue:14:          <el-icon><Plus /></el-icon> 立即备份
+index.vue:31:            <el-icon><InfoFilled /></el-icon>
+index.vue:49:              <el-icon class="stat-icon text-primary"><Box /></el-icon>
+index.vue:60:              <el-icon class="stat-icon text-success"><Coin /></el-icon>
+index.vue:71:              <el-icon class="stat-icon text-info"><Clock /></el-icon>
+index.vue:82:              <el-icon class="stat-icon text-warning"><Calendar /></el-icon>
+index.vue:95:                <el-icon><PieChart /></el-icon>
+index.vue:133:                  <el-icon><Setting /></el-icon>
+index.vue:137:                  <el-icon><Edit /></el-icon>
+index.vue:187:                  <el-icon><List /></el-icon>
+index.vue:217:                    <el-icon><Refresh /></el-icon>
+index.vue:232:                    <el-icon class="backup-icon"><Box /></el-icon>
+index.vue:284:                      <el-icon><Download /></el-icon>
+index.vue:294:                      <el-icon><RefreshLeft /></el-icon>
+index.vue:303:                      <el-icon><Delete /></el-icon>
+index.vue:425:          <el-icon><RefreshLeft /></el-icon> 确认恢复
+index.vue:442:        <el-icon class="progress-icon" :size="48" color="#667eea"><Loading /></el-icon>
+index.vue:467:        <el-icon class="progress-icon" :size="48" color="#e6a23c"><Loading /></el-icon>
+index.vue:6:        <h3><el-icon><Connection /></el-icon> 部门管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增部门
+index.vue:36:              <el-icon><OfficeBuilding /></el-icon>
+index.vue:47:              <el-icon><User /></el-icon>
+index.vue:58:              <el-icon><FirstAidKit /></el-icon>
+index.vue:69:              <el-icon><SetUp /></el-icon>
+index.vue:88:                <span><el-icon><Folder /></el-icon> 部门结构</span>
+index.vue:90:                  <el-icon><Refresh /></el-icon>
+index.vue:106:                    <el-icon class="node-icon">
+index.vue:126:              <el-icon :size="64" color="#dcdfe6"><OfficeBuilding /></el-icon>
+index.vue:136:                  <el-icon><OfficeBuilding /></el-icon>
+index.vue:141:                    <el-icon><Edit /></el-icon> 编辑
+index.vue:144:                    <el-icon><Delete /></el-icon> 删除
+index.vue:224:                  <h6><el-icon><UserFilled /></el-icon> 科室人员</h6>
+index.vue:226:                    <el-icon><User /></el-icon> 添加人员
+index.vue:246:                            <el-icon><Remove /></el-icon>
+approach.vue:7:          <el-icon class="header-icon"><Lock /></el-icon>
+approach.vue:14:          <el-icon><ArrowLeft /></el-icon> 返回
+approach.vue:17:          <el-icon><Check /></el-icon> 选择管理方式
+approach.vue:35:              <el-icon><Document /></el-icon> 关联文件: 质量手册
+approach.vue:79:              <el-icon><Document /></el-icon> Clause 8.1 简介
+approach.vue:93:                <el-icon class="text-success"><Check /></el-icon>
+approach.vue:97:                <el-icon class="text-success"><Check /></el-icon>
+approach.vue:105:                <el-icon class="text-warning"><Sunny /></el-icon> 选择建议
+approach.vue:125:                <el-icon><Lock /></el-icon>
+approach.vue:135:              <el-icon><Check /></el-icon> 适用对象
+approach.vue:139:                <el-icon><Star /></el-icon>
+approach.vue:143:                <el-icon><Reading /></el-icon>
+approach.vue:147:                <el-icon><Star /></el-icon>
+approach.vue:153:              <el-icon><Star /></el-icon> 主要特点
+approach.vue:157:                <el-icon><Check /></el-icon>
+approach.vue:161:                <el-icon><Check /></el-icon>
+approach.vue:165:                <el-icon><Check /></el-icon>
+approach.vue:169:                <el-icon><Check /></el-icon>
+approach.vue:181:                <el-icon><Folder /></el-icon>
+approach.vue:191:              <el-icon><Check /></el-icon> 适用对象
+approach.vue:195:                <el-icon><Medal /></el-icon>
+approach.vue:199:                <el-icon><Star /></el-icon>
+approach.vue:203:                <el-icon><Connection /></el-icon>
+approach.vue:209:              <el-icon><Star /></el-icon> 主要特点
+approach.vue:213:                <el-icon><Check /></el-icon>
+approach.vue:217:                <el-icon><Check /></el-icon>
+approach.vue:221:                <el-icon><Check /></el-icon>
+approach.vue:225:                <el-icon><Check /></el-icon>
+approach.vue:238:              <el-icon><Grid /></el-icon> A方式 vs B方式 详细对比
+approach.vue:248:                  <el-icon><Lock /></el-icon> A方式
+approach.vue:251:                  <el-icon><Folder /></el-icon> B方式
+approach.vue:277:                  <el-icon class="text-success"><Check /></el-icon>
+approach.vue:281:                  <el-icon class="text-warning"><Warning /></el-icon>
+approach.vue:288:                  <el-icon class="text-success"><Check /></el-icon>
+approach.vue:292:                  <el-icon class="text-warning"><Warning /></el-icon>
+approach.vue:299:                  <el-icon class="text-success"><Check /></el-icon>
+approach.vue:303:                  <el-icon class="text-warning"><Warning /></el-icon>
+approach.vue:319:                  <el-icon class="text-success"><Check /></el-icon>
+approach.vue:333:              <el-icon><List /></el-icon> 管理体系要素清单（Clause 8）
+approach.vue:356:                  <el-icon><Folder /></el-icon> A方式文件架构
+approach.vue:363:                <div class="doc-icon"><el-icon><Reading /></el-icon></div>
+approach.vue:370:                <div class="doc-icon"><el-icon><Folder /></el-icon></div>
+approach.vue:377:                <div class="doc-icon"><el-icon><Document /></el-icon></div>
+approach.vue:384:                <div class="doc-icon"><el-icon><Document /></el-icon></div>
+approach.vue:398:                  <el-icon><Connection /></el-icon> B方式文件架构
+approach.vue:405:                <div class="doc-icon"><el-icon><Reading /></el-icon></div>
+approach.vue:412:                <div class="doc-icon"><el-icon><Link /></el-icon></div>
+approach.vue:419:                <div class="doc-icon"><el-icon><Folder /></el-icon></div>
+approach.vue:426:                <div class="doc-icon"><el-icon><Document /></el-icon></div>
+approach.vue:433:                <div class="doc-icon"><el-icon><Document /></el-icon></div>
+approach.vue:449:              <el-icon><Share /></el-icon> 管理体系建立流程
+approach.vue:456:              <el-icon><Lock /></el-icon> A方式实施流程
+approach.vue:468:              <el-icon><Folder /></el-icon> B方式实施流程
+approach.vue:484:          <el-icon class="info-icon text-success"><Check /></el-icon>
+approach.vue:556:          <el-icon><Document /></el-icon>
+approach.vue:563:          <el-icon><Check /></el-icon> 确认选择
+editor.vue:6:        <el-icon class="header-icon"><Document /></el-icon>
+editor.vue:11:          <el-icon><ArrowLeft /></el-icon>
+editor.vue:15:          <el-icon><Check /></el-icon>
+editor.vue:65:              <el-icon><ArrowLeftBold /></el-icon>
+editor.vue:70:              <el-icon><ArrowRight /></el-icon>
+editor.vue:75:              <el-icon><Bottom /></el-icon>
+editor.vue:91:              <el-icon><List /></el-icon>
+editor.vue:96:              <el-icon><Grid /></el-icon>
+hierarchy.vue:7:          <el-icon class="me-2"><FolderOpened /></el-icon>
+hierarchy.vue:14:          <el-icon><ArrowLeft /></el-icon>
+hierarchy.vue:18:          <el-icon><MagicStick /></el-icon>
+hierarchy.vue:22:          <el-icon><Plus /></el-icon>
+hierarchy.vue:79:              <el-icon><User /></el-icon>
+hierarchy.vue:86:              <el-icon><Tools /></el-icon>
+hierarchy.vue:93:              <el-icon><OfficeBuilding /></el-icon>
+hierarchy.vue:114:                  <el-icon><Connection /></el-icon>
+hierarchy.vue:119:                    <el-icon><Expand /></el-icon>
+hierarchy.vue:123:                    <el-icon><Fold /></el-icon>
+hierarchy.vue:127:                    <el-icon><Refresh /></el-icon>
+hierarchy.vue:135:                <el-icon :size="48" color="#dcdfe6"><FolderOpened /></el-icon>
+hierarchy.vue:215:                  <el-icon><DocumentAdd /></el-icon>
+hierarchy.vue:221:                  <el-icon><View /></el-icon>
+hierarchy.vue:226:                <el-icon><CirclePlus /></el-icon>
+hierarchy.vue:233:              <el-icon :size="48" color="#e0e6ed"><Document /></el-icon>
+index.vue:7:          <el-icon class="header-icon"><Folder /></el-icon>
+index.vue:14:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:17:          <el-icon><Plus /></el-icon> 新增文件
+index.vue:77:                    <el-icon><Search /></el-icon>
+index.vue:101:                  <el-icon><Search /></el-icon> 查询
+index.vue:114:                  <el-icon><Collection /></el-icon>
+index.vue:127:                      <el-icon v-if="data.icon" class="tree-icon">
+index.vue:179:                        <el-icon><View /></el-icon>
+index.vue:182:                        <el-icon><Edit /></el-icon>
+index.vue:185:                        <el-icon><Delete /></el-icon>
+index.vue:362:            <el-icon class="upload-icon"><Upload /></el-icon>
+quality-responsibility.vue:6:        <h3><el-icon class="header-icon"><DocumentChecked /></el-icon>质量职责管理</h3>
+quality-responsibility.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+quality-responsibility.vue:14:          <el-icon><Grid /></el-icon> 职责矩阵
+quality-responsibility.vue:17:          <el-icon><Plus /></el-icon> 新增职责
+quality-responsibility.vue:85:                <el-icon><Search /></el-icon>
+quality-responsibility.vue:118:              <el-icon><Search /></el-icon> 查询
+quality-responsibility.vue:121:              <el-icon><RefreshRight /></el-icon> 重置
+quality-responsibility.vue:153:              <el-icon><OfficeBuilding /></el-icon>
+quality-responsibility.vue:157:              <el-icon><User /></el-icon>
+quality-responsibility.vue:173:                <el-icon><Clock /></el-icon>
+quality-responsibility.vue:178:                  <el-icon><Edit /></el-icon>
+quality-responsibility.vue:181:                  <el-icon><Delete /></el-icon>
+quality-responsibility.vue:315:          <el-icon><Check /></el-icon> 保存
+sop.vue:7:          <el-icon class="header-icon"><Document /></el-icon>
+sop.vue:14:          <el-icon><ArrowLeft /></el-icon>
+sop.vue:18:          <el-icon><Plus /></el-icon>
+sop.vue:66:              <el-icon><List /></el-icon>
+sop.vue:114:                  <el-icon><View /></el-icon>
+sop.vue:122:                  <el-icon><Edit /></el-icon>
+sop.vue:131:                  <el-icon><Check /></el-icon>
+sop.vue:139:                  <el-icon><Delete /></el-icon>
+system.vue:5:      <h2><el-icon><Document /></el-icon> 8.2 管理体系文件</h2>
+system.vue:16:        <span class="clause-title"><el-icon><InfoFilled /></el-icon> 条款要求</span>
+system.vue:31:                <el-icon><Reading /></el-icon> 质量手册
+system.vue:39:                <el-icon><Plus /></el-icon> 新增
+system.vue:44:            <el-icon class="is-loading"><Loading /></el-icon> 加载中...
+system.vue:57:                  <el-icon class="doc-icon" :size="24"><DocumentChecked /></el-icon>
+system.vue:77:                  <el-icon><Edit /></el-icon>
+system.vue:86:                  <el-icon><Delete /></el-icon>
+system.vue:100:                <el-icon><Folder /></el-icon> 程序文件清单
+system.vue:108:                <el-icon><Plus /></el-icon> 新增
+system.vue:113:            <el-icon class="is-loading"><Loading /></el-icon> 加载中...
+system.vue:126:                  <el-icon class="doc-icon" :size="24"><Document /></el-icon>
+system.vue:146:                  <el-icon><Edit /></el-icon>
+system.vue:155:                  <el-icon><Delete /></el-icon>
+system.vue:171:                <el-icon><CircleCheck /></el-icon> 质量政策
+system.vue:179:                <el-icon><Plus /></el-icon> 新增
+system.vue:184:            <el-icon class="is-loading"><Loading /></el-icon> 加载中...
+system.vue:197:                  <el-icon class="doc-icon" :size="24"><Shield /></el-icon>
+system.vue:217:                  <el-icon><Edit /></el-icon>
+system.vue:226:                  <el-icon><Delete /></el-icon>
+system.vue:240:                <el-icon><Connection /></el-icon> 组织架构与职责
+system.vue:248:                <el-icon><Plus /></el-icon> 新增
+system.vue:253:            <el-icon class="is-loading"><Loading /></el-icon> 加载中...
+system.vue:266:                  <el-icon class="doc-icon" :size="24"><OfficeBuilding /></el-icon>
+system.vue:286:                  <el-icon><Edit /></el-icon>
+system.vue:295:                  <el-icon><Delete /></el-icon>
+system.vue:309:            <el-icon><Setting /></el-icon> MOCK 数据控制面板
+system.vue:324:            <el-icon><RefreshLeft /></el-icon> 重置数据
+system.vue:327:            <el-icon><Refresh /></el-icon> 刷新列表
+system.vue:338:            <el-icon><Link /></el-icon> 相关链接
+system.vue:346:              <el-icon><FolderChecked /></el-icon> 8.3 体系文件控制
+system.vue:353:              <el-icon><Notebook /></el-icon> 8.4 记录控制
+system.vue:360:              <el-icon><Back /></el-icon> 8.1 管理要求方式
+view.vue:12:          <el-icon><ArrowLeft /></el-icon>
+view.vue:39:        <el-icon><Edit /></el-icon>
+view.vue:43:        <el-icon><Printer /></el-icon>
+view.vue:47:        <el-icon><Document /></el-icon>
+view.vue:58:            <el-icon><Folder /></el-icon>
+view.vue:62:            <el-icon><User /></el-icon>
+view.vue:66:            <el-icon><Calendar /></el-icon>
+view.vue:93:            <el-icon :size="48" class="error-icon"><Warning /></el-icon>
+view.vue:105:            <el-icon :size="48" class="error-icon"><DocumentDelete /></el-icon>
+HierarchyNode.vue:12:        <el-icon><component :is="levelIcon" /></el-icon>
+HierarchyNode.vue:26:        <el-icon><Plus /></el-icon>
+HierarchyNode.vue:29:        <el-icon><Edit /></el-icon>
+HierarchyNode.vue:32:        <el-icon><Delete /></el-icon>
+index.vue:6:        <h3><el-icon><Tools /></el-icon> 设备管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增设备
+index.vue:24:            <el-icon class="me-2 mt-1"><Collection /></el-icon>
+index.vue:28:                <el-icon class="me-1"><Document /></el-icon>关联文件: 设备管理程序、校准管理程序、维护保养程序
+index.vue:81:            <span><el-icon><List /></el-icon> 设备台账</span>
+index.vue:94:                    <el-icon><Search /></el-icon>
+index.vue:138:                    <el-icon><Download /></el-icon> 导出
+index.vue:143:                        <el-icon><DocumentChecked /></el-icon> 导出设备台账
+index.vue:146:                        <el-icon><TrendCharts /></el-icon> 导出统计报表
+index.vue:149:                        <el-icon><Download /></el-icon> 下载导入模板
+index.vue:161:              <span><el-icon><List /></el-icon> 设备清单</span>
+index.vue:189:                    <el-icon v-if="isCalibrationAlert(row.nextCalibrationDate)"><Warning /></el-icon>
+index.vue:221:            <span><el-icon><ScaleToOriginal /></el-icon> 校准记录</span>
+index.vue:228:                    <el-icon><Search /></el-icon>
+index.vue:251:                  <el-icon><Download /></el-icon> 导出
+index.vue:254:                  <el-icon><RefreshRight /></el-icon> 刷新
+index.vue:257:                  <el-icon><Plus /></el-icon> 新增
+index.vue:264:              <span><el-icon><ScaleToOriginal /></el-icon> 校准记录</span>
+index.vue:297:            <span><el-icon><FirstAidKit /></el-icon> 维护记录</span>
+index.vue:304:                    <el-icon><Search /></el-icon>
+index.vue:319:                  <el-icon><Download /></el-icon> 导出
+index.vue:322:                  <el-icon><RefreshRight /></el-icon> 刷新
+index.vue:325:                  <el-icon><Plus /></el-icon> 新增
+index.vue:332:              <span><el-icon><FirstAidKit /></el-icon> 维护记录</span>
+index.vue:369:            <span><el-icon><CircleCheck /></el-icon> 性能验证</span>
+index.vue:376:                    <el-icon><Search /></el-icon>
+index.vue:390:                  <el-icon><RefreshRight /></el-icon> 刷新
+index.vue:393:                  <el-icon><Plus /></el-icon> 新增验证记录
+index.vue:400:              <span><el-icon><CircleCheck /></el-icon> 性能验证记录</span>
+index.vue:436:              <el-icon><Bell /></el-icon> 到期提醒
+index.vue:442:              <span><el-icon><Bell /></el-icon> 设备到期提醒</span>
+index.vue:825:          <el-icon><Edit /></el-icon> 编辑
+index.vue:5:        <h3><el-icon class="me-2"><QuestionFilled /></el-icon>帮助中心</h3>
+index.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:19:                <el-icon><VideoPlay /></el-icon>
+index.vue:23:                <el-icon><QuestionFilled /></el-icon>
+index.vue:27:                <el-icon><Menu /></el-icon>
+index.vue:31:                <el-icon><Service /></el-icon>
+index.vue:6:        <h3><el-icon class="header-icon"><Top /></el-icon>持续改进管理</h3>
+index.vue:11:          <el-icon><Back /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增改进项目
+index.vue:62:            <span><el-icon><List /></el-icon> 改进项目列表</span>
+index.vue:99:                <el-icon><View /></el-icon>
+index.vue:201:          <el-icon><Check /></el-icon>保存
+index.vue:274:          <el-icon><Edit /></el-icon>编辑
+index.vue:7:          <el-icon class="header-icon"><Monitor /></el-icon>
+index.vue:12:            <el-icon><InfoFilled /></el-icon>
+index.vue:18:        <el-icon><Plus /></el-icon>新增系统
+index.vue:33:              <el-icon><Monitor /></el-icon>
+index.vue:44:              <el-icon><CircleCheck /></el-icon>
+index.vue:55:              <el-icon><Warning /></el-icon>
+index.vue:72:                <el-icon><Search /></el-icon>
+index.vue:98:              <el-icon><Search /></el-icon>查询
+index.vue:101:              <el-icon><CircleClose /></el-icon>重置
+index.vue:112:              <el-icon><List /></el-icon>
+index.vue:116:              <el-icon><Refresh /></el-icon>刷新
+index.vue:163:                <el-icon><Edit /></el-icon>编辑
+index.vue:166:                <el-icon><Delete /></el-icon>删除
+customer-requirement.vue:5:        <h3><el-icon class="me-2"><OfficeBuilding /></el-icon>客户需求配置</h3>
+customer-requirement.vue:9:        <el-icon><Plus /></el-icon> 新增客户
+customer-requirement.vue:23:              <el-icon class="stat-icon" :size="40" color="#f59e0b"><OfficeBuilding /></el-icon>
+customer-requirement.vue:34:              <el-icon class="stat-icon" :size="40" color="#22c55e"><CircleCheck /></el-icon>
+customer-requirement.vue:45:              <el-icon class="stat-icon" :size="40" color="#06b6d4"><Star /></el-icon>
+customer-requirement.vue:56:              <el-icon class="stat-icon" :size="40" color="#ef4444"><Clock /></el-icon>
+customer-requirement.vue:66:            <span><el-icon><List /></el-icon> 客户列表</span>
+customer-requirement.vue:76:                    <el-icon><Search /></el-icon>
+index.vue:6:        <h3><el-icon class="me-2"><FirstAidKit /></el-icon>检验过程管理</h3>
+index.vue:10:        <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:24:              <el-icon class="stat-icon" :size="40" :color="stat.color">
+index.vue:54:                <el-icon :size="32" color="white">
+nonconforming-results.vue:5:        <h3><el-icon class="me-2"><WarningFilled /></el-icon>7.8 不符合结果管理</h3>
+nonconforming-results.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+nonconforming-results.vue:29:              <el-icon><Plus /></el-icon> 新增记录
+pathology-report.vue:5:        <h3><el-icon class="me-2"><Files /></el-icon>7.4 检验后过程 - 病理报告</h3>
+pathology-report.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+pathology-report.vue:19:              <el-icon><Plus /></el-icon> 新增报告
+processing-tracking.vue:5:        <h3><el-icon class="me-2"><View /></el-icon>7.3 检验过程跟踪</h3>
+processing-tracking.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+processing-tracking.vue:37:                <el-icon><Refresh /></el-icon> 刷新
+report-management.vue:5:        <h3><el-icon class="me-2"><DocumentChecked /></el-icon>7.5 结果报告管理</h3>
+report-management.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+report-management.vue:55:                <el-icon><Search /></el-icon> 查询
+assessment.vue:6:        <h3><el-icon class="me-2"><DocumentChecked /></el-icon>CNAS-CL02:2023差距评估</h3>
+assessment.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回向导
+assessment.vue:17:          <el-icon><Plus /></el-icon> 新建项目
+assessment.vue:26:        <el-icon :size="72" color="#e0e6ed"><DocumentChecked /></el-icon>
+assessment.vue:36:            <el-icon><CircleCheck /></el-icon>
+assessment.vue:40:            <el-icon><CircleCheck /></el-icon>
+assessment.vue:44:            <el-icon><FirstAidKit /></el-icon>
+assessment.vue:48:            <el-icon><List /></el-icon>
+assessment.vue:56:            <h5><el-icon><DataAnalysis /></el-icon>已收集的资源数据</h5>
+assessment.vue:58:              <el-icon><Edit /></el-icon>编辑资源信息
+assessment.vue:65:                  <el-icon><User /></el-icon>
+assessment.vue:77:                  <el-icon><Tools /></el-icon>
+assessment.vue:89:                  <el-icon><OfficeBuilding /></el-icon>
+assessment.vue:101:                  <el-icon><Document /></el-icon>
+assessment.vue:118:              <span class="tab-label"><el-icon><Grid /></el-icon>评估概览</span>
+assessment.vue:207:                      <el-icon><Download /></el-icon>导出差距分析报告
+assessment.vue:210:                      <el-icon><Calendar /></el-icon>生成改进计划
+assessment.vue:213:                      <el-icon><Printer /></el-icon>打印评估报告
+assessment.vue:224:              <span class="tab-label"><el-icon><User /></el-icon>人员差距</span>
+assessment.vue:251:                  <el-icon><InfoFilled /></el-icon> 改进建议
+assessment.vue:265:              <span class="tab-label"><el-icon><Tools /></el-icon>设备差距</span>
+assessment.vue:295:              <span class="tab-label"><el-icon><OfficeBuilding /></el-icon>设施差距</span>
+assessment.vue:325:              <span class="tab-label"><el-icon><Document /></el-icon>文件差距</span>
+assessment.vue:352:                  <el-icon><WarningFilled /></el-icon> 注意
+assessment.vue:424:          <el-icon><Check /></el-icon> 创建项目
+equipment-collection.vue:7:          <el-icon size="20"><Tools /></el-icon>
+equipment-collection.vue:14:          <el-icon><Upload /></el-icon>批量导入
+equipment-collection.vue:17:          <el-icon><Plus /></el-icon>添加设备
+equipment-collection.vue:24:      <el-icon size="16"><InfoFilled /></el-icon>
+equipment-collection.vue:32:          <el-icon size="28"><Cpu /></el-icon>
+equipment-collection.vue:37:          <el-icon size="28"><CircleCheck /></el-icon>
+equipment-collection.vue:42:          <el-icon size="28"><Warning /></el-icon>
+equipment-collection.vue:47:          <el-icon size="28"><CircleClose /></el-icon>
+equipment-collection.vue:85:                    <el-icon><More /></el-icon>
+equipment-collection.vue:90:                        <el-icon><Edit /></el-icon>编辑
+equipment-collection.vue:93:                        <el-icon><Delete /></el-icon>删除
+equipment-collection.vue:122:                <el-icon size="40"><Plus /></el-icon>
+equipment-collection.vue:133:          <el-icon size="16" color="#ff6f00"><WarningFilled /></el-icon>
+equipment-collection.vue:157:          <el-icon><ArrowLeft /></el-icon>返回资源收集
+equipment-collection.vue:160:          下一步：场地环境<el-icon><ArrowRight /></el-icon>
+facility-collection.vue:8:            <el-icon class="header-icon"><OfficeBuilding /></el-icon>
+facility-collection.vue:15:            <el-icon><Upload /></el-icon>
+facility-collection.vue:19:            <el-icon><Check /></el-icon>
+facility-collection.vue:50:                  <el-icon><Ruler /></el-icon>
+facility-collection.vue:239:                  <el-icon><MostlyCloudy /></el-icon>
+facility-collection.vue:315:                  <el-icon><Shield /></el-icon>
+facility-collection.vue:324:                  <el-icon class="check-icon">
+facility-collection.vue:346:                  <el-icon><MapLocation /></el-icon>
+facility-collection.vue:358:              <el-icon class="upload-icon"><UploadFilled /></el-icon>
+facility-collection.vue:373:                <el-icon><EditPen /></el-icon>
+facility-collection.vue:382:              <el-icon><WarningFilled /></el-icon>
+facility-collection.vue:404:                <el-icon><Warning /></el-icon>
+facility-collection.vue:414:                <el-icon><Reading /></el-icon>
+facility-collection.vue:442:          <el-icon><ArrowLeft /></el-icon>
+facility-collection.vue:447:          <el-icon><ArrowRight /></el-icon>
+resource-collection.vue:6:        <h3><el-icon class="me-2"><Document /></el-icon>CNAS-CL02:2023现状评估</h3>
+resource-collection.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回向导
+resource-collection.vue:24:        <el-icon :size="72" color="#e0e6ed"><DocumentChecked /></el-icon>
+resource-collection.vue:34:            <el-icon class="me-2"><CircleCheck /></el-icon>1. 创建项目
+resource-collection.vue:37:            <el-icon class="me-2"><CircleCheckFilled /></el-icon>2. 收集资源信息
+resource-collection.vue:40:            <el-icon class="me-2"><CircleCheck /></el-icon>3. 差距评估
+resource-collection.vue:43:            <el-icon class="me-2"><CircleCheck /></el-icon>4. 改进计划
+resource-collection.vue:67:                <el-icon :size="32"><User /></el-icon>
+resource-collection.vue:75:                <el-icon class="me-1"><CircleCheck v-if="personnelCompleted" /><Clock v-else /></el-icon>
+resource-collection.vue:80:                  <el-icon class="gap-icon"><WarningFilled /></el-icon>
+resource-collection.vue:91:                <el-icon :size="32"><Tools /></el-icon>
+resource-collection.vue:99:                <el-icon class="me-1"><CircleCheck v-if="equipmentCompleted" /><Clock v-else /></el-icon>
+resource-collection.vue:104:                  <el-icon class="gap-icon"><WarningFilled /></el-icon>
+resource-collection.vue:115:                <el-icon :size="32"><OfficeBuilding /></el-icon>
+resource-collection.vue:121:                <el-icon class="me-1"><CircleCheck v-if="facilityCompleted" /><Clock v-else /></el-icon>
+resource-collection.vue:126:                  <el-icon><Edit /></el-icon> 开始填写
+resource-collection.vue:136:                <el-icon :size="32"><Document /></el-icon>
+resource-collection.vue:142:                <el-icon class="me-1"><CircleCheck v-if="documentCompleted" /><Clock v-else /></el-icon>
+resource-collection.vue:147:                  <el-icon><Plus /></el-icon> {{ documentCompleted ? '继续添加' : '开始添加' }}
+resource-collection.vue:157:            <el-icon><ArrowLeft /></el-icon> 返回项目列表
+resource-collection.vue:160:            <el-icon><DocumentChecked /></el-icon> 完成收集，进入差距评估
+resource-collection.vue:168:          <h4><el-icon class="me-2"><User /></el-icon>人员信息收集</h4>
+resource-collection.vue:171:              <el-icon><Upload /></el-icon> 批量导入
+resource-collection.vue:174:              <el-icon><Plus /></el-icon> 添加人员
+resource-collection.vue:254:                  <el-icon><Edit /></el-icon>
+resource-collection.vue:264:            <el-icon><WarningFilled /></el-icon> 人员方面识别的差距（将自动生成到差距评估中）
+resource-collection.vue:276:            <el-icon><ArrowLeft /></el-icon> 返回资源收集首页
+wizard.vue:6:        <h3><el-icon class="me-2"><Promotion /></el-icon>CNAS-CL02:2023 体系建立向导</h3>
+wizard.vue:12:            <el-icon><DocumentChecked /></el-icon> 保存进度
+wizard.vue:15:            <el-icon><Calendar /></el-icon> 实施计划
+wizard.vue:18:            <el-icon><Tickets /></el-icon> 检查清单
+wizard.vue:21:            <el-icon><Download /></el-icon> 导出报告
+wizard.vue:24:            <el-icon><Printer /></el-icon> 打印
+wizard.vue:27:            <el-icon><RefreshLeft /></el-icon> 重置
+wizard.vue:64:              <el-icon><CopyDocument /></el-icon>
+wizard.vue:72:                <el-icon><InfoFilled /></el-icon>
+wizard.vue:78:              <h5><el-icon><DataLine /></el-icon> 创建评估项目</h5>
+wizard.vue:82:                  <el-icon><Plus /></el-icon> 开始收集
+wizard.vue:85:                  <el-icon><CircleCheck /></el-icon> 查看评估
+wizard.vue:98:                      <span><el-icon><Clock /></el-icon> 约30分钟</span>
+wizard.vue:99:                      <span><el-icon><Warning /></el-icon> 必须完成</span>
+wizard.vue:113:                      <span><el-icon><Clock /></el-icon> 约2小时</span>
+wizard.vue:114:                      <span><el-icon><Warning /></el-icon> 必须完成</span>
+wizard.vue:128:                      <span><el-icon><Clock /></el-icon> 系统自动生成</span>
+wizard.vue:129:                      <span><el-icon><Warning /></el-icon> 必须完成</span>
+wizard.vue:147:              <el-icon><User /></el-icon>
+wizard.vue:155:                <el-icon><WarningFilled /></el-icon>
+wizard.vue:238:              <el-icon><Document /></el-icon>
+wizard.vue:246:                <el-icon><InfoFilled /></el-icon>
+wizard.vue:252:              <h5><el-icon><FolderOpened /></el-icon> 文件体系构建</h5>
+wizard.vue:255:                <el-icon><FolderAdd /></el-icon> 打开文件体系构建器
+wizard.vue:333:              <el-icon><VideoPlay /></el-icon>
+wizard.vue:341:                <el-icon><CircleCheckFilled /></el-icon>
+wizard.vue:435:              <el-icon><Search /></el-icon>
+wizard.vue:443:                <el-icon><InfoFilled /></el-icon>
+wizard.vue:516:              <el-icon><DataAnalysis /></el-icon>
+wizard.vue:524:                <el-icon><InfoFilled /></el-icon>
+wizard.vue:586:              <el-icon><Trophy /></el-icon>
+wizard.vue:594:                <el-icon><CircleCheckFilled /></el-icon>
+wizard.vue:663:                <el-icon><Download /></el-icon> 导出体系建立报告
+wizard.vue:673:          <el-icon><ArrowLeft /></el-icon> 上一步
+wizard.vue:677:          <el-icon v-if="currentStep !== totalSteps"><ArrowRight /></el-icon>
+wizard.vue:678:          <el-icon v-else><Check /></el-icon>
+index.vue:6:        <h3><el-icon class="header-icon"><UserFilled /></el-icon>实验室主任管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 任命新主任
+index.vue:51:                  <el-icon class="avatar-icon"><UserFilled /></el-icon>
+index.vue:60:                  <el-icon><Camera /></el-icon>
+index.vue:78:                <el-icon><Calendar /></el-icon> 任命日期: {{ currentDirector?.appointmentDate || '-' }}
+index.vue:103:              <el-icon><User /></el-icon>
+index.vue:114:              <el-icon><Timer /></el-icon>
+index.vue:125:              <el-icon><Checked /></el-icon>
+index.vue:136:              <el-icon><DocumentChecked /></el-icon>
+index.vue:153:                <span><el-icon><Clock /></el-icon> 历史任命记录</span>
+index.vue:181:                          <el-icon><Calendar /></el-icon> 
+index.vue:193:                        <el-icon><View /></el-icon> 查看
+index.vue:210:                <span><el-icon><DocumentChecked /></el-icon> CNAS-CL02要求</span>
+index.vue:216:                <el-icon class="text-success"><CircleCheck /></el-icon>
+index.vue:220:                <el-icon class="text-success"><CircleCheck /></el-icon>
+index.vue:224:                <el-icon class="text-success"><CircleCheck /></el-icon>
+index.vue:228:                <el-icon class="text-success"><CircleCheck /></el-icon>
+index.vue:237:                <span><el-icon><TrendCharts /></el-icon> 统计信息</span>
+index.vue:282:                <el-icon class="preview-icon"><UserFilled /></el-icon>
+index.vue:291:                <el-icon><Camera /></el-icon>
+index.vue:402:          <el-icon><Check /></el-icon> 确认任命
+index.vue:7:          <el-icon class="header-icon"><OfficeBuilding /></el-icon>
+index.vue:14:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:17:          <el-icon><Plus /></el-icon> 新增法律实体
+index.vue:89:              <el-icon><Search /></el-icon> 查询
+index.vue:92:              <el-icon><RefreshRight /></el-icon> 重置
+index.vue:103:              <el-icon><List /></el-icon>
+index.vue:142:                <el-icon v-if="isExpiringSoon(row.licenseExpiryDate)"><WarningFilled /></el-icon>
+index.vue:158:                <el-icon><View /></el-icon>
+index.vue:161:                <el-icon><Edit /></el-icon>
+index.vue:311:          <el-icon><Check /></el-icon> 保存
+index.vue:6:          <el-icon size="40" color="white"><FirstAidKit /></el-icon>
+index.vue:6:        <h3><el-icon class="me-2"><TrendCharts /></el-icon>管理评审管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增评审计划
+index.vue:27:          <el-icon><Bookmark /></el-icon>
+index.vue:31:              <el-icon><Document /></el-icon> 关联文件: 管理评审程序
+index.vue:71:            <span><el-icon><List /></el-icon> 管理评审列表</span>
+index.vue:104:                <el-icon><View /></el-icon>
+index.vue:201:          <el-icon><Check /></el-icon>保存
+index.vue:241:          <el-icon><Edit /></el-icon>编辑
+index.vue:7:          <el-icon class="header-icon"><Warning /></el-icon>
+index.vue:14:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:17:          <el-icon><Plus /></el-icon> 登记不符合项
+index.vue:30:          <el-icon><Collection /></el-icon>
+index.vue:34:              <el-icon><Document /></el-icon>
+index.vue:75:            <el-icon><List /></el-icon>
+index.vue:140:                <el-icon><View /></el-icon> 查看
+index.vue:148:                <el-icon><Edit /></el-icon> 处理
+index.vue:166:          <el-icon><Warning v-if="isAdd" /><Edit v-else /></el-icon>
+index.vue:341:            <el-icon><Download /></el-icon>
+index.vue:358:          <el-icon><View /></el-icon>
+index.vue:425:            <el-icon><Edit /></el-icon> 编辑
+index.vue:15:          <el-icon><ArrowLeft /></el-icon> 返回角色管理
+index.vue:22:          <el-icon><Plus /></el-icon> 新增权限
+index.vue:78:                <el-icon><Search /></el-icon>
+index.vue:92:              <el-icon><Search /></el-icon> 查询
+index.vue:102:            <span><el-icon><List /></el-icon> 权限列表</span>
+competence-verification.vue:5:        <h3><el-icon class="me-2"><UserFilled /></el-icon>人员能力验证</h3>
+competence-verification.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+competence-verification.vue:48:              <el-icon><Plus /></el-icon> 新增验证
+index.vue:6:        <h3><el-icon><User /></el-icon> 人员管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Plus /></el-icon> 新增人员
+index.vue:27:          <el-icon><Collection /></el-icon>
+index.vue:32:        <el-icon><Document /></el-icon>
+index.vue:124:            <el-icon><Search /></el-icon> 查询
+index.vue:127:            <el-icon><RefreshLeft /></el-icon> 重置
+index.vue:136:        <span><el-icon><List /></el-icon> 人员列表</span>
+index.vue:138:          <el-icon><Download /></el-icon> 导出
+index.vue:193:              <el-icon><Edit /></el-icon>
+index.vue:196:              <el-icon><View /></el-icon>
+index.vue:199:              <el-icon><Delete /></el-icon>
+index.vue:357:              <el-icon><Plus /></el-icon> 添加证书
+index.vue:395:                  <el-icon><Delete /></el-icon>
+index.vue:467:          <el-icon><Check /></el-icon> 保存
+dashboard.vue:7:          <el-icon><DataAnalysis /></el-icon>
+dashboard.vue:53:      <el-icon><User /></el-icon>
+dashboard.vue:60:          <div class="kpi-icon"><el-icon><UserFilled /></el-icon></div>
+dashboard.vue:64:            <el-icon><CircleCheck /></el-icon> 达标 ≥2人
+dashboard.vue:71:          <div class="kpi-icon"><el-icon><User /></el-icon></div>
+dashboard.vue:75:            <el-icon><CircleCheck /></el-icon> 达标 ≥3人
+dashboard.vue:93:      <el-icon><Watermelon /></el-icon>
+dashboard.vue:100:          <div class="kpi-icon"><el-icon><Collection /></el-icon></div>
+dashboard.vue:104:            <el-icon><ArrowUp /></el-icon> 较上期 +0.3%
+dashboard.vue:111:          <div class="kpi-icon"><el-icon><Picture /></el-icon></div>
+dashboard.vue:115:            <el-icon><ArrowUp /></el-icon> 较上期 +0.5%
+dashboard.vue:122:          <div class="kpi-icon"><el-icon><Watermelon /></el-icon></div>
+dashboard.vue:126:            <el-icon><ArrowUp /></el-icon> 较上期 +0.8%
+dashboard.vue:134:      <el-icon><Timer /></el-icon>
+dashboard.vue:141:          <div class="kpi-icon"><el-icon><ColdDrink /></el-icon></div>
+dashboard.vue:145:            <el-icon><ArrowDown /></el-icon> 较上期 -2.1%
+dashboard.vue:152:          <div class="kpi-icon"><el-icon><Document /></el-icon></div>
+dashboard.vue:156:            <el-icon><ArrowDown /></el-icon> 较上期 -1.5%
+dashboard.vue:163:          <div class="kpi-icon"><el-icon><View /></el-icon></div>
+dashboard.vue:167:            <el-icon><ArrowUp /></el-icon> 较上期 +0.6%
+dashboard.vue:175:      <el-icon><Filter /></el-icon>
+dashboard.vue:182:          <div class="kpi-icon"><el-icon><Check /></el-icon></div>
+dashboard.vue:186:            <el-icon><ArrowUp /></el-icon> 较上期 +0.4%
+dashboard.vue:193:          <div class="kpi-icon"><el-icon><Trophy /></el-icon></div>
+dashboard.vue:197:            <el-icon><CircleCheck /></el-icon> 连续4次合格
+dashboard.vue:204:          <div class="kpi-icon"><el-icon><Medal /></el-icon></div>
+dashboard.vue:208:            <el-icon><CircleCheck /></el-icon> 连续3次合格
+dashboard.vue:216:      <el-icon><Aim /></el-icon>
+dashboard.vue:223:          <div class="kpi-icon"><el-icon><Search /></el-icon></div>
+dashboard.vue:227:            <el-icon><ArrowUp /></el-icon> 较上期 +1.2%
+dashboard.vue:234:          <div class="kpi-icon"><el-icon><CircleCheck /></el-icon></div>
+dashboard.vue:238:            <el-icon><ArrowUp /></el-icon> 较上期 +0.4%
+dashboard.vue:250:              <el-icon><TrendCharts /></el-icon>
+dashboard.vue:254:                  更多指标<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+dashboard.vue:276:              <el-icon><Warning /></el-icon>
+dashboard.vue:283:              <div class="alert-icon"><el-icon><Timer /></el-icon></div>
+dashboard.vue:290:              <div class="alert-icon"><el-icon><User /></el-icon></div>
+dashboard.vue:297:              <div class="alert-icon"><el-icon><Calendar /></el-icon></div>
+dashboard.vue:312:          <el-icon><List /></el-icon>
+dashboard.vue:325:              <el-icon :size="16" :class="row.iconClass"><component :is="row.icon" /></el-icon>
+dashboard.vue:344:              <el-icon v-if="row.status === '达标'"><CircleCheck /></el-icon>
+dashboard.vue:345:              <el-icon v-else-if="row.status === '未达标'"><CircleClose /></el-icon>
+dashboard.vue:346:              <el-icon v-else><Warning /></el-icon>
+dashboard.vue:354:              <el-icon v-if="row.trendIcon === 'up'"><ArrowUp /></el-icon>
+dashboard.vue:355:              <el-icon v-else-if="row.trendIcon === 'down'"><ArrowDown /></el-icon>
+dashboard.vue:356:              <el-icon v-else><Minus /></el-icon>
+index.vue:7:          <el-icon><TrendCharts /></el-icon>
+index.vue:14:          <el-icon><Plus /></el-icon> 新建质控计划
+index.vue:17:          <el-icon><DocumentAdd /></el-icon> 录入质控结果
+index.vue:43:              <el-icon class="stat-icon"><Document /></el-icon>
+index.vue:54:              <el-icon class="stat-icon"><CircleCheck /></el-icon>
+index.vue:65:              <el-icon class="stat-icon"><Warning /></el-icon>
+index.vue:76:              <el-icon class="stat-icon"><CircleClose /></el-icon>
+index.vue:89:            <el-icon><List /></el-icon>
+index.vue:184:                    <el-icon><Edit /></el-icon> 编辑
+index.vue:195:            <el-icon><Document /></el-icon>
+index.vue:307:            <el-icon><TrendCharts /></el-icon>
+index.vue:6:        <h3><el-icon class="me-2"><Reading /></el-icon>CNAS-CL02:2023 快速入门指南</h3>
+index.vue:11:          <el-icon><Printer /></el-icon> 打印指南
+index.vue:22:              <el-icon><List /></el-icon> 目录
+index.vue:30:                <el-icon><InfoFilled /></el-icon>
+index.vue:34:                <el-icon><CircleCheck /></el-icon>
+index.vue:38:                <el-icon><Box /></el-icon>
+index.vue:42:                <el-icon><ArrowRightBold /></el-icon>
+index.vue:46:                <el-icon><Calendar /></el-icon>
+index.vue:50:                <el-icon><Money /></el-icon>
+index.vue:54:                <el-icon><Document /></el-icon>
+index.vue:58:                <el-icon><QuestionFilled /></el-icon>
+index.vue:66:              <el-icon><Promotion /></el-icon> 开始体系建立
+index.vue:76:              <el-icon class="text-primary"><InfoFilled /></el-icon>
+index.vue:81:                <el-icon><Sunny /></el-icon>
+index.vue:110:                <h6><el-icon><Calendar /></el-icon> 认可周期</h6>
+index.vue:119:              <el-icon class="text-success"><CircleCheck /></el-icon>
+index.vue:124:                <el-icon><WarningFilled /></el-icon>
+index.vue:132:                    <el-icon><component :is="scope.row.icon" /></el-icon>
+index.vue:149:                    <el-icon><component :is="scope.row.icon" /></el-icon>
+index.vue:180:              <el-icon class="text-warning"><Box /></el-icon>
+index.vue:185:                <el-icon><TrendCharts /></el-icon>
+index.vue:235:                <h6><el-icon><Calendar /></el-icon> 时间安排建议</h6>
+index.vue:247:              <el-icon class="text-info"><ArrowRightBold /></el-icon>
+index.vue:252:                <el-icon><InfoFilled /></el-icon>
+index.vue:262:                      <el-icon v-if="step.alertType === 'warning'"><WarningFilled /></el-icon>
+index.vue:263:                      <el-icon v-else><InfoFilled /></el-icon>
+index.vue:275:              <el-icon class="text-primary"><Calendar /></el-icon>
+index.vue:298:                        <el-icon class="text-success"><Check /></el-icon>
+index.vue:311:              <el-icon class="text-success"><Money /></el-icon>
+index.vue:316:                <el-icon><InfoFilled /></el-icon>
+index.vue:332:              <el-icon class="text-secondary"><Document /></el-icon>
+index.vue:341:                      <el-icon class="text-success me-2"><CircleCheckFilled /></el-icon>
+index.vue:349:                      <el-icon class="text-success me-2"><CircleCheckFilled /></el-icon>
+index.vue:358:                  <el-icon><Folder /></el-icon> 使用文件体系构建器
+index.vue:367:              <el-icon class="text-danger"><QuestionFilled /></el-icon>
+index.vue:6:        <h3><el-icon class="header-icon"><Delete /></el-icon>试剂耗材管理</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon>返回
+index.vue:14:          <el-icon><Plus /></el-icon>新增批号
+index.vue:75:                    <el-icon><Search /></el-icon>
+index.vue:101:                  <el-icon><Search /></el-icon>查询
+index.vue:154:                  <el-icon><View /></el-icon>查看
+index.vue:157:                  <el-icon><Edit /></el-icon>编辑
+index.vue:160:                  <el-icon><Delete /></el-icon>删除
+index.vue:192:                    <el-icon><Search /></el-icon>
+index.vue:209:                  <el-icon><Search /></el-icon>查询
+index.vue:243:                  <el-icon><View /></el-icon>查看
+index.vue:246:                  <el-icon><Edit /></el-icon>编辑
+index.vue:249:                  <el-icon><Delete /></el-icon>删除
+index.vue:293:                  <el-icon><Search /></el-icon>查询
+index.vue:298:                  <el-icon><Download /></el-icon>导出
+index.vue:357:                  <el-icon><Search /></el-icon>查询
+index.vue:362:                  <el-icon><Download /></el-icon>导出
+index.vue:427:                        <el-icon><Plus /></el-icon>入库
+index.vue:457:                        <el-icon><CircleClose /></el-icon>报废
+index.vue:485:                        <el-icon><CircleClose /></el-icon>报废
+index.vue:5:        <h3><el-icon class="me-2"><Box /></el-icon>资源管理概览</h3>
+index.vue:9:        <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:18:            <el-icon class="stat-icon" :size="40" color="#3b82f6"><User /></el-icon>
+index.vue:26:            <el-icon class="stat-icon" :size="40" color="#10b981"><Tools /></el-icon>
+index.vue:34:            <el-icon class="stat-icon" :size="40" color="#f59e0b"><HomeFilled /></el-icon>
+index.vue:42:            <el-icon class="stat-icon" :size="40" color="#8b5cf6"><Box /></el-icon>
+index.vue:65:              <el-icon class="arrow-icon"><ArrowRight /></el-icon>
+index.vue:7:          <el-icon class="header-icon"><Warning /></el-icon>
+index.vue:14:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:17:          <el-icon><Plus /></el-icon> 新增风险
+index.vue:58:          <el-icon><InfoFilled /></el-icon>
+index.vue:68:              <el-icon><List /></el-icon>
+index.vue:119:                <el-icon><View /></el-icon> 查看
+index.vue:126:                <el-icon><Edit /></el-icon> 编辑
+index.vue:133:                <el-icon><Delete /></el-icon> 删除
+index.vue:6:        <el-icon><Delete /></el-icon>
+index.vue:36:              <el-icon><Box /></el-icon>
+index.vue:45:              <el-icon><Calendar /></el-icon>
+index.vue:54:              <el-icon><CircleCheck /></el-icon>
+index.vue:63:              <el-icon><Warning /></el-icon>
+index.vue:124:                  <el-icon><Search /></el-icon>
+index.vue:128:                  <el-icon><CircleClose /></el-icon>
+index.vue:141:              <el-icon><List /></el-icon>
+index.vue:145:              <el-icon><Refresh /></el-icon>
+index.vue:203:                  <el-icon><Clock /></el-icon>
+index.vue:213:                    <el-icon><Calendar /></el-icon>
+index.vue:222:                    <el-icon><Delete /></el-icon>
+index.vue:303:            <el-icon><User /></el-icon>
+index.vue:447:          <el-icon><Delete /></el-icon>
+index.vue:7:          <el-icon class="header-icon"><TrendCharts /></el-icon>
+index.vue:14:          <el-icon><Download /></el-icon>
+index.vue:50:              <el-icon class="stat-icon"><Tools /></el-icon>
+index.vue:61:              <el-icon class="stat-icon"><User /></el-icon>
+index.vue:72:              <el-icon class="stat-icon"><TrendUp /></el-icon>
+index.vue:83:              <el-icon class="stat-icon"><Trophy /></el-icon>
+index.vue:97:              <el-icon><Grid /></el-icon>
+index.vue:107:                      <el-icon><TrendUp /></el-icon>
+index.vue:131:                      <el-icon><Trophy /></el-icon>
+index.vue:159:              <el-icon><TrendCharts /></el-icon>
+index.vue:168:                    <el-icon><TrendUp /></el-icon>
+index.vue:190:              <el-icon><PieChart /></el-icon>
+index.vue:200:                      <el-icon><Tools /></el-icon>
+index.vue:215:                      <el-icon><User /></el-icon>
+index.vue:237:            <el-icon><Document /></el-icon>
+index.vue:263:                <el-icon><View /></el-icon>
+index.vue:267:                <el-icon><Download /></el-icon>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><DocumentChecked /></el-icon> 保存配置
+index.vue:27:              <el-icon><OfficeBuilding /></el-icon> 基本信息
+index.vue:32:              <el-icon><FirstAidKit /></el-icon>
+index.vue:114:              <el-icon><Switch /></el-icon> 流程配置
+index.vue:119:              <el-icon><SwitchButton /></el-icon>
+index.vue:194:              <el-icon><Bell /></el-icon> 通知配置
+index.vue:200:              <el-icon><Message /></el-icon>
+index.vue:244:                  <el-icon><Promotion /></el-icon> 测试邮件发送配置
+index.vue:253:              <el-icon><ChatDotSquare /></el-icon>
+index.vue:296:                  <el-icon><Phone /></el-icon> 测试短信配置
+index.vue:307:              <el-icon><Lock /></el-icon> 安全配置
+index.vue:313:              <el-icon><Key /></el-icon>
+index.vue:368:              <el-icon><CircleCheck /></el-icon>
+index.vue:418:              <el-icon><Upload /></el-icon> 备份配置
+index.vue:424:              <el-icon><Clock /></el-icon>
+index.vue:464:              <el-icon><Monitor /></el-icon>
+index.vue:494:                        <el-icon><VideoPlay /></el-icon> 立即执行手动备份
+index.vue:506:              <el-icon><List /></el-icon>
+index.vue:544:          <el-icon><RefreshLeft /></el-icon> 重置
+index.vue:547:          <el-icon><DocumentChecked /></el-icon> 保存当前设置
+index.vue:6:        <h3><el-icon class="me-2"><List /></el-icon>系统操作日志</h3>
+index.vue:11:          <el-icon><ArrowLeft /></el-icon> 返回
+index.vue:14:          <el-icon><Download /></el-icon> 导出日志
+index.vue:82:              <el-icon><Clock /></el-icon>
+index.vue:7:          <el-icon class="header-icon"><Reading /></el-icon>
+index.vue:51:              <el-icon class="stat-icon" style="color: #0ea5e9;"><Calendar /></el-icon>
+index.vue:62:              <el-icon class="stat-icon" style="color: #22c55e;"><CircleCheck /></el-icon>
+index.vue:73:              <el-icon class="stat-icon" style="color: #f59e0b;"><Clock /></el-icon>
+index.vue:84:              <el-icon class="stat-icon" style="color: #ef4444;"><Warning /></el-icon>
+index.vue:95:              <el-icon><List /></el-icon>
+index.vue:111:                    <el-icon><Search /></el-icon>
+index.vue:182:                  <el-icon><List /></el-icon>
+index.vue:226:              <el-icon><Document /></el-icon>
+index.vue:236:                  <el-icon><Document /></el-icon>
+index.vue:278:              <el-icon><Medal /></el-icon>
+index.vue:288:                  <el-icon><Medal /></el-icon>
+index.vue:11:          <el-icon><Refresh /></el-icon> 刷新
+index.vue:14:          <el-icon><Plus /></el-icon> 新增用户
+index.vue:81:              <el-icon><Search /></el-icon> 查询
+index.vue:90:          <span><el-icon><List /></el-icon> 用户列表</span>
+index.vue:133:                <el-icon><Edit /></el-icon>
+index.vue:141:                <el-icon><Delete /></el-icon>

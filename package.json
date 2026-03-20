@@ -1,0 +1,17 @@
+{
+  "name": "forpath-package",
+  "version": "1.0.0",
+  "description": "Forpath 病理科质量管理系统 - 打包脚本",
+  "scripts": {
+    "build:frontend": "cd forpath-web && npm ci && npm run build",
+    "build:backend": "cd forpath-server && mvn clean package -DskipTests -P prod",
+    "package:all": "node scripts/package.js",
+    "package:docker": "docker-compose build",
+    "package:windows": "node scripts/package-windows.js",
+    "release": "npm run build:frontend && npm run build:backend && npm run package:all"
+  },
+  "devDependencies": {
+    "fs-extra": "^11.1.1",
+    "archiver": "^6.0.1"
+  }
+}
