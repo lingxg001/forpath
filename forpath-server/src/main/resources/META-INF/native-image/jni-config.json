@@ -1,0 +1,75 @@
+[
+  {
+    "name": "java.lang.Boolean",
+    "methods": [{"name": "<init>", "parameterTypes": ["boolean"]}]
+  },
+  {
+    "name": "java.lang.Byte",
+    "methods": [{"name": "<init>", "parameterTypes": ["byte"]}]
+  },
+  {
+    "name": "java.lang.Character",
+    "methods": [{"name": "<init>", "parameterTypes": ["char"]}]
+  },
+  {
+    "name": "java.lang.Double",
+    "methods": [{"name": "<init>", "parameterTypes": ["double"]}]
+  },
+  {
+    "name": "java.lang.Float",
+    "methods": [{"name": "<init>", "parameterTypes": ["float"]}]
+  },
+  {
+    "name": "java.lang.Integer",
+    "methods": [{"name": "<init>", "parameterTypes": ["int"]}]
+  },
+  {
+    "name": "java.lang.Long",
+    "methods": [{"name": "<init>", "parameterTypes": ["long"]}]
+  },
+  {
+    "name": "java.lang.Short",
+    "methods": [{"name": "<init>", "parameterTypes": ["short"]}]
+  },
+  {
+    "name": "java.lang.String",
+    "methods": [{"name": "<init>", "parameterTypes": ["byte[]"]}, {"name": "getBytes"}]
+  },
+  {
+    "name": "java.lang.Class",
+    "methods": [{"name": "getName"}, {"name": "forName"}]
+  },
+  {
+    "name": "java.lang.System",
+    "methods": [{"name": "getProperty"}, {"name": "currentTimeMillis"}]
+  },
+  {
+    "name": "java.lang.Runtime",
+    "methods": [{"name": "availableProcessors"}, {"name": "maxMemory"}, {"name": "totalMemory"}, {"name": "freeMemory"}]
+  },
+  {
+    "name": "java.lang.Thread",
+    "methods": [{"name": "currentThread"}, {"name": "getName"}, {"name": "getId"}, {"name": "sleep"}]
+  },
+  {
+    "name": "java.net.InetAddress",
+    "methods": [{"name": "getLocalHost"}, {"name": "getHostName"}, {"name": "getHostAddress"}]
+  },
+  {
+    "name": "java.net.NetworkInterface",
+    "methods": [{"name": "getNetworkInterfaces"}, {"name": "getHardwareAddress"}, {"name": "getInetAddresses"}]
+  },
+  {
+    "name": "java.security.MessageDigest",
+    "methods": [{"name": "getInstance"}, {"name": "digest"}]
+  },
+  {
+    "name": "java.util.UUID",
+    "methods": [{"name": "randomUUID"}, {"name": "toString"}]
+  },
+  {
+    "name": "com.forpath.security.NativeProtection",
+    "allDeclaredMethods": true,
+    "allDeclaredFields": true
+  }
+]

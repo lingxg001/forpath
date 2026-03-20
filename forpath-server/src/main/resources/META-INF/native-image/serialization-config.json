@@ -1,0 +1,155 @@
+[
+  {
+    "name": "java.lang.String"
+  },
+  {
+    "name": "java.lang.Integer"
+  },
+  {
+    "name": "java.lang.Long"
+  },
+  {
+    "name": "java.lang.Double"
+  },
+  {
+    "name": "java.lang.Boolean"
+  },
+  {
+    "name": "java.util.Date"
+  },
+  {
+    "name": "java.time.LocalDate"
+  },
+  {
+    "name": "java.time.LocalDateTime"
+  },
+  {
+    "name": "java.util.ArrayList"
+  },
+  {
+    "name": "java.util.HashMap"
+  },
+  {
+    "name": "java.util.LinkedHashMap"
+  },
+  {
+    "name": "java.util.HashSet"
+  },
+  {
+    "name": "java.util.LinkedHashSet"
+  },
+  {
+    "name": "java.util.TreeMap"
+  },
+  {
+    "name": "java.util.TreeSet"
+  },
+  {
+    "name": "java.sql.Date"
+  },
+  {
+    "name": "java.sql.Time"
+  },
+  {
+    "name": "java.sql.Timestamp"
+  },
+  {
+    "name": "com.forpath.dto.Result"
+  },
+  {
+    "name": "com.forpath.dto.LoginResponse"
+  },
+  {
+    "name": "com.forpath.dto.UserDTO"
+  },
+  {
+    "name": "com.forpath.dto.RoleDTO"
+  },
+  {
+    "name": "com.forpath.dto.PersonnelDTO"
+  },
+  {
+    "name": "com.forpath.dto.EquipmentDTO"
+  },
+  {
+    "name": "com.forpath.dto.SpecimenDTO"
+  },
+  {
+    "name": "com.forpath.dto.QualityMetricDTO"
+  },
+  {
+    "name": "com.forpath.dto.DashboardStatsDTO"
+  },
+  {
+    "name": "com.forpath.dto.PageResult"
+  },
+  {
+    "name": "com.forpath.dto.TrialResponseDTO"
+  },
+  {
+    "name": "com.forpath.dto.LicenseInfoDTO"
+  },
+  {
+    "name": "com.forpath.dto.LicenseStatusDTO"
+  },
+  {
+    "name": "com.forpath.dto.FeatureDTO"
+  },
+  {
+    "name": "com.forpath.entity.User"
+  },
+  {
+    "name": "com.forpath.entity.Role"
+  },
+  {
+    "name": "com.forpath.entity.Permission"
+  },
+  {
+    "name": "com.forpath.entity.Personnel"
+  },
+  {
+    "name": "com.forpath.entity.Equipment"
+  },
+  {
+    "name": "com.forpath.entity.Specimen"
+  },
+  {
+    "name": "com.forpath.entity.QualityMetric"
+  },
+  {
+    "name": "com.forpath.entity.License"
+  },
+  {
+    "name": "com.forpath.entity.Feature"
+  },
+  {
+    "name": "org.springframework.security.core.userdetails.User"
+  },
+  {
+    "name": "org.springframework.security.authentication.UsernamePasswordAuthenticationToken"
+  },
+  {
+    "name": "[Ljava.lang.Object;"
+  },
+  {
+    "name": "[Ljava.lang.String;"
+  },
+  {
+    "name": "[[Ljava.lang.String;"
+  },
+  {
+    "name": "[B"
+  },
+  {
+    "name": "[I"
+  },
+  {
+    "name": "[J"
+  },
+  {
+    "name": "[D"
+  },
+  {
+    "name": "[Z"
+  }
+]
