@@ -1,0 +1,6 @@
+export { default as ApproachCard } from './ApproachCard.vue'
+export { default as ComparisonTable } from './ComparisonTable.vue'
+export { default as FlowSteps } from './FlowSteps.vue'
+export { default as ElementCard } from './ElementCard.vue'
+export { default as DocStructure } from './DocStructure.vue'
+export { default as ApproachSelector } from './ApproachSelector.vue'

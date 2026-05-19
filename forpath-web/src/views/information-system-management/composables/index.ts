@@ -1,0 +1,1 @@
+export { useInformationSystem } from './useInformationSystem'
