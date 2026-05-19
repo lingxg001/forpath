@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="document-management">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -117,12 +117,12 @@
               <span class="text-muted small">共 {{ pagination.total }} 条记录</span>
             </div>
             <el-table :data="documentList" class="table-modern" v-loading="loading" stripe>
-              <el-table-column prop="code" label="文件编号" min-width="140">
+              <el-table-column prop="code" label="文件编号" width="130">
                 <template #default="{ row }">
                   <span class="fw-medium text-primary">{{ row.code }}</span>
                 </template>
               </el-table-column>
-              <el-table-column prop="name" label="文件名称" min-width="200" show-overflow-tooltip>
+              <el-table-column prop="name" label="文件名称" min-width="160" show-overflow-tooltip>
                 <template #default="{ row }">
                   <div class="d-flex align-items-center">
                     <el-icon class="me-2" :size="18" :color="getFileIconColor(row.type)">
@@ -132,21 +132,21 @@
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column prop="version" label="版本" min-width="80" align="center">
+              <el-table-column prop="version" label="版本" width="70" align="center">
                 <template #default="{ row }">
                   <el-tag size="small" type="info">v{{ row.version }}</el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="effectiveDate" label="生效日期" min-width="110" />
-              <el-table-column prop="status" label="状态" min-width="100" align="center">
+              <el-table-column prop="effectiveDate" label="生效日期" width="100" />
+              <el-table-column prop="status" label="状态" width="90" align="center">
                 <template #default="{ row }">
                   <el-tag :type="getStatusType(row.status)" size="small" effect="dark">
                     {{ getStatusLabel(row.status) }}
                   </el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="creator" label="编制人" min-width="100" />
-              <el-table-column label="操作" fixed="right" min-width="280">
+              <el-table-column prop="creator" label="编制人" width="90" />
+              <el-table-column label="操作" fixed="right" width="260">
                 <template #default="{ row }">
                   <el-button size="small" type="primary" plain @click="viewDocument(row)">
                     <el-icon><View /></el-icon> 查看
@@ -459,7 +459,7 @@
           v-for="(version, index) in versionHistory"
           :key="index"
           :type="index === 0 ? 'primary' : ''"
-          :color="index === 0 ? '#5a67d8' : ''"
+          :color="index === 0 ? 'var(--medical-blue)' : ''"
           :timestamp="version.updateTime"
           placement="top"
         >
@@ -480,546 +480,89 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { onMounted } from 'vue'
 import {
   Document, ArrowLeft, Plus, Collection, Folder, List,
   Search, Download, View, Edit, Delete, Timer, VideoPlay,
   PieChart, Notebook, DocumentCopy, Reading, Grid,
   EditPen, CircleCheck, Promotion, User, Upload
 } from '@element-plus/icons-vue'
+import { useDocumentManagement } from './composables/useDocumentManagement'
+import request from '@/utils/request'
 
-// 当前激活的标签页
-const activeTab = ref('documentList')
+const {
+  activeTab,
+  loading,
+  statistics,
+  typeCount,
+  searchForm,
+  pagination,
+  documentList,
+  dialogVisible,
+  dialogTitle,
+  detailDialogVisible,
+  versionDialogVisible,
+  currentDocument,
+  formRef,
+  formData,
+  formRules,
+  fileList,
+  versionHistory,
+  activeWorkflowStep,
+  workflowSteps,
+  personnelList,
+  getStatusType,
+  getStatusLabel,
+  getTypeLabel,
+  getFileIconColor,
+  initMockData,
+  searchData,
+  handlePageChange,
+  handleSizeChange,
+  openAddModal,
+  editDocument,
+  viewDocument,
+  viewVersionHistory,
+  saveDocument,
+  deleteDocument,
+  downloadDocument,
+  exportData,
+  handleFileChange
+} = useDocumentManagement(saveToBackend)
 
-// 加载状态
-const loading = ref(false)
-
-// 统计数据
-const statistics = reactive({
-  total: 0,
-  active: 0,
-  obsolete: 0,
-  draft: 0
-})
-
-// 类型统计
-const typeCount = reactive({
-  qualityManual: 0,
-  procedure: 0,
-  workInstruction: 0,
-  recordForm: 0
-})
-
-// 搜索表单
-const searchForm = reactive({
-  keyword: '',
-  type: '',
-  status: ''
-})
-
-// 分页
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0
-})
-
-// 文件列表
-const documentList = ref<Document[]>([])
-
-// 人员列表
-const personnelList = ref([
-  { id: 1, name: '张主任' },
-  { id: 2, name: '李副主任' },
-  { id: 3, name: '王医生' },
-  { id: 4, name: '刘技师' },
-  { id: 5, name: '陈技师' }
-])
-
-// 弹窗控制
-const dialogVisible = ref(false)
-const dialogTitle = ref('新增文件')
-const detailDialogVisible = ref(false)
-const versionDialogVisible = ref(false)
-const currentDocument = ref<Document | null>(null)
-const isEditing = ref(false)
-
-// 表单引用
-const formRef = ref()
-
-// 表单数据
-const formData = reactive({
-  id: 0,
-  code: '',
-  name: '',
-  type: '',
-  version: '1.0',
-  status: 'DRAFT',
-  effectiveDate: '',
-  creator: '',
-  reviewer: '',
-  summary: ''
-})
-
-// 文件列表
-const fileList = ref([])
-
-// 表单校验规则
-const formRules = {
-  code: [{ required: true, message: '请输入文件编号', trigger: 'blur' }],
-  name: [{ required: true, message: '请输入文件名称', trigger: 'blur' }],
-  type: [{ required: true, message: '请选择文件类型', trigger: 'change' }],
-  version: [{ required: true, message: '请输入版本号', trigger: 'blur' }]
-}
-
-// 版本历史
-const versionHistory = ref<VersionHistory[]>([])
-
-// 审批流程步骤
-const activeWorkflowStep = ref(2)
-
-const workflowSteps = ref([
-  { title: '起草', icon: 'EditPen', status: '已完成', statusType: 'success', assignee: '张主任', completedAt: '2024-01-15 10:30', remark: '初稿已完成' },
-  { title: '审核', icon: 'View', status: '已完成', statusType: 'success', assignee: '李副主任', completedAt: '2024-01-16 14:20', remark: '审核通过' },
-  { title: '批准', icon: 'CircleCheck', status: '进行中', statusType: 'primary', assignee: '张主任', completedAt: '', remark: '等待批准' },
-  { title: '发布', icon: 'Promotion', status: '待开始', statusType: 'info', assignee: '质量管理组', completedAt: '', remark: '' },
-  { title: '培训', icon: 'User', status: '待开始', statusType: 'info', assignee: '培训专员', completedAt: '', remark: '' }
-])
-
-// 类型定义
-interface Document {
-  id: number
-  code: string
-  name: string
-  type: string
-  version: string
-  status: string
-  effectiveDate: string
-  creator: string
-  reviewer?: string
-  summary?: string
-  createTime: string
-  updateTime: string
-}
-
-interface VersionHistory {
-  version: string
-  changeDesc: string
-  modifier: string
-  updateTime: string
-  status: string
-}
-
-// 初始化 Mock 数据
-const initMockData = () => {
-  const stored = localStorage.getItem('mockDocuments')
-  if (stored) {
-    documentList.value = JSON.parse(stored)
-  } else {
-    const now = new Date()
-    const formatDate = (date: Date) => date.toISOString().split('T')[0]
-    const formatDateTime = (date: Date) => date.toISOString().replace('T', ' ').substring(0, 19)
-    
-    documentList.value = [
-      {
-        id: 1,
-        code: 'QM-2024-001',
-        name: '质量手册',
-        type: 'QUALITY_MANUAL',
-        version: '1.0',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000)),
-        creator: '张主任',
-        reviewer: '李副主任',
-        summary: '定义质量管理体系的总体要求和框架',
-        createTime: formatDateTime(new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 2,
-        code: 'PF-7.2-001',
-        name: '人员管理程序',
-        type: 'PROCEDURE',
-        version: '2.1',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 50 * 24 * 60 * 60 * 1000)),
-        creator: '李副主任',
-        reviewer: '张主任',
-        summary: '规范人员招聘、培训、考核等流程',
-        createTime: formatDateTime(new Date(now.getTime() - 80 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 3,
-        code: 'PF-7.4-001',
-        name: '设备管理程序',
-        type: 'PROCEDURE',
-        version: '1.5',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000)),
-        creator: '王医生',
-        reviewer: '李副主任',
-        summary: '规范设备采购、验收、维护、校准等流程',
-        createTime: formatDateTime(new Date(now.getTime() - 75 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 4,
-        code: 'SOP-5.4-001',
-        name: '标本接收作业指导书',
-        type: 'WORK_INSTRUCTION',
-        version: '3.0',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)),
-        creator: '刘技师',
-        reviewer: '王医生',
-        summary: '标本接收、登记、分检的标准操作流程',
-        createTime: formatDateTime(new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 5,
-        code: 'SOP-7.2-002',
-        name: 'HE染色操作规程',
-        type: 'WORK_INSTRUCTION',
-        version: '2.2',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000)),
-        creator: '陈技师',
-        reviewer: '刘技师',
-        summary: 'HE染色的标准操作步骤和质控要求',
-        createTime: formatDateTime(new Date(now.getTime() - 50 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 6,
-        code: 'SOP-7.2-003',
-        name: '免疫组化检测规程',
-        type: 'WORK_INSTRUCTION',
-        version: '1.0',
-        status: 'DRAFT',
-        effectiveDate: '',
-        creator: '张主任',
-        reviewer: '',
-        summary: '免疫组化检测的标准操作流程和判读标准',
-        createTime: formatDateTime(new Date(now.getTime() - 40 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 7,
-        code: 'QR-7.3-001',
-        name: '室内质控记录表',
-        type: 'RECORD_FORM',
-        version: '1.0',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 85 * 24 * 60 * 60 * 1000)),
-        creator: '李副主任',
-        reviewer: '张主任',
-        summary: '每日室内质控数据记录表单',
-        createTime: formatDateTime(new Date(now.getTime() - 85 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 85 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 8,
-        code: 'QR-7.4-002',
-        name: '设备维护保养记录',
-        type: 'RECORD_FORM',
-        version: '1.0',
-        status: 'PUBLISHED',
-        effectiveDate: formatDate(new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000)),
-        creator: '王医生',
-        reviewer: '李副主任',
-        summary: '设备日常维护、保养、校准记录表单',
-        createTime: formatDateTime(new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 9,
-        code: 'PF-4.1-001',
-        name: '文件控制程序',
-        type: 'PROCEDURE',
-        version: '1.2',
-        status: 'OBSOLETE',
-        effectiveDate: formatDate(new Date(now.getTime() - 200 * 24 * 60 * 60 * 1000)),
-        creator: '张主任',
-        reviewer: '李副主任',
-        summary: '旧版文件控制程序，已作废保留',
-        createTime: formatDateTime(new Date(now.getTime() - 300 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 100 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 10,
-        code: 'QR-5.8-001',
-        name: '标本接收登记表',
-        type: 'RECORD_FORM',
-        version: '2.0',
-        status: 'REVIEWING',
-        effectiveDate: '',
-        creator: '刘技师',
-        reviewer: '王医生',
-        summary: '新版标本接收登记表，审核中',
-        createTime: formatDateTime(new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000))
-      }
-    ]
-    localStorage.setItem('mockDocuments', JSON.stringify(documentList.value))
-  }
-  updateStatistics()
-}
-
-// 更新统计数据
-const updateStatistics = () => {
-  const list = documentList.value
-  statistics.total = list.length
-  statistics.active = list.filter(d => d.status === 'PUBLISHED').length
-  statistics.obsolete = list.filter(d => d.status === 'OBSOLETE').length
-  statistics.draft = list.filter(d => d.status === 'DRAFT' || d.status === 'REVIEWING' || d.status === 'APPROVED').length
-  
-  typeCount.qualityManual = list.filter(d => d.type === 'QUALITY_MANUAL').length
-  typeCount.procedure = list.filter(d => d.type === 'PROCEDURE').length
-  typeCount.workInstruction = list.filter(d => d.type === 'WORK_INSTRUCTION').length
-  typeCount.recordForm = list.filter(d => d.type === 'RECORD_FORM').length
-  
-  pagination.total = list.length
-}
-
-// 搜索数据
-const searchData = () => {
-  loading.value = true
-  setTimeout(() => {
-    let filtered = JSON.parse(localStorage.getItem('mockDocuments') || '[]')
-    
-    if (searchForm.keyword) {
-      const keyword = searchForm.keyword.toLowerCase()
-      filtered = filtered.filter((d: Document) => 
-        d.code.toLowerCase().includes(keyword) || 
-        d.name.toLowerCase().includes(keyword)
-      )
+const loadData = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/document-management')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      documentList.value = res.data
+    } else {
+      initMockData()
     }
-    
-    if (searchForm.type) {
-      filtered = filtered.filter((d: Document) => d.type === searchForm.type)
-    }
-    
-    if (searchForm.status) {
-      filtered = filtered.filter((d: Document) => d.status === searchForm.status)
-    }
-    
-    documentList.value = filtered
-    pagination.total = filtered.length
-    loading.value = false
-  }, 300)
-}
-
-// 分页处理
-const handlePageChange = (page: number) => {
-  pagination.current = page
-}
-
-const handleSizeChange = (size: number) => {
-  pagination.size = size
-}
-
-// 获取状态类型
-const getStatusType = (status: string) => {
-  const map: Record<string, string> = {
-    'DRAFT': 'info',
-    'REVIEWING': 'warning',
-    'APPROVED': 'success',
-    'PUBLISHED': 'success',
-    'OBSOLETE': 'danger'
+  } catch (e) {
+    initMockData()
   }
-  return map[status] || 'info'
 }
 
-// 获取状态标签
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    'DRAFT': '草稿',
-    'REVIEWING': '审核中',
-    'APPROVED': '已批准',
-    'PUBLISHED': '已发布',
-    'OBSOLETE': '已作废'
+async function saveToBackend() {
+  try {
+    await request.post('/internal/page-data/document-management', documentList.value)
+  } catch (e) {
+    console.error('保存数据失败', e)
   }
-  return map[status] || status
 }
 
-// 获取类型标签
-const getTypeLabel = (type: string) => {
-  const map: Record<string, string> = {
-    'QUALITY_MANUAL': '质量手册',
-    'PROCEDURE': '程序文件',
-    'WORK_INSTRUCTION': '作业指导书',
-    'RECORD_FORM': '记录表单'
-  }
-  return map[type] || type
-}
-
-// 获取文件图标颜色
-const getFileIconColor = (type: string) => {
-  const map: Record<string, string> = {
-    'QUALITY_MANUAL': '#5a67d8',
-    'PROCEDURE': '#52c41a',
-    'WORK_INSTRUCTION': '#faad14',
-    'RECORD_FORM': '#13c2c2'
-  }
-  return map[type] || '#909399'
-}
-
-// 打开新增弹窗
-const openAddModal = () => {
-  isEditing.value = false
-  dialogTitle.value = '新增文件'
-  Object.assign(formData, {
-    id: 0,
-    code: '',
-    name: '',
-    type: '',
-    version: '1.0',
-    status: 'DRAFT',
-    effectiveDate: '',
-    creator: '',
-    reviewer: '',
-    summary: ''
-  })
-  fileList.value = []
-  dialogVisible.value = true
-}
-
-// 编辑文件
-const editDocument = (row: Document) => {
-  isEditing.value = true
-  dialogTitle.value = '编辑文件'
-  Object.assign(formData, { ...row })
-  currentDocument.value = row
-  fileList.value = []
-  dialogVisible.value = true
-}
-
-// 查看文件详情
-const viewDocument = (row: Document) => {
-  currentDocument.value = row
-  detailDialogVisible.value = true
-}
-
-// 查看版本历史
-const viewVersionHistory = (row: Document) => {
-  currentDocument.value = row
-  // 生成版本历史
-  const versions = [
-    {
-      version: row.version,
-      changeDesc: '当前版本',
-      modifier: row.creator,
-      updateTime: row.updateTime,
-      status: row.status
-    }
-  ]
-  
-  // 如果有历史版本，添加模拟数据
-  if (row.version !== '1.0') {
-    const versionNum = parseFloat(row.version)
-    for (let i = 1.0; i < versionNum; i += 0.1) {
-      versions.push({
-        version: i.toFixed(1),
-        changeDesc: `修订版本 ${i.toFixed(1)}`,
-        modifier: row.creator,
-        updateTime: row.createTime,
-        status: 'OBSOLETE'
-      })
-    }
-  }
-  
-  versionHistory.value = versions
-  versionDialogVisible.value = true
-}
-
-// 保存文件
-const saveDocument = async () => {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
-  
-  const now = new Date()
-  const formatDateTime = (date: Date) => date.toISOString().replace('T', ' ').substring(0, 19)
-  
-  const stored = JSON.parse(localStorage.getItem('mockDocuments') || '[]')
-  
-  if (isEditing.value && currentDocument.value) {
-    const index = stored.findIndex((d: Document) => d.id === currentDocument.value?.id)
-    if (index !== -1) {
-      stored[index] = {
-        ...stored[index],
-        ...formData,
-        updateTime: formatDateTime(now)
-      }
-      ElMessage.success('文件更新成功')
-    }
-  } else {
-    const newId = stored.length > 0 ? Math.max(...stored.map((d: Document) => d.id)) + 1 : 1
-    stored.unshift({
-      ...formData,
-      id: newId,
-      createTime: formatDateTime(now),
-      updateTime: formatDateTime(now)
-    })
-    ElMessage.success('文件创建成功')
-  }
-  
-  localStorage.setItem('mockDocuments', JSON.stringify(stored))
-  documentList.value = stored
-  updateStatistics()
-  dialogVisible.value = false
-}
-
-// 删除文件
-const deleteDocument = (row: Document) => {
-  ElMessageBox.confirm(
-    `确定要删除文件 "${row.name}" 吗？`,
-    '确认删除',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
-  ).then(() => {
-    const stored = JSON.parse(localStorage.getItem('mockDocuments') || '[]')
-    const filtered = stored.filter((d: Document) => d.id !== row.id)
-    localStorage.setItem('mockDocuments', JSON.stringify(filtered))
-    documentList.value = filtered
-    updateStatistics()
-    ElMessage.success('删除成功')
-  }).catch(() => {})
-}
-
-// 下载文件
-const downloadDocument = () => {
-  ElMessage.success('开始下载文件')
-}
-
-// 导出数据
-const exportData = () => {
-  ElMessage.success('数据导出成功')
-}
-
-// 文件上传处理
-const handleFileChange = (file: any) => {
-  fileList.value = [file]
-}
-
-// 页面加载时初始化
 onMounted(() => {
-  initMockData()
+  loadData()
 })
 </script>
 
 <style scoped lang="scss">
 .document-management {
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 
   .page-header {
-    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
     color: white;
     padding: 1.5rem 2rem;
     display: flex;
@@ -1068,9 +611,12 @@ onMounted(() => {
     }
 
     &.border-primary {
-      border-left-color: #5a67d8;
+      border-left-color: var(--medical-blue);
       .stat-value {
-        color: #5a67d8;
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
     }
 
@@ -1115,8 +661,8 @@ onMounted(() => {
 
     .card-header {
       padding: 1rem 1.25rem;
-      background-color: #f8f9fa;
-      border-bottom: 1px solid #e9ecef;
+      background: linear-gradient(135deg, #f0f5f9 0%, #e8f4f8 100%);
+      border-bottom: 2px solid var(--medical-blue);
       font-weight: 600;
       display: flex;
       align-items: center;
@@ -1124,7 +670,7 @@ onMounted(() => {
 
       .el-icon {
         margin-right: 0.5rem;
-        color: #5a67d8;
+        color: var(--medical-blue);
       }
     }
 
@@ -1154,6 +700,12 @@ onMounted(() => {
         background-color: #f8f9fa;
       }
     }
+
+    :deep(.cell) {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   }
 
   .filter-section {
@@ -1168,7 +720,7 @@ onMounted(() => {
       transition: all 0.3s;
 
       &.active {
-        border-color: #5a67d8;
+        border-color: var(--medical-blue);
         box-shadow: 0 0 0 2px rgba(90, 103, 216, 0.2);
       }
 
@@ -1201,7 +753,7 @@ onMounted(() => {
       color: white;
 
       &.bg-primary {
-        background: linear-gradient(135deg, #5a67d8, #6b46c1);
+        background: linear-gradient(135deg, var(--medical-blue), var(--medical-blue-light));
       }
 
       &.bg-success {
@@ -1240,12 +792,12 @@ onMounted(() => {
       font-weight: 500;
 
       &.is-active {
-        color: #5a67d8;
+        color: var(--medical-blue);
       }
     }
 
     .el-tabs__active-bar {
-      background-color: #5a67d8;
+      background-color: var(--medical-blue);
     }
   }
 }
@@ -1288,16 +840,12 @@ onMounted(() => {
   margin-top: 0.25rem;
 }
 
-.mt-4 {
-  margin-top: 1.5rem;
-}
-
 .fw-medium {
   font-weight: 500;
 }
 
 .text-primary {
-  color: #5a67d8;
+  color: var(--medical-blue);
 }
 
 .text-muted {
@@ -1329,7 +877,7 @@ onMounted(() => {
 }
 
 .bg-primary {
-  background-color: #5a67d8;
+  background-color: var(--medical-blue);
 }
 
 .bg-success {

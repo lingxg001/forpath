@@ -1,6 +1,5 @@
 package com.forpath.entity;
 
-import com.forpath.enums.PersonnelStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -12,7 +11,10 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "personnel")
+@Table(name = "personnel", indexes = {
+    @Index(name = "idx_employee_no", columnList = "employeeNo"),
+    @Index(name = "idx_department", columnList = "department")
+})
 public class Personnel extends BaseEntity {
     
     @Column(unique = true, nullable = false, length = 50)
@@ -45,10 +47,6 @@ public class Personnel extends BaseEntity {
     private String jobTitle;  // 职称
     
     private LocalDate entryDate;  // 入职日期
-    
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    private PersonnelStatus status = PersonnelStatus.ACTIVE;
     
     @Column(length = 500)
     private String education;  // 教育背景

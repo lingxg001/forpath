@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="department-management">
     <!-- 渐变头部 -->
     <div class="page-header">
@@ -7,7 +7,7 @@
         <p>CNAS-CL02:2023 Clause 5 - 组织与管理</p>
       </div>
       <div class="header-right">
-        <el-button type="info" plain @click="$router.back()">
+        <el-button type="info" plain @click="goBack">
           <el-icon><ArrowLeft /></el-icon> 返回
         </el-button>
         <el-button type="primary" @click="openAddModal">
@@ -86,16 +86,23 @@
             <template #header>
               <div class="card-header">
                 <span><el-icon><Folder /></el-icon> 部门结构</span>
-                <el-button type="primary" link @click="loadDepartmentTree">
+                <el-button 
+                  type="primary" 
+                  plain 
+                  circle 
+                  size="small"
+                  @click="loadDepartmentTree"
+                  class="refresh-btn"
+                >
                   <el-icon><Refresh /></el-icon>
                 </el-button>
               </div>
             </template>
-            <div class="tree-container">
+            <div v-loading="treeLoading" class="tree-container">
               <el-tree
                 v-if="departmentTree.length > 0"
                 :data="departmentTree"
-                :props="treeProps"
+                :props="TREE_PROPS"
                 node-key="id"
                 highlight-current
                 default-expand-all
@@ -104,11 +111,11 @@
                 <template #default="{ data }">
                   <div class="tree-node" :class="{ 'is-active': currentDeptId === data.id }">
                     <el-icon class="node-icon">
-                      <component :is="getDeptIcon(data.departmentName || data.name, data.level)" />
+                      <component :is="getDeptIcon(data.name, data.children?.length ? 1 : 2)" />
                     </el-icon>
-                    <span class="node-label">{{ data.departmentName || data.name }}</span>
-                    <el-tag v-if="data.personnelCount" size="small" type="info" class="node-count">
-                      {{ data.personnelCount }}
+                    <span class="node-label">{{ data.name }}</span>
+                    <el-tag v-if="data._count?.personnel" size="small" type="info" class="node-count">
+                      {{ data._count.personnel }}
                     </el-tag>
                   </div>
                 </template>
@@ -134,7 +141,7 @@
               <div class="card-header">
                 <span>
                   <el-icon><OfficeBuilding /></el-icon>
-                  {{ currentDept.departmentName || currentDept.name }}
+                  {{ currentDept.name }}
                 </span>
                 <div class="header-actions">
                   <el-button type="primary" plain size="small" @click="openEditModal">
@@ -152,66 +159,62 @@
               <el-row :gutter="16" class="info-grid">
                 <el-col :span="12">
                   <div class="info-cell">
-                    <label>科室代码</label>
-                    <div class="value">{{ currentDept.departmentCode || currentDept.code || '-' }}</div>
+                    <label>部门编码</label>
+                    <div class="value">{{ currentDept.code || '-' }}</div>
                   </div>
                 </el-col>
                 <el-col :span="12">
                   <div class="info-cell">
-                    <label>科室名称</label>
-                    <div class="value">{{ currentDept.departmentName || currentDept.name || '-' }}</div>
+                    <label>部门名称</label>
+                    <div class="value">{{ currentDept.name || '-' }}</div>
                   </div>
                 </el-col>
                 <el-col :span="12">
                   <div class="info-cell">
-                    <label>科室类型</label>
-                    <div class="value">
-                      <el-tag :type="getDeptTypeTag(currentDept.departmentType)">
-                        {{ getDeptTypeText(currentDept.departmentType) }}
-                      </el-tag>
-                    </div>
+                    <label>上级部门</label>
+                    <div class="value">{{ currentDept.parent?.name || '无' }}</div>
                   </div>
                 </el-col>
                 <el-col :span="12">
                   <div class="info-cell">
-                    <label>科室主任</label>
-                    <div class="value">{{ currentDept.managerName || '-' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="info-cell">
-                    <label>联系电话</label>
-                    <div class="value">{{ currentDept.phone || currentDept.contactPhone || '-' }}</div>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="info-cell">
-                    <label>科室位置</label>
-                    <div class="value">{{ currentDept.location || currentDept.departmentLocation || '-' }}</div>
+                    <label>排序号</label>
+                    <div class="value">{{ currentDept.sortOrder ?? 0 }}</div>
                   </div>
                 </el-col>
                 <el-col :span="24">
                   <div class="info-cell full-width">
-                    <label>职能描述</label>
-                    <div class="value description">{{ currentDept.description || currentDept.functionDesc || '-' }}</div>
+                    <label>描述</label>
+                    <div class="value description">{{ currentDept.description || '-' }}</div>
                   </div>
                 </el-col>
                 <el-col :span="12">
                   <div class="info-cell">
                     <label>人员数量</label>
                     <div class="value">
-                      <el-tag type="success">{{ currentDept.personnelCount || 0 }} 人</el-tag>
+                      <el-tag type="success">{{ currentDept._count?.personnel || 0 }} 人</el-tag>
                     </div>
                   </div>
                 </el-col>
                 <el-col :span="12">
                   <div class="info-cell">
-                    <label>科室状态</label>
+                    <label>部门状态</label>
                     <div class="value">
-                      <el-tag :type="currentDept.status === 'ACTIVE' ? 'success' : 'info'">
-                        {{ currentDept.status === 'ACTIVE' ? '启用' : '禁用' }}
+                      <el-tag :type="currentDept.status === 'active' ? 'success' : 'info'">
+                        {{ currentDept.status === 'active' ? '启用' : '停用' }}
                       </el-tag>
                     </div>
+                  </div>
+                </el-col>
+                <el-col :span="12">
+                  <div class="info-cell">
+                    <label>创建时间</label>
+                    <div class="value">{{ formatDate(currentDept.createdAt) }}</div>
+                  </div>
+                </el-col>
+                <el-col :span="12">
+                  <div class="info-cell">
+                    <label>更新时间</label>
+                    <div class="value">{{ formatDate(currentDept.updatedAt) }}</div>
                   </div>
                 </el-col>
               </el-row>
@@ -221,36 +224,27 @@
               <!-- 人员列表 -->
               <div class="personnel-section">
                 <div class="section-header">
-                  <h6><el-icon><UserFilled /></el-icon> 科室人员</h6>
-                  <el-button type="success" size="small" @click="openAddPersonnelModal">
-                    <el-icon><User /></el-icon> 添加人员
+                  <h4><el-icon><User /></el-icon> 部门人员</h4>
+                  <el-button type="primary" size="small" @click="openAddPersonnelModal">
+                    <el-icon><Plus /></el-icon> 添加人员
                   </el-button>
                 </div>
-
-                <div v-if="personnelList.length > 0" class="personnel-grid">
-                  <el-row :gutter="16">
-                    <el-col :span="12" v-for="person in personnelList" :key="person.id">
-                      <div class="personnel-card">
-                        <div class="personnel-info">
-                          <div class="personnel-main">
-                            <el-avatar :size="40" :icon="UserFilled" />
-                            <div class="personnel-detail">
-                              <div class="personnel-name">
-                                {{ person.userRealName || person.name || '未知' }}
-                                <el-tag v-if="person.isPrimary || person.isManager" size="small" type="primary">主</el-tag>
-                              </div>
-                              <div class="personnel-position">{{ person.position || '无岗位' }}</div>
-                            </div>
-                          </div>
-                          <el-button type="danger" link size="small" @click="removePersonnel(person.id)">
-                            <el-icon><Remove /></el-icon>
-                          </el-button>
-                        </div>
-                      </div>
-                    </el-col>
-                  </el-row>
-                </div>
-                <el-empty v-else description="暂无人员" />
+                
+                <el-table :data="deptPersonnelList" v-loading="personnelLoading" size="small">
+                  <el-table-column prop="employeeNo" label="工号" width="100" />
+                  <el-table-column prop="name" label="姓名" width="100" />
+                  <el-table-column prop="position" label="职位" />
+                  <el-table-column prop="phone" label="电话" />
+                  <el-table-column label="状态" width="80">
+                    <template #default="{ row }">
+                      <el-tag :type="row.status === 'active' ? 'success' : 'info'" size="small">
+                        {{ row.status === 'active' ? '在职' : '离职' }}
+                      </el-tag>
+                    </template>
+                  </el-table-column>
+                </el-table>
+                
+                <el-empty v-if="deptPersonnelList.length === 0 && !personnelLoading" description="暂无人员" />
               </div>
             </div>
           </el-card>
@@ -264,479 +258,190 @@
       :title="isEditMode ? '编辑部门' : '新增部门'"
       width="500px"
       destroy-on-close
+      @close="closeModal"
     >
       <el-form ref="deptFormRef" :model="deptForm" :rules="deptRules" label-width="100px">
-        <el-form-item label="科室名称" prop="name">
-          <el-input v-model="deptForm.name" placeholder="请输入科室名称" />
+        <el-form-item label="部门名称" prop="name">
+          <el-input v-model="deptForm.name" placeholder="请输入部门名称" />
         </el-form-item>
-        <el-form-item label="科室代码">
-          <el-input v-model="deptForm.code" placeholder="如：DEPT001" />
-        </el-form-item>
-        <el-form-item label="科室类型">
-          <el-select v-model="deptForm.departmentType" placeholder="请选择科室类型" style="width: 100%">
-            <el-option label="临床科室" value="CLINICAL" />
-            <el-option label="职能科室" value="FUNCTIONAL" />
-            <el-option label="医技科室" value="MEDICAL_TECH" />
-            <el-option label="行政科室" value="ADMINISTRATIVE" />
-            <el-option label="其他" value="OTHER" />
-          </el-select>
+        <el-form-item label="部门编码" prop="code">
+          <el-input v-model="deptForm.code" placeholder="如：DEPT001" :disabled="isEditMode" />
         </el-form-item>
         <el-form-item label="上级部门">
           <el-tree-select
             v-model="deptForm.parentId"
             :data="departmentTree"
-            :props="treeProps"
+            :props="TREE_PROPS"
             node-key="id"
             clearable
             placeholder="无（一级部门）"
             style="width: 100%"
+            :disabled="isEditMode && deptForm.id === currentDeptId"
           />
         </el-form-item>
-        <el-form-item label="科室主任">
-          <el-select v-model="deptForm.managerId" placeholder="请选择" clearable style="width: 100%">
-            <el-option
-              v-for="user in userList"
-              :key="user.id"
-              :label="`${user.name || user.username} (${user.username})`"
-              :value="user.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="联系电话">
-          <el-input v-model="deptForm.phone" placeholder="请输入联系电话" />
-        </el-form-item>
-        <el-form-item label="科室位置">
-          <el-input v-model="deptForm.location" placeholder="请输入科室位置" />
-        </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item label="状态" prop="status">
           <el-select v-model="deptForm.status" style="width: 100%">
-            <el-option label="启用" value="ACTIVE" />
-            <el-option label="禁用" value="INACTIVE" />
+            <el-option label="启用" value="active" />
+            <el-option label="停用" value="inactive" />
           </el-select>
         </el-form-item>
         <el-form-item label="排序号">
           <el-input-number v-model="deptForm.sortOrder" :min="0" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="职能描述">
+        <el-form-item label="描述">
           <el-input
             v-model="deptForm.description"
             type="textarea"
             :rows="3"
-            placeholder="请输入职能描述"
+            placeholder="请输入部门描述"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="deptModalVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveDepartment">保存</el-button>
+        <el-button @click="closeModal">取消</el-button>
+        <el-button type="primary" :loading="loading" @click="saveDepartment">保存</el-button>
       </template>
     </el-dialog>
 
-    <!-- 添加人员弹窗 -->
+    <!-- 添加人员弹窗 - 从已有人员中选择 -->
     <el-dialog
       v-model="personnelModalVisible"
-      title="添加人员到科室"
-      width="400px"
+      title="添加人员到部门"
+      width="700px"
       destroy-on-close
     >
-      <el-form ref="personnelFormRef" :model="personnelForm" :rules="personnelRules" label-width="100px">
-        <el-form-item label="选择人员" prop="userId">
-          <el-select v-model="personnelForm.userId" placeholder="请选择" style="width: 100%">
-            <el-option
-              v-for="user in userList"
-              :key="user.id"
-              :label="`${user.name || user.username} (${user.username})`"
-              :value="user.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="科室岗位">
-          <el-input v-model="personnelForm.position" placeholder="如：技师、主管" />
-        </el-form-item>
-        <el-form-item>
-          <el-checkbox v-model="personnelForm.isPrimary">设为主部门</el-checkbox>
-        </el-form-item>
-      </el-form>
+      <div class="personnel-selector">
+        <el-input
+          v-model="personnelSearchKey"
+          placeholder="搜索姓名或工号"
+          clearable
+          @input="searchPersonnel"
+        >
+          <template #prefix>
+            <el-icon><Search /></el-icon>
+          </template>
+        </el-input>
+        
+        <el-table
+          :data="availablePersonnelList"
+          v-loading="availablePersonnelLoading"
+          size="small"
+          max-height="400"
+          @selection-change="handlePersonnelSelectionChange"
+          class="personnel-table"
+        >
+          <el-table-column type="selection" width="55" />
+          <el-table-column prop="employeeNo" label="工号" width="100" />
+          <el-table-column prop="name" label="姓名" width="100" />
+          <el-table-column prop="gender" label="性别" width="80">
+            <template #default="{ row }">
+              {{ row.gender === 'male' ? '男' : row.gender === 'female' ? '女' : '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="position" label="职位" />
+          <el-table-column prop="department" label="当前部门">
+            <template #default="{ row }">
+              <el-tag v-if="row.department" size="small" type="info">{{ row.department.name || '未分配' }}</el-tag>
+              <span v-else class="text-gray">未分配</span>
+            </template>
+          </el-table-column>
+        </el-table>
+        
+        <div class="selection-info">
+          已选择 {{ selectedPersonnel.length }} 人
+        </div>
+      </div>
+      
       <template #footer>
         <el-button @click="personnelModalVisible = false">取消</el-button>
-        <el-button type="primary" @click="savePersonnel">保存</el-button>
+        <el-button type="primary" :loading="personnelSaving" @click="savePersonnelToDept">
+          添加到部门
+        </el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
-import { Connection, ArrowLeft, Plus, OfficeBuilding, User, UserFilled, FirstAidKit, SetUp, Folder, FolderOpened, Refresh, Search, Edit, Delete, Management, Tools, CircleCheck, Collection, Female, TrendCharts, Brush, Warning, Money, Medal, CopyDocument, Scissor, DocumentChecked, TakeawayBox, Remove } from '@element-plus/icons-vue'
-// 类型定义
-interface Department {
-  id: number
-  departmentName?: string
-  name?: string
-  departmentCode?: string
-  code?: string
-  departmentType?: string
-  parentId?: number | null
-  managerId?: number | null
-  managerName?: string
-  phone?: string
-  contactPhone?: string
-  location?: string
-  departmentLocation?: string
-  description?: string
-  functionDesc?: string
-  personnelCount?: number
-  status: string
-  level?: number
-  sortOrder?: number
-  children?: Department[]
+import { onMounted, ref, watch, type Component } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 
-}
-interface Personnel {
-  id: number
-  userId: number
-  userRealName?: string
-  name?: string
-  position?: string
-  isPrimary?: boolean
-  isManager?: boolean
+import {
+  Connection, ArrowLeft, Plus, OfficeBuilding, User, FirstAidKit, SetUp,
+  Folder, FolderOpened, Refresh, Edit, Delete, Management, Tools, CircleCheck,
+  Collection, Female, TrendCharts, Brush, Warning, Money, Medal, CopyDocument,
+  Scissor, DocumentChecked, TakeawayBox, Search
+} from '@element-plus/icons-vue'
+
+// Composables
+import { useDepartmentData, useDepartmentForm } from './composables'
+
+// Utils
+import { TREE_PROPS } from './utils'
+import { formatDate } from './utils/helpers'
+import { PersonnelAPI } from '@/api/personnel'
+
+// 图标映射（用于树节点）
+const iconMap: Record<string, Component> = {
+  hospital: FirstAidKit, diagnosis: FirstAidKit, tech: Tools, qc: CircleCheck,
+  auxiliary: SetUp, management: Management, research: Collection, folder: FolderOpened,
+  breast: Female, gi: TrendCharts, urinary: Delete, he: Brush, ihc: Warning,
+  molecular: Money, cytology: Medal, assurance: Medal, section: CopyDocument,
+  sampling: Scissor, receive: DocumentChecked, archive: TakeawayBox, building: OfficeBuilding
 }
 
-interface User {
-  id: number
-  username: string
-  name?: string
-}
+const router = useRouter()
 
-// 常量
-const USE_MOCK = true
+// ===== 数据管理 =====
+const {
+  departmentTree,
+  currentDeptId,
+  currentDept,
+  statistics,
+  loading,
+  treeLoading,
+  loadDepartmentTree,
+  handleNodeClick,
+  handleDelete
+} = useDepartmentData()
 
-// 默认部门数据（病理科组织架构）
-const defaultDepartments: Department[] = [
-  {
-    id: 1,
-    departmentName: '病理科',
-    departmentCode: 'BLK',
-    departmentType: 'CLINICAL',
-    level: 0,
-    parentId: null,
-    sortOrder: 1,
-    status: 'ACTIVE',
-    managerName: '张主任',
-    phone: '010-12345678',
-    location: '门诊楼3层',
-    description: '负责病理诊断及相关技术研究',
-    personnelCount: 25,
-    children: [
-      {
-        id: 2,
-        departmentName: '诊断组',
-        departmentCode: 'ZDZ',
-        departmentType: 'CLINICAL',
-        level: 1,
-        parentId: 1,
-        sortOrder: 1,
-        status: 'ACTIVE',
-        managerName: '李副主任',
-        phone: '010-12345679',
-        location: '门诊楼3层A区',
-        description: '负责病理诊断工作',
-        personnelCount: 8,
-        children: []
-      },
-      {
-        id: 3,
-        departmentName: '技术组',
-        departmentCode: 'JSZ',
-        departmentType: 'MEDICAL_TECH',
-        level: 1,
-        parentId: 1,
-        sortOrder: 2,
-        status: 'ACTIVE',
-        managerName: '刘技师',
-        phone: '010-12345680',
-        location: '门诊楼3层B区',
-        description: '负责病理技术操作',
-        personnelCount: 10,
-        children: [
-          {
-            id: 31,
-            departmentName: '取材组',
-            departmentCode: 'QCZ',
-            departmentType: 'MEDICAL_TECH',
-            level: 2,
-            parentId: 3,
-            sortOrder: 1,
-            status: 'ACTIVE',
-            managerName: '陈技师',
-            phone: '010-12345681',
-            location: '门诊楼3层B1区',
-            description: '负责标本取材工作',
-            personnelCount: 3,
-            children: []
-          },
-          {
-            id: 32,
-            departmentName: '包埋切片组',
-            departmentCode: 'BMQPZ',
-            departmentType: 'MEDICAL_TECH',
-            level: 2,
-            parentId: 3,
-            sortOrder: 2,
-            status: 'ACTIVE',
-            managerName: '陈技师',
-            phone: '010-12345682',
-            location: '门诊楼3层B2区',
-            description: '负责包埋切片制作',
-            personnelCount: 4,
-            children: []
-          },
-          {
-            id: 33,
-            departmentName: '染色组',
-            departmentCode: 'RSZ',
-            departmentType: 'MEDICAL_TECH',
-            level: 2,
-            parentId: 3,
-            sortOrder: 3,
-            status: 'ACTIVE',
-            managerName: '孙技师',
-            phone: '010-12345683',
-            location: '门诊楼3层B3区',
-            description: '负责染色及封片工作',
-            personnelCount: 3,
-            children: []
-          }
-        ]
-      },
-      {
-        id: 4,
-        departmentName: '细胞学组',
-        departmentCode: 'XBX',
-        departmentType: 'CLINICAL',
-        level: 1,
-        parentId: 1,
-        sortOrder: 3,
-        status: 'ACTIVE',
-        managerName: '王医生',
-        phone: '010-12345684',
-        location: '门诊楼3层C区',
-        description: '负责细胞学诊断',
-        personnelCount: 3,
-        children: []
-      },
-      {
-        id: 5,
-        departmentName: '分子病理组',
-        departmentCode: 'FZBL',
-        departmentType: 'MEDICAL_TECH',
-        level: 1,
-        parentId: 1,
-        sortOrder: 4,
-        status: 'ACTIVE',
-        managerName: '赵医生',
-        phone: '010-12345685',
-        location: '门诊楼3层D区',
-        description: '负责分子病理检测',
-        personnelCount: 2,
-        children: []
-      },
-      {
-        id: 6,
-        departmentName: '免疫组化组',
-        departmentCode: 'MYZ',
-        departmentType: 'MEDICAL_TECH',
-        level: 1,
-        parentId: 1,
-        sortOrder: 5,
-        status: 'ACTIVE',
-        managerName: '刘技师',
-        phone: '010-12345686',
-        location: '门诊楼3层E区',
-        description: '负责免疫组化检测',
-        personnelCount: 4,
-        children: []
-      },
-      {
-        id: 7,
-        departmentName: '质量管理组',
-        departmentCode: 'ZLGL',
-        departmentType: 'FUNCTIONAL',
-        level: 1,
-        parentId: 1,
-        sortOrder: 6,
-        status: 'ACTIVE',
-        managerName: '周质控',
-        phone: '010-12345687',
-        location: '门诊楼3层F区',
-        description: '负责质量管理体系运行',
-        personnelCount: 2,
-        children: []
-      },
-      {
-        id: 8,
-        departmentName: '档案管理组',
-        departmentCode: 'DAGL',
-        departmentType: 'ADMINISTRATIVE',
-        level: 1,
-        parentId: 1,
-        sortOrder: 7,
-        status: 'ACTIVE',
-        managerName: '孙技师',
-        phone: '010-12345688',
-        location: '门诊楼3层G区',
-        description: '负责病理档案管理',
-        personnelCount: 2,
-        children: []
-      }
-    ]
+// ===== 部门表单 =====
+const {
+  deptModalVisible,
+  isEditMode,
+  deptFormRef,
+  deptForm,
+  deptRules,
+  openAddModal,
+  openEditModal,
+  saveDepartment,
+  closeModal
+} = useDepartmentForm(
+  () => departmentTree.value,
+  loadDepartmentTree,
+  () => currentDeptId.value,
+  () => currentDept.value
+)
+
+// 删除部门
+const deleteDepartment = async () => {
+  if (!currentDeptId.value) {
+    ElMessage.error('请先选择一个部门')
+    return
   }
-]
-
-// 模拟用户数据
-const mockUsers: User[] = [
-  { id: 1, username: 'zhangsan', name: '张三' },
-  { id: 2, username: 'lisi', name: '李四' },
-  { id: 3, username: 'wangwu', name: '王五' },
-  { id: 4, username: 'zhaoliu', name: '赵六' },
-  { id: 5, username: 'sunqi', name: '孙七' },
-  { id: 6, username: 'zhouba', name: '周八' },
-  { id: 7, username: 'wujiu', name: '吴九' },
-  { id: 8, username: 'zhengshi', name: '郑十' },
-  { id: 9, username: 'kongyi', name: '孔一' },
-  { id: 10, username: 'suner', name: '孙二' }
-]
-
-// 模拟部门人员数据
-const mockDepartmentPersonnel: Record<number, Personnel[]> = {
-  1: [{ id: 101, userId: 1, name: '张主任', position: '主任医师', isManager: true }],
-  2: [{ id: 102, userId: 2, name: '李副主任', position: '副主任医师', isManager: true }],
-  3: [
-    { id: 103, userId: 3, name: '刘技师', position: '主管技师', isManager: true },
-    { id: 104, userId: 4, name: '陈技师', position: '技师', isManager: false }
-  ],
-  31: [{ id: 105, userId: 4, name: '陈技师', position: '技师', isManager: true }],
-  32: [{ id: 106, userId: 5, name: '孙技师', position: '技师', isManager: true }],
-  33: [{ id: 107, userId: 6, name: '赵技师', position: '技师', isManager: true }],
-  4: [{ id: 108, userId: 7, name: '王医生', position: '主治医师', isManager: true }],
-  5: [{ id: 109, userId: 8, name: '赵医生', position: '副主任医师', isManager: true }],
-  6: [{ id: 110, userId: 3, name: '刘技师', position: '主管技师', isManager: true }],
-  7: [{ id: 111, userId: 9, name: '周质控', position: '质控员', isManager: true }],
-  8: [{ id: 112, userId: 10, name: '孙技师', position: '技师', isManager: true }]
-}
-
-// 响应式数据
-const departmentTree = ref<Department[]>([])
-const currentDeptId = ref<number | null>(null)
-const currentDept = ref<Department | null>(null)
-const personnelList = ref<Personnel[]>([])
-const userList = ref<User[]>([])
-const deptModalVisible = ref(false)
-const personnelModalVisible = ref(false)
-const isEditMode = ref(false)
-const deptFormRef = ref<FormInstance>()
-const personnelFormRef = ref<FormInstance>()
-
-// 统计信息
-const statistics = computed(() => {
-  let totalDepts = 0
-  let totalPersonnel = 0
-  let clinicalDepts = 0
-  let functionalDepts = 0
-
-  const countDepts = (depts: Department[]) => {
-    depts.forEach(dept => {
-      totalDepts++
-      totalPersonnel += dept.personnelCount || 0
-      if (dept.departmentType === 'CLINICAL') clinicalDepts++
-      if (dept.departmentType === 'FUNCTIONAL') functionalDepts++
-      if (dept.children) countDepts(dept.children)
-    })
+  const success = await handleDelete(currentDeptId.value)
+  if (success) {
+    currentDeptId.value = null
+    currentDept.value = null
   }
-
-  countDepts(departmentTree.value)
-
-  return {
-    totalDepts,
-    totalPersonnel,
-    clinicalDepts,
-    functionalDepts
-  }
-})
-
-// 树形配置
-const treeProps = {
-  label: 'departmentName',
-  children: 'children'
 }
 
-// 表单数据
-const deptForm = reactive({
-  id: null as number | null,
-  name: '',
-  code: '',
-  departmentType: 'CLINICAL',
-  parentId: null as number | null,
-  managerId: null as number | null,
-  phone: '',
-  location: '',
-  description: '',
-  status: 'ACTIVE',
-  sortOrder: 0
-})
-
-const personnelForm = reactive({
-  userId: null as number | null,
-  position: '',
-  isPrimary: true
-})
-
-// 表单验证规则
-const deptRules: FormRules = {
-  name: [{ required: true, message: '请输入科室名称', trigger: 'blur' }]
-}
-
-const personnelRules: FormRules = {
-  userId: [{ required: true, message: '请选择人员', trigger: 'change' }]
-}
-
-// 图标映射
-const iconMap: Record<string, any> = {
-  hospital: FirstAidKit,
-  diagnosis: FirstAidKit,
-  tech: Tools,
-  qc: CircleCheck,
-  auxiliary: SetUp,
-  management: Management,
-  research: Collection,
-  folder: FolderOpened,
-  breast: Female,
-  gi: TrendCharts,
-  urinary: Delete,
-  he: Brush,
-  ihc: Warning,
-  molecular: Money,
-  cytology: Search,
-  assurance: Medal,
-  section: CopyDocument,
-  sampling: Scissor,
-  receive: DocumentChecked,
-  archive: TakeawayBox,
-  building: OfficeBuilding
-}
-
-// 根据名称和层级获取图标
+// ===== 获取部门图标 =====
 const getDeptIcon = (name: string, level: number): any => {
   const nameLower = name.toLowerCase()
 
-  // Level 0 - Root department
-  if (level === 0) {
-    return iconMap.hospital
-  }
-
-  // Level 1 - Main groups
+  if (level === 0) return iconMap.hospital
   if (level === 1) {
     if (nameLower.includes('诊断')) return iconMap.diagnosis
     if (nameLower.includes('技术')) return iconMap.tech
@@ -747,7 +452,6 @@ const getDeptIcon = (name: string, level: number): any => {
     return iconMap.folder
   }
 
-  // Level 2+ - Specific groups
   if (nameLower.includes('乳腺')) return iconMap.breast
   if (nameLower.includes('胃肠') || nameLower.includes('消化')) return iconMap.gi
   if (nameLower.includes('泌尿')) return iconMap.urinary
@@ -755,7 +459,7 @@ const getDeptIcon = (name: string, level: number): any => {
   if (nameLower.includes('免疫')) return iconMap.ihc
   if (nameLower.includes('分子')) return iconMap.molecular
   if (nameLower.includes('细胞')) return iconMap.cytology
-  if (nameLower.includes('检验')) return iconMap.search
+  if (nameLower.includes('检验')) return iconMap.cytology
   if (nameLower.includes('保证')) return iconMap.assurance
   if (nameLower.includes('切片')) return iconMap.section
   if (nameLower.includes('取材')) return iconMap.sampling
@@ -764,299 +468,75 @@ const getDeptIcon = (name: string, level: number): any => {
   return iconMap.building
 }
 
-// 获取科室类型标签
-const getDeptTypeTag = (type?: string): string => {
-  const tagMap: Record<string, string> = {
-    'CLINICAL': 'success',
-    'FUNCTIONAL': 'warning',
-    'MEDICAL_TECH': 'primary',
-    'ADMINISTRATIVE': 'info',
-    'OTHER': ''
-  }
-  return tagMap[type || ''] || ''
-}
+// ===== 人员管理 =====
+const deptPersonnelList = ref<any[]>([])
+const personnelLoading = ref(false)
+const personnelModalVisible = ref(false)
+const personnelSaving = ref(false)
 
-// 获取科室类型文本
-const getDeptTypeText = (type?: string): string => {
-  const textMap: Record<string, string> = {
-    'CLINICAL': '临床科室',
-    'FUNCTIONAL': '职能科室',
-    'MEDICAL_TECH': '医技科室',
-    'ADMINISTRATIVE': '行政科室',
-    'OTHER': '其他'
-  }
-  return textMap[type || ''] || '-'
-}
+// 可选人员列表
+const availablePersonnelList = ref<any[]>([])
+const availablePersonnelLoading = ref(false)
+const personnelSearchKey = ref('')
+const selectedPersonnel = ref<any[]>([])
 
-// 递归查找部门
-const findDeptById = (departments: Department[], id: number): Department | null => {
-  for (const dept of departments) {
-    if (dept.id == id) return dept
-    if (dept.children) {
-      const found = findDeptById(dept.children, id)
-      if (found) return found
-    }
-  }
-  return null
-}
-
-// 加载部门树
-const loadDepartmentTree = async () => {
-  if (USE_MOCK) {
-    departmentTree.value = JSON.parse(JSON.stringify(defaultDepartments))
-    return
-  }
-
+// 加载部门人员列表
+const loadDeptPersonnel = async () => {
+  if (!currentDeptId.value) return
+  
+  personnelLoading.value = true
   try {
-    // 实际API调用
-    const response = await fetch('http://localhost:8082/api/departments/tree')
-    const result = await response.json()
-    if (result.success) {
-      departmentTree.value = result.data || []
-    } else {
-      ElMessage.error(result.message || '加载部门树失败')
-    }
-  } catch (error) {
-    ElMessage.error('加载部门树失败')
-  }
-}
-
-// 加载用户列表
-const loadUsersForSelect = async () => {
-  if (USE_MOCK) {
-    userList.value = mockUsers
-    return
-  }
-
-  try {
-    const response = await fetch('http://localhost:8082/api/users?page=0&size=1000')
-    const result = await response.json()
-    if (result.success && result.data && result.data.users) {
-      userList.value = result.data.users.map((user: any) => ({
-        id: user.id,
-        username: user.username,
-        name: user.name && !user.name.match(/^\?+$/) && user.name.trim() !== '' ? user.name : null
-      }))
-    }
-  } catch (error) {
-    console.error('加载用户列表失败:', error)
-  }
-}
-
-// 加载部门人员
-const loadDepartmentPersonnel = async (deptId: number) => {
-  if (USE_MOCK) {
-    personnelList.value = mockDepartmentPersonnel[deptId] || []
-    return
-  }
-
-  try {
-    const response = await fetch(`/api/departments/${deptId}/personnel`)
-    const result = await response.json()
-    if (result.success) {
-      personnelList.value = result.data || []
-    } else {
-      personnelList.value = []
-    }
-  } catch (error) {
-    personnelList.value = []
-  }
-}
-
-// 树节点点击事件
-const handleNodeClick = (data: Department) => {
-  currentDeptId.value = data.id
-  currentDept.value = data
-  loadDepartmentPersonnel(data.id)
-}
-
-// 打开新增弹窗
-const openAddModal = async () => {
-  isEditMode.value = false
-  Object.assign(deptForm, {
-    id: null,
-    name: '',
-    code: '',
-    departmentType: 'CLINICAL',
-    parentId: null,
-    managerId: null,
-    phone: '',
-    location: '',
-    description: '',
-    status: 'ACTIVE',
-    sortOrder: 0
-  })
-  await loadUsersForSelect()
-  deptModalVisible.value = true
-}
-
-// 打开编辑弹窗
-const openEditModal = async () => {
-  if (!currentDeptId.value || !currentDept.value) {
-    ElMessage.error('请先选择一个部门')
-    return
-  }
-
-  isEditMode.value = true
-  const dept = currentDept.value
-  Object.assign(deptForm, {
-    id: dept.id,
-    name: dept.departmentName || dept.name || '',
-    code: dept.departmentCode || dept.code || '',
-    departmentType: dept.departmentType || 'CLINICAL',
-    parentId: dept.parentId || null,
-    managerId: dept.managerId || null,
-    phone: dept.phone || dept.contactPhone || '',
-    location: dept.location || dept.departmentLocation || '',
-    description: dept.description || dept.functionDesc || '',
-    status: dept.status || 'ACTIVE',
-    sortOrder: dept.sortOrder || 0
-  })
-  await loadUsersForSelect()
-  deptModalVisible.value = true
-}
-
-// 保存部门
-const saveDepartment = async () => {
-  if (!deptFormRef.value) return
-
-  await deptFormRef.value.validate(async (valid) => {
-    if (!valid) return
-
-    const data = {
-      name: deptForm.name.trim(),
-      code: deptForm.code.trim(),
-      departmentType: deptForm.departmentType,
-      parentId: deptForm.parentId,
-      managerId: deptForm.managerId,
-      phone: deptForm.phone.trim(),
-      location: deptForm.location.trim(),
-      description: deptForm.description.trim(),
-      status: deptForm.status,
-      sortOrder: deptForm.sortOrder
-    }
-
-    if (USE_MOCK) {
-      if (deptForm.id) {
-        // 更新现有部门
-        const dept = findDeptById(departmentTree.value, deptForm.id)
-        if (dept) {
-          dept.departmentName = data.name
-          dept.departmentCode = data.code
-          dept.departmentType = data.departmentType
-          dept.parentId = data.parentId
-          dept.managerId = data.managerId
-          dept.phone = data.phone
-          dept.location = data.location
-          dept.description = data.description
-          dept.status = data.status
-          dept.sortOrder = data.sortOrder
-        }
-      } else {
-        // 创建新部门
-        const newDept: Department = {
-          id: Date.now(),
-          departmentName: data.name,
-          departmentCode: data.code,
-          departmentType: data.departmentType,
-          parentId: data.parentId,
-          managerId: data.managerId,
-          phone: data.phone,
-          location: data.location,
-          description: data.description,
-          status: data.status,
-          sortOrder: data.sortOrder,
-          level: data.parentId ? 2 : 1,
-          personnelCount: 0,
-          children: []
-        }
-
-        if (data.parentId) {
-          const parent = findDeptById(departmentTree.value, data.parentId)
-          if (parent) {
-            parent.children = parent.children || []
-            parent.children.push(newDept)
-          }
-        } else {
-          departmentTree.value.push(newDept)
-        }
-      }
-
-      ElMessage.success(deptForm.id ? '更新成功' : '创建成功')
-      deptModalVisible.value = false
-      loadDepartmentTree()
-      return
-    }
-
-    try {
-      const url = deptForm.id
-        ? `http://localhost:8082/api/departments/${deptForm.id}`
-        : 'http://localhost:8082/api/departments'
-      const method = deptForm.id ? 'PUT' : 'POST'
-
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      })
-      const result = await response.json()
-
-      if (result.success) {
-        ElMessage.success(deptForm.id ? '更新成功' : '创建成功')
-        deptModalVisible.value = false
-        loadDepartmentTree()
-        if (deptForm.id && currentDeptId.value === deptForm.id) {
-          currentDept.value = result.data
-        }
-      } else {
-        ElMessage.error(result.message || '保存失败')
-      }
-    } catch (error) {
-      ElMessage.error('保存失败')
-    }
-  })
-}
-
-// 删除部门
-const deleteDepartment = async () => {
-  if (!currentDeptId.value) {
-    ElMessage.error('请先选择一个部门')
-    return
-  }
-
-  try {
-    await ElMessageBox.confirm(
-      '确定要删除该部门吗？部门下的子部门和人员需要先行处理完毕',
-      '确认删除',
-      { type: 'warning' }
-    )
-
-    if (USE_MOCK) {
-      ElMessage.success('删除成功')
-      currentDeptId.value = null
-      currentDept.value = null
-      loadDepartmentTree()
-      return
-    }
-
-    const response = await fetch(`http://localhost:8082/api/departments/${currentDeptId.value}`, {
-      method: 'DELETE'
+    const res: any = await PersonnelAPI.getList({
+      departmentId: currentDeptId.value,
+      size: 999
     })
-    const result = await response.json()
-
-    if (result.success) {
-      ElMessage.success('删除成功')
-      currentDeptId.value = null
-      currentDept.value = null
-      loadDepartmentTree()
-    } else {
-      ElMessage.error(result.message || '删除失败')
+    if (res && res.code === 200) {
+      deptPersonnelList.value = res.data.list || []
     }
   } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('删除失败')
-    }
+    console.error('加载部门人员失败:', error)
+  } finally {
+    personnelLoading.value = false
   }
+}
+
+// 加载可选人员列表（未分配部门或当前部门的人员）
+const loadAvailablePersonnel = async () => {
+  availablePersonnelLoading.value = true
+  try {
+    // 获取所有人员
+    const res: any = await PersonnelAPI.getList({ size: 999 })
+    if (res && res.code === 200) {
+      // 过滤掉已在当前部门的人员
+      const currentDeptPersonIds = deptPersonnelList.value.map(p => p.id)
+      availablePersonnelList.value = (res.data.list || []).filter(
+        (p: any) => !currentDeptPersonIds.includes(p.id)
+      )
+    }
+  } catch (error) {
+    console.error('加载可选人员失败:', error)
+  } finally {
+    availablePersonnelLoading.value = false
+  }
+}
+
+// 搜索人员
+const searchPersonnel = () => {
+  if (!personnelSearchKey.value) {
+    loadAvailablePersonnel()
+    return
+  }
+  
+  const keyword = personnelSearchKey.value.toLowerCase()
+  availablePersonnelList.value = availablePersonnelList.value.filter(
+    (p: any) => p.name.toLowerCase().includes(keyword) || 
+                p.employeeNo.toLowerCase().includes(keyword)
+  )
+}
+
+// 选择变化
+const handlePersonnelSelectionChange = (selection: any[]) => {
+  selectedPersonnel.value = selection
 }
 
 // 打开添加人员弹窗
@@ -1065,120 +545,71 @@ const openAddPersonnelModal = () => {
     ElMessage.error('请先选择一个部门')
     return
   }
-  Object.assign(personnelForm, {
-    userId: null,
-    position: '',
-    isPrimary: true
-  })
+  
+  personnelSearchKey.value = ''
+  selectedPersonnel.value = []
+  loadAvailablePersonnel()
   personnelModalVisible.value = true
 }
 
-// 保存人员
-const savePersonnel = async () => {
-  if (!personnelFormRef.value) return
-
-  await personnelFormRef.value.validate(async (valid) => {
-    if (!valid) return
-
-    const data = {
-      userId: personnelForm.userId,
-      position: personnelForm.position.trim(),
-      isPrimary: personnelForm.isPrimary
-    }
-
-    if (USE_MOCK) {
-      const user = mockUsers.find(u => u.id === data.userId)
-      if (!user) {
-        ElMessage.error('用户不存在')
-        return
-      }
-
-      if (!mockDepartmentPersonnel[currentDeptId.value!]) {
-        mockDepartmentPersonnel[currentDeptId.value!] = []
-      }
-
-      const newPersonnel: Personnel = {
-        id: Date.now(),
-        userId: data.userId!,
-        name: user.name,
-        position: data.position || '职员',
-        isManager: data.isPrimary
-      }
-
-      mockDepartmentPersonnel[currentDeptId.value!].push(newPersonnel)
-      ElMessage.success('添加成功')
-      personnelModalVisible.value = false
-      loadDepartmentPersonnel(currentDeptId.value!)
-      return
-    }
-
-    try {
-      const response = await fetch(`/api/departments/${currentDeptId.value}/personnel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      })
-      const result = await response.json()
-
-      if (result.success) {
-        ElMessage.success('添加成功')
-        personnelModalVisible.value = false
-        loadDepartmentPersonnel(currentDeptId.value!)
-        loadDepartmentTree()
-      } else {
-        ElMessage.error(result.message || '添加失败')
-      }
-    } catch (error) {
-      ElMessage.error('添加失败')
-    }
-  })
-}
-
-// 移除人员
-const removePersonnel = async (id: number) => {
+// 保存人员到部门
+const savePersonnelToDept = async () => {
+  if (selectedPersonnel.value.length === 0) {
+    ElMessage.warning('请选择要添加的人员')
+    return
+  }
+  
+  personnelSaving.value = true
   try {
-    await ElMessageBox.confirm('确定要将该人员从部门中移除吗？', '确认移除', { type: 'warning' })
-
-    if (USE_MOCK) {
-      if (mockDepartmentPersonnel[currentDeptId.value!]) {
-        mockDepartmentPersonnel[currentDeptId.value!] = mockDepartmentPersonnel[currentDeptId.value!].filter(
-          p => p.id !== id
-        )
-        ElMessage.success('移除成功')
-        loadDepartmentPersonnel(currentDeptId.value!)
+    let successCount = 0
+    for (const person of selectedPersonnel.value) {
+      const res: any = await PersonnelAPI.update(person.id, {
+        departmentId: currentDeptId.value || undefined
+      })
+      if (res && res.code === 200) {
+        successCount++
       }
-      return
     }
-
-    const response = await fetch(`/api/departments/personnel/${id}`, { method: 'DELETE' })
-    const result = await response.json()
-
-    if (result.success) {
-      ElMessage.success('移除成功')
-      loadDepartmentPersonnel(currentDeptId.value!)
-      loadDepartmentTree()
-    } else {
-      ElMessage.error(result.message || '移除失败')
-    }
+    
+    ElMessage.success(`成功添加 ${successCount} 人到部门`)
+    personnelModalVisible.value = false
+    loadDeptPersonnel()
+    // 刷新部门树以更新人员数量
+    loadDepartmentTree()
   } catch (error) {
-    if (error !== 'cancel') {
-      ElMessage.error('移除失败')
-    }
+    console.error('保存失败:', error)
+    ElMessage.error('保存失败：' + (error?.message || '未知错误'))
+  } finally {
+    personnelSaving.value = false
   }
 }
 
-// 初始化
+// 监听部门选择变化，加载人员列表
+watch(() => currentDeptId.value, (newVal) => {
+  if (newVal) {
+    loadDeptPersonnel()
+  } else {
+    deptPersonnelList.value = []
+  }
+})
+
+// ===== 导航 =====
+const goBack = () => {
+  router.back()
+}
+
+// ===== 初始化 =====
 onMounted(() => {
   loadDepartmentTree()
-  loadUsersForSelect()
 })
 </script>
 
 <style lang="scss" scoped>
-// 天蓝色主题配色
-$primary-color: #667eea;
-$primary-dark: #6b46c1;
-$cc-bg: #f8fafc;
+// 明亮新医疗科技风格配色
+$primary-color: var(--medical-blue);
+$primary-dark: #005a8d;
+$primary-light: var(--medical-blue-light);
+$cc-bg: #f0f5f9;
 
 .department-management {
   min-height: 100vh;
@@ -1186,7 +617,7 @@ $cc-bg: #f8fafc;
 
   // 渐变头部 - 天蓝色渐变
   .page-header {
-    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
     color: white;
     padding: 1.5rem 2rem;
     display: flex;
@@ -1196,34 +627,36 @@ $cc-bg: #f8fafc;
     box-shadow: 0 2px 8px rgba(0,0,0,0.15);
     
     .header-left {
-      h3, p {
-        color: white;
-      }
+      h3, p { color: white; }
     }
     
-    // 头部按钮样式覆盖
     .header-right {
       :deep(.el-button--primary) {
         background-color: white;
         border-color: white;
-        color: #667eea;
+        color: var(--medical-blue);
+        font-weight: 600;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         
         &:hover {
-          background-color: #f0f9ff;
+          background-color: #f8fafc;
           border-color: white;
-          color: #6b46c1;
+          color: #005a8d;
+          transform: translateY(-2px);
+          box-shadow: 0 6px 16px rgba(0,0,0,0.2);
         }
       }
       
       :deep(.el-button--info.is-plain) {
-        background-color: transparent;
-        border-color: rgba(255,255,255,0.5);
+        background-color: rgba(255,255,255,0.15);
+        border-color: rgba(255,255,255,0.4);
         color: white;
+        backdrop-filter: blur(8px);
         
         &:hover {
-          background-color: rgba(255,255,255,0.1);
+          background-color: rgba(255,255,255,0.9);
           border-color: white;
-          color: white;
+          color: var(--medical-blue);
         }
       }
     }
@@ -1233,7 +666,6 @@ $cc-bg: #f8fafc;
         margin: 0;
         font-weight: 600;
         font-size: 1.5rem;
-        
         display: flex;
         align-items: center;
         gap: 8px;
@@ -1243,7 +675,6 @@ $cc-bg: #f8fafc;
         margin: 0.25rem 0 0 0;
         opacity: 0.95;
         font-size: 0.9rem;
-        
       }
     }
 
@@ -1255,31 +686,63 @@ $cc-bg: #f8fafc;
 
   // CNAS条款提示条
   .cnas-notice {
-    padding: 16px 24px 0;
-    background-color: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    padding: 16px 24px;
+    background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
+    
+    :deep(.el-alert) {
+      background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.08) 0%, rgba(var(--medical-blue-light-rgb), 0.08) 100%);
+      border: 1px solid rgba(var(--medical-blue-rgb), 0.15);
+      border-radius: 12px;
+      
+      .el-alert__title {
+        font-weight: 600;
+        color: var(--medical-blue);
+      }
+      
+      .el-alert__description {
+        color: #4a5568;
+        line-height: 1.6;
+      }
+      
+      .el-alert__icon {
+        color: var(--medical-blue-light);
+        font-size: 1.2rem;
+      }
+    }
   }
 
   // 统计卡片
   .statistics-cards {
     padding: 20px 24px;
-    background-color: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    background: linear-gradient(180deg, #e8f4f8 0%, #f0f5f9 100%);
 
     .stat-card {
       background: white;
-      border-radius: 12px;
+      border-radius: 16px;
       padding: 1.5rem;
-      border: 1px solid #e8ecf1;
+      border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+      box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.06);
       display: flex;
       align-items: center;
       gap: 16px;
-      transition: all 0.25s ease;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+      }
 
       &:hover {
-        border-color: $primary-color;
-        box-shadow: 0 8px 24px rgba(14, 165, 233, 0.15);
-        transform: translateY(-2px);
+        border-color: rgba(var(--medical-blue-rgb), 0.15);
+        box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.12);
+        transform: translateY(-4px);
       }
 
       .stat-icon {
@@ -1295,16 +758,20 @@ $cc-bg: #f8fafc;
 
       .stat-info {
         .stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: $primary-color;
-}
+          font-size: 2.2rem;
+          font-weight: 700;
+          background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        }
 
         .stat-label {
-  color: #6c757d;
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
-}
+          color: #64748b;
+          font-size: 0.9rem;
+          margin-top: 0.25rem;
+          font-weight: 500;
+        }
       }
     }
   }
@@ -1312,18 +779,21 @@ $cc-bg: #f8fafc;
   // 主内容区
   .main-content {
     padding: 24px;
+    background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 
     :deep(.el-card) {
-      border-radius: 12px;
-      border: none;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      border-radius: 16px;
+      border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+      box-shadow: 0 4px 16px rgba(var(--medical-blue-rgb), 0.05);
       background-color: white;
 
       .el-card__header {
         padding: 16px 20px;
-        border-bottom: 1px solid #ebeef5;
-        background-color: #fafbfc;
-        border-radius: 12px 12px 0 0;
+        border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.1);
+        background: linear-gradient(135deg, #f8fafc 0%, #f0f5f9 100%);
+        border-radius: 16px 16px 0 0;
+        font-weight: 600;
+        color: var(--medical-blue);
       }
     }
 
@@ -1344,6 +814,24 @@ $cc-bg: #f8fafc;
         display: flex;
         gap: 8px;
       }
+
+      .refresh-btn {
+        background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.1) 0%, rgba(var(--medical-blue-light-rgb), 0.1) 100%);
+        border-color: rgba(var(--medical-blue-light-rgb), 0.5);
+        color: var(--medical-blue);
+        
+        &:hover {
+          background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+          border-color: transparent;
+          color: white;
+          transform: rotate(180deg);
+          transition: all 0.3s ease;
+        }
+        
+        .el-icon {
+          font-weight: bold;
+        }
+      }
     }
 
     // 树形卡片
@@ -1358,22 +846,20 @@ $cc-bg: #f8fafc;
           align-items: center;
           gap: 8px;
           padding: 8px 12px;
-          border-radius: 6px;
+          border-radius: 8px;
           transition: all 0.2s;
 
           &:hover {
-            background-color: #f0f9ff;
+            background: linear-gradient(90deg, rgba(var(--medical-blue-light-rgb), 0.1) 0%, rgba(var(--medical-blue-rgb), 0.05) 100%);
           }
 
           &.is-active {
-            color: #667eea;
-            font-weight: 500;
-            background-color: #f0f9ff;
+            color: var(--medical-blue);
+            font-weight: 600;
+            background: linear-gradient(90deg, rgba(var(--medical-blue-light-rgb), 0.15) 0%, rgba(var(--medical-blue-rgb), 0.08) 100%);
           }
 
-          .node-icon {
-            color: #909399;
-          }
+          .node-icon { color: #909399; }
 
           .node-label {
             flex: 1;
@@ -1392,26 +878,28 @@ $cc-bg: #f8fafc;
       }
     }
 
-    // 按钮颜色覆盖 - 使用天蓝色 #667eea
+    // 按钮颜色覆盖 - 使用医疗科技蓝
     :deep(.el-button--primary) {
-      background-color: #667eea;
-      border-color: #667eea;
+      background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+      border: none;
+      box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
       
       &:hover {
-        background-color: #6b46c1;
-        border-color: #6b46c1;
+        background: linear-gradient(135deg, #005a8d 0%, var(--medical-blue) 100%);
+        box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.4);
+        transform: translateY(-1px);
       }
     }
     
     :deep(.el-button--primary.is-plain) {
-      background-color: transparent;
-      border-color: #667eea;
-      color: #667eea;
+      background: rgba(var(--medical-blue-light-rgb), 0.1);
+      border: 1px solid var(--medical-blue-light);
+      color: var(--medical-blue);
       
       &:hover {
-        background-color: #f0f9ff;
-        border-color: #6b46c1;
-        color: #6b46c1;
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+        border-color: transparent;
+        color: white;
       }
     }
     
@@ -1431,7 +919,7 @@ $cc-bg: #f8fafc;
 
         p {
           margin-top: 16px;
-          color: #909399;
+          color: #64748b;
           font-size: 14px;
         }
       }
@@ -1440,16 +928,15 @@ $cc-bg: #f8fafc;
         padding: 8px;
 
         .info-grid {
-          .el-col {
-            margin-bottom: 16px;
-          }
+          .el-col { margin-bottom: 16px; }
         }
 
         .info-cell {
-          background: #f0f9ff;
-          border-radius: 8px;
+          background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.05) 0%, rgba(var(--medical-blue-light-rgb), 0.05) 100%);
+          border-radius: 12px;
           padding: 16px;
           height: 100%;
+          border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
 
           &.full-width {
             .description {
@@ -1462,7 +949,7 @@ $cc-bg: #f8fafc;
             display: block;
             font-size: 12px;
             font-weight: 600;
-            color: #909399;
+            color: var(--medical-blue);
             text-transform: uppercase;
             margin-bottom: 8px;
           }
@@ -1470,19 +957,21 @@ $cc-bg: #f8fafc;
           .value {
             font-size: 15px;
             font-weight: 600;
-            color: #303133;
+            color: #1e293b;
           }
         }
 
         // 人员部分
         .personnel-section {
+          margin-top: 24px;
+          
           .section-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 16px;
 
-            h6 {
+            h4 {
               margin: 0;
               font-size: 16px;
               font-weight: 600;
@@ -1493,51 +982,9 @@ $cc-bg: #f8fafc;
             }
           }
 
-          .personnel-grid {
-            .el-col {
-              margin-bottom: 16px;
-            }
-          }
-
-          .personnel-card {
-            background: white;
-            border: 1px solid #e4e7ed;
-            border-radius: 12px;
-            padding: 16px;
-            transition: all 0.2s;
-
-            &:hover {
-              box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-              border-color: #667eea;
-            }
-
-            .personnel-info {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
-
-              .personnel-main {
-                display: flex;
-                align-items: center;
-                gap: 12px;
-
-                .personnel-detail {
-                  .personnel-name {
-                    font-weight: 600;
-                    color: #303133;
-                    margin-bottom: 4px;
-                    display: flex;
-                    align-items: center;
-                    gap: 6px;
-                  }
-
-                  .personnel-position {
-                    font-size: 13px;
-                    color: #909399;
-                  }
-                }
-              }
-            }
+          .el-table {
+            border-radius: 8px;
+            overflow: hidden;
           }
         }
       }
@@ -1576,6 +1023,45 @@ $cc-bg: #f8fafc;
         margin-bottom: 16px;
       }
     }
+  }
+}
+
+// 人员选择器样式
+.personnel-selector {
+  .el-input {
+    margin-bottom: 16px;
+  }
+  
+  .personnel-table {
+    border: 1px solid #e4e7ed;
+    border-radius: 8px;
+    
+    :deep(.el-table__header) {
+      th {
+        background-color: #f5f7fa;
+        font-weight: 600;
+        color: #606266;
+      }
+    }
+    
+    :deep(.el-table__row) {
+      cursor: pointer;
+    }
+  }
+  
+  .selection-info {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.08) 0%, rgba(var(--medical-blue-light-rgb), 0.08) 100%);
+    border-radius: 6px;
+    font-size: 14px;
+    color: var(--medical-blue);
+    font-weight: 500;
+  }
+  
+  .text-gray {
+    color: #909399;
+    font-size: 13px;
   }
 }
 </style>

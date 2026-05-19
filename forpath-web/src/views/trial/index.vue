@@ -1,9 +1,9 @@
-<template>
+﻿<template>
   <div class="trial-page">
     <div class="trial-card">
       <!-- Logo -->
       <div class="logo">
-        <el-icon size="64" color="#0077b6"><FirstAidKit /></el-icon>
+        <el-icon size="64" color="var(--medical-blue)"><FirstAidKit /></el-icon>
         <h1>Forpath 病理质控系统</h1>
       </div>
 
@@ -106,7 +106,7 @@ const checkStatus = async () => {
       // 接口异常或无数据，默认显示试用页面
       status.value = 'can_trial';
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('检查试用状态失败:', error);
     // 出错也显示试用页面，让用户可以尝试
     status.value = 'can_trial';
@@ -138,9 +138,9 @@ const handleStartTrial = async () => {
     } else {
       ElMessage.warning('启动试用失败，请稍后重试');
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('开启试用失败:', error);
-    ElMessage.error(error.message || '开启试用失败，请检查网络连接');
+    ElMessage.error((error as Error).message || '开启试用失败，请检查网络连接');
   } finally {
     starting.value = false;
   }
@@ -228,11 +228,11 @@ const goToHome = () => {
   height: 48px;
   font-size: 18px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   border: none;
 
   &:hover {
-    background: linear-gradient(135deg, #005a8c 0%, #0077b6 100%);
+    background: linear-gradient(135deg, #005a8c 0%, var(--medical-blue) 100%);
   }
 }
 

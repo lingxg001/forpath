@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="sample-disposal">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -38,32 +38,32 @@
 
     <div class="p-4">
       <!-- 统计卡片 -->
-      <el-row :gutter="12" class="mb-4">
-        <el-col :span="6">
+      <el-row :gutter="16" class="mb-4">
+        <el-col :xs="24" :sm="12" :lg="6">
           <div class="stat-card border-primary">
             <div class="stat-icon">
               <el-icon><Box /></el-icon>
             </div>
             <div class="stat-content">
               <div class="stat-value">{{ statistics.pendingDisposal }}</div>
-              <div class="stat-label">待处置</div>
+              <div class="stat-label">待处置样本</div>
             </div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :lg="6">
           <div class="stat-card border-success">
-            <div class="stat-icon success">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
               <el-icon><FolderChecked /></el-icon>
             </div>
             <div class="stat-content">
               <div class="stat-value">{{ statistics.saved }}</div>
-              <div class="stat-label">已保存</div>
+              <div class="stat-label">继续保存</div>
             </div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :lg="6">
           <div class="stat-card border-danger">
-            <div class="stat-icon danger">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);">
               <el-icon><Delete /></el-icon>
             </div>
             <div class="stat-content">
@@ -72,9 +72,9 @@
             </div>
           </div>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :lg="6">
           <div class="stat-card border-info">
-            <div class="stat-icon info">
+            <div class="stat-icon" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);">
               <el-icon><Van /></el-icon>
             </div>
             <div class="stat-content">
@@ -85,102 +85,127 @@
         </el-col>
       </el-row>
 
-      <!-- 到期警告卡片 -->
-      <el-card class="alert-card mb-4" v-if="expiringSamples.length > 0">
-        <template #header>
-          <div class="card-header-custom">
-            <el-icon><Warning /></el-icon> 保存期限预警
-            <el-tag type="danger" class="ms-2">{{ expiringSamples.length }} 个样本即将到期</el-tag>
+      <!-- 即将到期警告 -->
+      <el-alert
+        v-if="expiringSamples.length > 0"
+        type="warning"
+        :closable="false"
+        class="mb-4"
+      >
+        <template #title>
+          <div class="d-flex align-items-center">
+            <el-icon class="me-2"><Warning /></el-icon>
+            <span>样本保存期限提醒：有 {{ expiringSamples.length }} 个样本即将到期或已过期</span>
           </div>
         </template>
-        <el-row :gutter="12">
-          <el-col :span="8" v-for="sample in expiringSamples.slice(0, 3)" :key="sample.id">
-            <div class="alert-item" :class="{ 'urgent': sample.daysRemaining <= 7 }">
-              <div class="alert-info">
-                <div class="sample-barcode">{{ sample.barcode }}</div>
-                <div class="sample-expiry">保存期限: {{ sample.expiryDate }} (剩余 {{ sample.daysRemaining }} 天)</div>
-              </div>
-              <el-button type="primary" size="small" @click="handleDispose(sample)">处置</el-button>
-            </div>
-          </el-col>
-        </el-row>
-      </el-card>
+        <div class="expiring-samples mt-2">
+          <el-tag
+            v-for="sample in expiringSamples.slice(0, 5)"
+            :key="sample.id"
+            :type="sample.daysRemaining <= 0 ? 'danger' : sample.daysRemaining <= 7 ? 'warning' : 'info'"
+            class="me-2 mb-2"
+            effect="dark"
+          >
+            {{ sample.barcode }} ({{ sample.daysRemaining <= 0 ? '已过期' : sample.daysRemaining + '天' }})
+          </el-tag>
+          <el-button 
+            v-if="expiringSamples.length > 5" 
+            link 
+            type="primary"
+            @click="searchForm.disposalMethod = ''; resetSearch()"
+          >
+            查看全部
+          </el-button>
+        </div>
+      </el-alert>
 
       <!-- 搜索筛选 -->
-      <el-card class="filter-card mb-4">
-        <el-row :gutter="12">
-          <el-col :span="5">
+      <el-card class="search-card mb-4" shadow="never">
+        <template #header>
+          <div class="card-header">
+            <span><el-icon><Search /></el-icon> 搜索筛选</span>
+          </div>
+        </template>
+        <el-row :gutter="16">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
             <el-input
               v-model="searchForm.barcode"
-              placeholder="样本号/条码..."
+              placeholder="样本条码"
               clearable
               @keyup.enter="handleSearch"
             >
               <template #prefix>
-                <el-icon><Search /></el-icon>
+                <el-icon><CollectionTag /></el-icon>
               </template>
             </el-input>
           </el-col>
-          <el-col :span="4">
-            <el-select v-model="searchForm.sampleType" placeholder="样本类型" clearable @change="handleSearch">
-              <el-option label="全部类型" value="" />
-              <el-option label="组织块" value="TISSUE" />
-              <el-option label="蜡块" value="WAX_BLOCK" />
-              <el-option label="切片" value="SLIDE" />
-              <el-option label="细胞学涂片" value="CYTOLOGY" />
-              <el-option label="体液样本" value="FLUID" />
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-select v-model="searchForm.sampleType" placeholder="样本类型" clearable style="width: 100%" @change="handleSearch">
+              <el-option
+                v-for="(label, value) in sampleTypeLabels"
+                :key="value"
+                :label="label"
+                :value="value"
+              />
             </el-select>
           </el-col>
-          <el-col :span="4">
-            <el-select v-model="searchForm.disposalMethod" placeholder="处置方式" clearable @change="handleSearch">
-              <el-option label="全部方式" value="" />
-              <el-option label="继续保存" value="KEEP" />
-              <el-option label="销毁" value="DESTROY" />
-              <el-option label="送检" value="TRANSFER" />
-              <el-option label="返还" value="RETURN" />
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-select v-model="searchForm.disposalMethod" placeholder="处置方式" clearable style="width: 100%" @change="handleSearch">
+              <el-option
+                v-for="(label, value) in disposalMethodLabels"
+                :key="value"
+                :label="label"
+                :value="value"
+              />
             </el-select>
           </el-col>
-          <el-col :span="4">
-            <el-select v-model="searchForm.storageLocation" placeholder="保存位置" clearable @change="handleSearch">
-              <el-option label="全部位置" value="" />
-              <el-option label="常温库A" value="ROOM_A" />
-              <el-option label="常温库B" value="ROOM_B" />
-              <el-option label="冷藏库" value="REFRIGERATED" />
-              <el-option label="冷冻库" value="FROZEN" />
-              <el-option label="特殊样本柜" value="SPECIAL" />
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
+            <el-select v-model="searchForm.storageLocation" placeholder="保存位置" clearable style="width: 100%" @change="handleSearch">
+              <el-option
+                v-for="(label, value) in storageLocationLabels"
+                :key="value"
+                :label="label"
+                :value="value"
+              />
             </el-select>
           </el-col>
-          <el-col :span="4">
+        </el-row>
+        <el-row :gutter="16" class="mt-3">
+          <el-col :xs="24" :sm="12" :md="8" :lg="6">
             <el-date-picker
               v-model="searchForm.dateRange"
               type="daterange"
               range-separator="至"
-              start-placeholder="处置开始"
-              end-placeholder="处置结束"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
               value-format="YYYY-MM-DD"
               style="width: 100%"
               @change="handleSearch"
             />
           </el-col>
-          <el-col :span="3" class="text-end">
+          <el-col :xs="24" :sm="12" :md="16" :lg="18" class="text-end">
             <el-button type="primary" @click="handleSearch">
-              <el-icon><Search /></el-icon> 查询
+              <el-icon><Search /></el-icon> 搜索
             </el-button>
             <el-button @click="resetSearch">
-              <el-icon><Refresh /></el-icon>
+              <el-icon><Refresh /></el-icon> 重置
             </el-button>
           </el-col>
         </el-row>
       </el-card>
 
       <!-- 数据表格 -->
-      <el-card class="table-card">
+      <el-card class="table-card" shadow="never">
         <template #header>
-          <div class="card-header-custom">
-            <span><el-icon><List /></el-icon> 处置记录列表</span>
-            <span class="text-muted small">共 {{ pagination.total }} 条记录</span>
+          <div class="card-header">
+            <div>
+              <el-icon><List /></el-icon>
+              <span class="ms-2">处置记录列表</span>
+              <el-tag type="info" size="small" class="ms-2">共 {{ pagination.total }} 条</el-tag>
+            </div>
           </div>
         </template>
+        
         <el-table 
           :data="disposalList" 
           class="table-modern" 
@@ -286,211 +311,253 @@
             v-model:page-size="pagination.size"
             :total="pagination.total"
             :page-sizes="[10, 20, 50, 100]"
-            layout="total, sizes, prev, pager, next"
-            @current-change="handlePageChange"
+            layout="total, sizes, prev, pager, next, jumper"
             @size-change="handleSizeChange"
+            @current-change="handlePageChange"
           />
         </div>
       </el-card>
     </div>
 
-    <!-- 新增/编辑处置记录对话框 -->
+    <!-- 登记/编辑对话框 -->
     <el-dialog
       v-model="dialog.visible"
       :title="dialog.title"
-      width="750px"
+      width="800px"
       destroy-on-close
     >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-row :gutter="16">
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="formRules"
+        label-width="100px"
+        label-position="right"
+      >
+        <el-divider content-position="left">样本信息</el-divider>
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="样本条码" prop="barcode">
               <el-input v-model="form.barcode" placeholder="扫描或输入样本条码">
-                <template #suffix>
-                  <el-icon><FullScreen /></el-icon>
+                <template #prefix>
+                  <el-icon><CollectionTag /></el-icon>
                 </template>
               </el-input>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="样本类型" prop="sampleType">
-              <el-select v-model="form.sampleType" placeholder="请选择" style="width: 100%">
-                <el-option label="组织块" value="TISSUE" />
-                <el-option label="蜡块" value="WAX_BLOCK" />
-                <el-option label="切片" value="SLIDE" />
-                <el-option label="细胞学涂片" value="CYTOLOGY" />
-                <el-option label="体液样本" value="FLUID" />
+              <el-select v-model="form.sampleType" placeholder="选择样本类型" style="width: 100%">
+                <el-option
+                  v-for="(label, value) in sampleTypeLabels"
+                  :key="value"
+                  :label="label"
+                  :value="value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="16">
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="保存位置" prop="storageLocation">
-              <el-select v-model="form.storageLocation" placeholder="请选择" style="width: 100%">
-                <el-option label="常温库A" value="ROOM_A" />
-                <el-option label="常温库B" value="ROOM_B" />
-                <el-option label="冷藏库" value="REFRIGERATED" />
-                <el-option label="冷冻库" value="FROZEN" />
-                <el-option label="特殊样本柜" value="SPECIAL" />
+              <el-select v-model="form.storageLocation" placeholder="选择保存位置" style="width: 100%">
+                <el-option
+                  v-for="(label, value) in storageLocationLabels"
+                  :key="value"
+                  :label="label"
+                  :value="value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="存放位置" prop="storagePosition">
+            <el-form-item label="存放位置">
               <el-input v-model="form.storagePosition" placeholder="如：A-01-02" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="16">
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="保存期限" prop="expiryDate">
-              <el-date-picker 
-                v-model="form.expiryDate" 
-                type="date" 
+              <el-date-picker
+                v-model="form.expiryDate"
+                type="date"
                 placeholder="选择保存期限"
                 style="width: 100%"
                 value-format="YYYY-MM-DD"
               />
             </el-form-item>
           </el-col>
+        </el-row>
+
+        <el-divider content-position="left">处置信息</el-divider>
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="处置方式" prop="disposalMethod">
-              <el-select v-model="form.disposalMethod" placeholder="请选择" style="width: 100%">
-                <el-option label="继续保存" value="KEEP" />
-                <el-option label="销毁" value="DESTROY" />
-                <el-option label="送检" value="TRANSFER" />
-                <el-option label="返还" value="RETURN" />
+              <el-select v-model="form.disposalMethod" placeholder="选择处置方式" style="width: 100%">
+                <el-option
+                  v-for="(label, value) in disposalMethodLabels"
+                  :key="value"
+                  :label="label"
+                  :value="value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="处置日期" prop="disposalDate">
-              <el-date-picker 
-                v-model="form.disposalDate" 
-                type="date" 
+              <el-date-picker
+                v-model="form.disposalDate"
+                type="date"
                 placeholder="选择处置日期"
                 style="width: 100%"
                 value-format="YYYY-MM-DD"
               />
             </el-form-item>
           </el-col>
+        </el-row>
+
+        <!-- 销毁选项 -->
+        <template v-if="form.disposalMethod === 'DESTROY'">
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item label="销毁方式">
+                <el-select v-model="form.destroyMethod" placeholder="选择销毁方式" style="width: 100%">
+                  <el-option label="高压灭菌" value="AUTOCLAVE" />
+                  <el-option label="焚烧" value="INCINERATION" />
+                  <el-option label="化学处理" value="CHEMICAL" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="监督人员">
+                <el-input v-model="form.supervisor" placeholder="输入监督人员姓名" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </template>
+
+        <!-- 送检选项 -->
+        <template v-if="form.disposalMethod === 'TRANSFER'">
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item label="送检单位">
+                <el-input v-model="form.transferDestination" placeholder="输入送检单位名称" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item label="送检单号">
+                <el-input v-model="form.transferNo" placeholder="输入送检单号" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </template>
+
+        <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="操作人" prop="operator">
-              <el-input v-model="form.operator" placeholder="操作人姓名" />
+              <el-input v-model="form.operator" placeholder="输入操作人姓名">
+                <template #prefix>
+                  <el-icon><User /></el-icon>
+                </template>
+              </el-input>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="处置原因" prop="reason">
+              <el-input v-model="form.reason" placeholder="输入处置原因" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="16" v-if="form.disposalMethod === 'DESTROY'">
-          <el-col :span="12">
-            <el-form-item label="销毁方式">
-              <el-select v-model="form.destroyMethod" placeholder="请选择" style="width: 100%">
-                <el-option label="高温高压灭菌" value="AUTOCLAVE" />
-                <el-option label="焚烧" value="INCINERATION" />
-                <el-option label="化学消毒" value="CHEMICAL" />
-                <el-option label="其他" value="OTHER" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="监督人">
-              <el-input v-model="form.supervisor" placeholder="监督人姓名" />
+        <el-row :gutter="20">
+          <el-col :span="24">
+            <el-form-item label="备注">
+              <el-input
+                v-model="form.remarks"
+                type="textarea"
+                :rows="3"
+                placeholder="输入备注信息"
+              />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-row :gutter="16" v-if="form.disposalMethod === 'TRANSFER'">
-          <el-col :span="12">
-            <el-form-item label="送检单位">
-              <el-input v-model="form.transferDestination" placeholder="如：XX检测中心" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="送检单号">
-              <el-input v-model="form.transferNo" placeholder="送检单号" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-form-item label="处置原因" prop="reason">
-          <el-input 
-            v-model="form.reason" 
-            type="textarea" 
-            :rows="2" 
-            placeholder="请输入处置原因"
-          />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input 
-            v-model="form.remarks" 
-            type="textarea" 
-            :rows="2" 
-            placeholder="其他备注信息"
-          />
-        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialog.visible = false">取消</el-button>
-        <el-button type="primary" class="btn-action" @click="handleSave">
+        <el-button type="primary" @click="handleSave" :loading="loading">
           <el-icon><Check /></el-icon> 保存
         </el-button>
       </template>
     </el-dialog>
 
-    <!-- 查看详情对话框 -->
+    <!-- 详情对话框 -->
     <el-dialog
       v-model="detailDialog.visible"
-      title="处置记录详情"
+      title="处置详情"
       width="700px"
       destroy-on-close
     >
       <el-descriptions :column="2" border v-if="detailDialog.data">
-        <el-descriptions-item label="样本条码" :span="1">
+        <el-descriptions-item label="样本条码" :span="2">
           <strong>{{ detailDialog.data.barcode }}</strong>
         </el-descriptions-item>
-        <el-descriptions-item label="样本类型" :span="1">
-          <el-tag size="small" effect="plain">
-            {{ sampleTypeLabels[detailDialog.data.sampleType] || detailDialog.data.sampleType }}
+        <el-descriptions-item label="样本类型">
+          {{ sampleTypeLabels[detailDialog.data.sampleType] || detailDialog.data.sampleType }}
+        </el-descriptions-item>
+        <el-descriptions-item label="保存位置">
+          {{ storageLocationLabels[detailDialog.data.storageLocation] || detailDialog.data.storageLocation }}
+          <span v-if="detailDialog.data.storagePosition">({{ detailDialog.data.storagePosition }})</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="保存期限">
+          {{ detailDialog.data.expiryDate }}
+          <el-tag 
+            v-if="getDaysRemaining(detailDialog.data) <= 7" 
+            type="danger" 
+            size="small" 
+            effect="dark"
+            class="ms-1"
+          >
+            {{ getDaysRemaining(detailDialog.data) <= 0 ? '已过期' : getDaysRemaining(detailDialog.data) + '天' }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="保存位置" :span="1">
-          {{ storageLocationLabels[detailDialog.data.storageLocation] || detailDialog.data.storageLocation }}
-        </el-descriptions-item>
-        <el-descriptions-item label="存放位置" :span="1">
-          {{ detailDialog.data.storagePosition || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="保存期限" :span="1">
-          <span :class="getExpiryClass(detailDialog.data)">{{ detailDialog.data.expiryDate }}</span>
-        </el-descriptions-item>
-        <el-descriptions-item label="处置方式" :span="1">
-          <el-tag :type="getDisposalMethodType(detailDialog.data.disposalMethod)" size="small" effect="dark">
+        <el-descriptions-item label="处置方式">
+          <el-tag :type="getDisposalMethodType(detailDialog.data.disposalMethod)" effect="dark">
             {{ disposalMethodLabels[detailDialog.data.disposalMethod] || detailDialog.data.disposalMethod }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="处置日期" :span="1">
-          {{ detailDialog.data.disposalDate }}
-        </el-descriptions-item>
-        <el-descriptions-item label="操作人" :span="1">
-          {{ detailDialog.data.operator }}
-        </el-descriptions-item>
-        <el-descriptions-item label="处置原因" :span="2">
-          {{ detailDialog.data.reason || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="状态" :span="1">
-          <el-tag :type="detailDialog.data.status === 'COMPLETED' ? 'success' : 'warning'" size="small">
+        <el-descriptions-item label="处置日期">{{ detailDialog.data.disposalDate }}</el-descriptions-item>
+        <el-descriptions-item label="操作人">{{ detailDialog.data.operator }}</el-descriptions-item>
+        <el-descriptions-item label="状态">
+          <el-tag :type="detailDialog.data.status === 'COMPLETED' ? 'success' : 'warning'" effect="plain">
             {{ statusLabels[detailDialog.data.status] || detailDialog.data.status }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="创建时间" :span="1">
-          {{ detailDialog.data.createTime || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">
-          {{ detailDialog.data.remarks || '-' }}
-        </el-descriptions-item>
+        <el-descriptions-item label="处置原因" :span="2">{{ detailDialog.data.reason || '-' }}</el-descriptions-item>
+        
+        <!-- 销毁详情 -->
+        <template v-if="detailDialog.data.disposalMethod === 'DESTROY'">
+          <el-descriptions-item label="销毁方式">
+            {{ detailDialog.data.destroyMethod === 'AUTOCLAVE' ? '高压灭菌' : detailDialog.data.destroyMethod === 'INCINERATION' ? '焚烧' : detailDialog.data.destroyMethod === 'CHEMICAL' ? '化学处理' : detailDialog.data.destroyMethod || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="监督人员">{{ detailDialog.data.supervisor || '-' }}</el-descriptions-item>
+        </template>
+        
+        <!-- 送检详情 -->
+        <template v-if="detailDialog.data.disposalMethod === 'TRANSFER'">
+          <el-descriptions-item label="送检单位">{{ detailDialog.data.transferDestination || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="送检单号">{{ detailDialog.data.transferNo || '-' }}</el-descriptions-item>
+        </template>
+        
+        <el-descriptions-item label="备注" :span="2">{{ detailDialog.data.remarks || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ detailDialog.data.createTime }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
         <el-button @click="detailDialog.visible = false">关闭</el-button>
-        <el-button type="primary" v-if="detailDialog.data?.status !== 'COMPLETED'" @click="handleComplete">
+        <el-button 
+          v-if="detailDialog.data && detailDialog.data.status !== 'COMPLETED'"
+          type="success" 
+          @click="handleComplete"
+        >
           <el-icon><CircleCheck /></el-icon> 确认完成
         </el-button>
       </template>
@@ -499,9 +566,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
 import {
   Delete,
   ArrowLeft,
@@ -521,468 +585,54 @@ import {
   Location,
   Calendar,
   User,
-  FullScreen,
   Warning,
   CircleCheck
 } from '@element-plus/icons-vue'
+import { useSampleDisposal } from './composables/useSampleDisposal'
 
-// ==================== 类型定义 ====================
-interface DisposalRecord {
-  id: number
-  barcode: string
-  sampleType: string
-  storageLocation: string
-  storagePosition: string
-  expiryDate: string
-  disposalMethod: string
-  disposalDate: string
-  operator: string
-  reason: string
-  status: string
-  destroyMethod?: string
-  supervisor?: string
-  transferDestination?: string
-  transferNo?: string
-  remarks: string
-  createTime: string
-}
-
-interface AlertSample {
-  id: number
-  barcode: string
-  expiryDate: string
-  daysRemaining: number
-}
-
-// ==================== 常量定义 ====================
-const sampleTypeLabels: Record<string, string> = {
-  'TISSUE': '组织块',
-  'WAX_BLOCK': '蜡块',
-  'SLIDE': '切片',
-  'CYTOLOGY': '细胞学涂片',
-  'FLUID': '体液样本'
-}
-
-const storageLocationLabels: Record<string, string> = {
-  'ROOM_A': '常温库A',
-  'ROOM_B': '常温库B',
-  'REFRIGERATED': '冷藏库',
-  'FROZEN': '冷冻库',
-  'SPECIAL': '特殊样本柜'
-}
-
-const disposalMethodLabels: Record<string, string> = {
-  'KEEP': '继续保存',
-  'DESTROY': '销毁',
-  'TRANSFER': '送检',
-  'RETURN': '返还'
-}
-
-const statusLabels: Record<string, string> = {
-  'PENDING': '待处置',
-  'COMPLETED': '已完成',
-  'CANCELLED': '已取消'
-}
-
-// ==================== 响应式数据 ====================
-const loading = ref(false)
-const formRef = ref<FormInstance>()
-
-// 统计数据
-const statistics = reactive({
-  pendingDisposal: 0,
-  saved: 0,
-  destroyed: 0,
-  transferred: 0
-})
-
-// 即将到期样本
-const expiringSamples = ref<AlertSample[]>([])
-
-// 搜索表单
-const searchForm = reactive({
-  barcode: '',
-  sampleType: '',
-  disposalMethod: '',
-  storageLocation: '',
-  dateRange: [] as string[]
-})
-
-// 分页
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0,
-  start: 1,
-  end: 10
-})
-
-// 表格数据
-const disposalList = ref<DisposalRecord[]>([])
-
-// 对话框
-const dialog = reactive({
-  visible: false,
-  title: '登记处置',
-  isEdit: false,
-  editId: null as number | null
-})
-
-// 详情对话框
-const detailDialog = reactive({
-  visible: false,
-  data: null as DisposalRecord | null
-})
-
-// 表单
-const form = reactive({
-  barcode: '',
-  sampleType: '',
-  storageLocation: '',
-  storagePosition: '',
-  expiryDate: '',
-  disposalMethod: '',
-  disposalDate: '',
-  operator: '',
-  reason: '',
-  destroyMethod: '',
-  supervisor: '',
-  transferDestination: '',
-  transferNo: '',
-  remarks: ''
-})
-
-// 表单验证规则
-const rules: FormRules = {
-  barcode: [{ required: true, message: '请输入样本条码', trigger: 'blur' }],
-  sampleType: [{ required: true, message: '请选择样本类型', trigger: 'change' }],
-  storageLocation: [{ required: true, message: '请选择保存位置', trigger: 'change' }],
-  expiryDate: [{ required: true, message: '请选择保存期限', trigger: 'change' }],
-  disposalMethod: [{ required: true, message: '请选择处置方式', trigger: 'change' }],
-  disposalDate: [{ required: true, message: '请选择处置日期', trigger: 'change' }],
-  operator: [{ required: true, message: '请输入操作人', trigger: 'blur' }],
-  reason: [{ required: true, message: '请输入处置原因', trigger: 'blur' }]
-}
-
-// ==================== 方法 ====================
-const getDisposalMethodType = (method: string): string => {
-  const typeMap: Record<string, string> = {
-    'KEEP': 'success',
-    'DESTROY': 'danger',
-    'TRANSFER': 'primary',
-    'RETURN': 'warning'
-  }
-  return typeMap[method] || 'info'
-}
-
-const getExpiryClass = (row: DisposalRecord): string => {
-  const days = getDaysRemaining(row)
-  if (days <= 0) return 'expiry-overdue'
-  if (days <= 7) return 'expiry-urgent'
-  if (days <= 30) return 'expiry-warning'
-  return ''
-}
-
-const getDaysRemaining = (row: DisposalRecord): number => {
-  const expiry = new Date(row.expiryDate)
-  const today = new Date()
-  const diff = expiry.getTime() - today.getTime()
-  return Math.ceil(diff / (1000 * 60 * 60 * 24))
-}
-
-// 生成模拟数据
-const generateMockData = (): DisposalRecord[] => {
-  const mockData: DisposalRecord[] = []
-  const sampleTypes = ['TISSUE', 'WAX_BLOCK', 'SLIDE', 'CYTOLOGY', 'FLUID']
-  const locations = ['ROOM_A', 'ROOM_B', 'REFRIGERATED', 'FROZEN', 'SPECIAL']
-  const methods = ['KEEP', 'DESTROY', 'TRANSFER', 'RETURN']
-  const statuses = ['PENDING', 'COMPLETED', 'CANCELLED']
-  
-  const today = new Date()
-  
-  for (let i = 1; i <= 48; i++) {
-    const method = methods[Math.floor(Math.random() * methods.length)]
-    const status = statuses[Math.floor(Math.random() * statuses.length)]
-    
-    // 随机生成保存期限（部分即将到期）
-    const expiryOffset = Math.random() > 0.7 
-      ? Math.floor(Math.random() * 14) - 7  // 部分已到期或即将到期
-      : Math.floor(Math.random() * 180) + 30  // 大部分正常
-    const expiryDate = new Date(today)
-    expiryDate.setDate(expiryDate.getDate() + expiryOffset)
-    
-    // 处置日期
-    const disposalOffset = Math.floor(Math.random() * 30) - 15
-    const disposalDate = new Date(today)
-    disposalDate.setDate(disposalDate.getDate() + disposalOffset)
-    
-    mockData.push({
-      id: i,
-      barcode: `SD${new Date().getFullYear()}${String(i).padStart(5, '0')}`,
-      sampleType: sampleTypes[Math.floor(Math.random() * sampleTypes.length)],
-      storageLocation: locations[Math.floor(Math.random() * locations.length)],
-      storagePosition: `${String.fromCharCode(65 + Math.floor(Math.random() * 5))}-${String(Math.floor(Math.random() * 9) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 9) + 1).padStart(2, '0')}`,
-      expiryDate: expiryDate.toISOString().split('T')[0],
-      disposalMethod: method,
-      disposalDate: disposalDate.toISOString().split('T')[0],
-      operator: `技术员${Math.floor(Math.random() * 5) + 1}`,
-      reason: method === 'DESTROY' ? '保存期限到期' : method === 'TRANSFER' ? '外送检测' : method === 'RETURN' ? '患者要求返还' : '继续保存',
-      status: status,
-      destroyMethod: method === 'DESTROY' ? ['AUTOCLAVE', 'INCINERATION', 'CHEMICAL'][Math.floor(Math.random() * 3)] : undefined,
-      supervisor: method === 'DESTROY' ? `监督员${Math.floor(Math.random() * 3) + 1}` : undefined,
-      transferDestination: method === 'TRANSFER' ? 'XX医学检验中心' : undefined,
-      transferNo: method === 'TRANSFER' ? `TF${String(Math.floor(Math.random() * 9000) + 1000)}` : undefined,
-      remarks: '',
-      createTime: `2024-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')} ${String(Math.floor(Math.random() * 24)).padStart(2, '0')}:${String(Math.floor(Math.random() * 60)).padStart(2, '0')}`
-    })
-  }
-  return mockData
-}
-
-// 加载数据
-const loadData = () => {
-  loading.value = true
-  // 模拟API调用
-  setTimeout(() => {
-    const allData = generateMockData()
-    
-    // 过滤
-    let filteredData = allData
-    if (searchForm.barcode) {
-      filteredData = filteredData.filter(item => item.barcode.includes(searchForm.barcode))
-    }
-    if (searchForm.sampleType) {
-      filteredData = filteredData.filter(item => item.sampleType === searchForm.sampleType)
-    }
-    if (searchForm.disposalMethod) {
-      filteredData = filteredData.filter(item => item.disposalMethod === searchForm.disposalMethod)
-    }
-    if (searchForm.storageLocation) {
-      filteredData = filteredData.filter(item => item.storageLocation === searchForm.storageLocation)
-    }
-    if (searchForm.dateRange && searchForm.dateRange.length === 2) {
-      filteredData = filteredData.filter(item => 
-        item.disposalDate >= searchForm.dateRange[0] && item.disposalDate <= searchForm.dateRange[1]
-      )
-    }
-    
-    // 更新统计数据
-    statistics.pendingDisposal = allData.filter(item => item.status === 'PENDING').length
-    statistics.saved = allData.filter(item => item.disposalMethod === 'KEEP').length
-    statistics.destroyed = allData.filter(item => item.disposalMethod === 'DESTROY').length
-    statistics.transferred = allData.filter(item => item.disposalMethod === 'TRANSFER').length
-    
-    // 更新到期警告
-    const today = new Date()
-    expiringSamples.value = allData
-      .filter(item => {
-        const expiry = new Date(item.expiryDate)
-        const days = Math.ceil((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-        return days <= 30 && days >= -7 && item.disposalMethod !== 'DESTROY'
-      })
-      .map(item => ({
-        id: item.id,
-        barcode: item.barcode,
-        expiryDate: item.expiryDate,
-        daysRemaining: Math.ceil((new Date(item.expiryDate).getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-      }))
-      .sort((a, b) => a.daysRemaining - b.daysRemaining)
-    
-    // 分页
-    pagination.total = filteredData.length
-    const start = (pagination.current - 1) * pagination.size
-    const end = Math.min(start + pagination.size, filteredData.length)
-    pagination.start = start + 1
-    pagination.end = end
-    disposalList.value = filteredData.slice(start, end)
-    
-    loading.value = false
-  }, 300)
-}
-
-// 搜索
-const handleSearch = () => {
-  pagination.current = 1
-  loadData()
-}
-
-// 重置搜索
-const resetSearch = () => {
-  searchForm.barcode = ''
-  searchForm.sampleType = ''
-  searchForm.disposalMethod = ''
-  searchForm.storageLocation = ''
-  searchForm.dateRange = []
-  handleSearch()
-}
-
-// 刷新
-const refreshData = () => {
-  loadData()
-  ElMessage.success('数据已刷新')
-}
-
-// 分页变化
-const handlePageChange = (page: number) => {
-  pagination.current = page
-  loadData()
-}
-
-// 每页条数变化
-const handleSizeChange = (size: number) => {
-  pagination.size = size
-  pagination.current = 1
-  loadData()
-}
-
-// 打开新增对话框
-const openAddDialog = () => {
-  dialog.isEdit = false
-  dialog.editId = null
-  dialog.title = '登记处置'
-  
-  // 重置表单
-  Object.assign(form, {
-    barcode: '',
-    sampleType: '',
-    storageLocation: '',
-    storagePosition: '',
-    expiryDate: '',
-    disposalMethod: '',
-    disposalDate: new Date().toISOString().split('T')[0],
-    operator: '',
-    reason: '',
-    destroyMethod: '',
-    supervisor: '',
-    transferDestination: '',
-    transferNo: '',
-    remarks: ''
-  })
-  
-  dialog.visible = true
-}
-
-// 打开编辑对话框
-const handleEdit = (row: DisposalRecord) => {
-  dialog.isEdit = true
-  dialog.editId = row.id
-  dialog.title = '编辑处置记录'
-  
-  Object.assign(form, {
-    barcode: row.barcode,
-    sampleType: row.sampleType,
-    storageLocation: row.storageLocation,
-    storagePosition: row.storagePosition,
-    expiryDate: row.expiryDate,
-    disposalMethod: row.disposalMethod,
-    disposalDate: row.disposalDate,
-    operator: row.operator,
-    reason: row.reason,
-    destroyMethod: row.destroyMethod || '',
-    supervisor: row.supervisor || '',
-    transferDestination: row.transferDestination || '',
-    transferNo: row.transferNo || '',
-    remarks: row.remarks
-  })
-  
-  dialog.visible = true
-}
-
-// 保存
-const handleSave = async () => {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
-  
-  // 模拟保存
-  ElMessage.success(dialog.isEdit ? '处置记录更新成功' : '处置记录登记成功')
-  dialog.visible = false
-  loadData()
-}
-
-// 查看详情
-const handleView = (row: DisposalRecord) => {
-  detailDialog.data = row
-  detailDialog.visible = true
-}
-
-// 确认完成
-const handleComplete = () => {
-  if (!detailDialog.data) return
-  
-  ElMessageBox.confirm(
-    `确认完成样本 "${detailDialog.data.barcode}" 的处置记录吗？`,
-    '确认完成',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'success'
-    }
-  ).then(() => {
-    if (detailDialog.data) {
-      detailDialog.data.status = 'COMPLETED'
-    }
-    ElMessage.success('处置记录已确认完成')
-    detailDialog.visible = false
-    loadData()
-  }).catch(() => {
-    // 取消
-  })
-}
-
-// 删除
-const handleDelete = (row: DisposalRecord) => {
-  ElMessageBox.confirm(
-    `确定要删除处置记录 "${row.barcode}" 吗？此操作不可恢复。`,
-    '确认删除',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
-  ).then(() => {
-    ElMessage.success('删除成功')
-    loadData()
-  }).catch(() => {
-    // 取消删除
-  })
-}
-
-// 从警告卡片直接处置
-const handleDispose = (sample: AlertSample) => {
-  dialog.isEdit = false
-  dialog.editId = null
-  dialog.title = '登记处置'
-  
-  Object.assign(form, {
-    barcode: sample.barcode,
-    sampleType: '',
-    storageLocation: '',
-    storagePosition: '',
-    expiryDate: sample.expiryDate,
-    disposalMethod: 'DESTROY',
-    disposalDate: new Date().toISOString().split('T')[0],
-    operator: '',
-    reason: '保存期限到期',
-    destroyMethod: '',
-    supervisor: '',
-    transferDestination: '',
-    transferNo: '',
-    remarks: ''
-  })
-  
-  dialog.visible = true
-}
-
-// 初始化
-onMounted(() => {
-  loadData()
-})
+const {
+  // 状态
+  loading,
+  formRef,
+  // 数据
+  statistics,
+  expiringSamples,
+  searchForm,
+  pagination,
+  disposalList,
+  dialog,
+  detailDialog,
+  form,
+  // 常量
+  sampleTypeLabels,
+  storageLocationLabels,
+  disposalMethodLabels,
+  statusLabels,
+  formRules,
+  // 工具函数
+  getDisposalMethodType,
+  getDaysRemaining,
+  getExpiryClass,
+  // 操作方法
+  handleSearch,
+  resetSearch,
+  refreshData,
+  handlePageChange,
+  handleSizeChange,
+  openAddDialog,
+  handleEdit,
+  handleSave,
+  handleView,
+  handleComplete,
+  handleDelete
+} = useSampleDisposal()
 </script>
 
 <style scoped lang="scss">
 // 紫色渐变主题
-$primary-purple: #5a67d8;
-$primary-purple-dark: #6b46c1;
+$primary-blue: var(--medical-blue);
+$primary-blue-light: var(--medical-blue-light);
+$primary-blue-dark: #005a8c;
 $bg-color: #f8fafc;
 $card-bg: #ffffff;
 
@@ -994,12 +644,12 @@ $status-danger: #ef4444;
 
 .sample-disposal {
   min-height: 100vh;
-  background: $bg-color;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 }
 
 // 页面头部
 .page-header {
-  background: linear-gradient(135deg, $primary-purple 0%, $primary-purple-dark 100%);
+  background: linear-gradient(135deg, $primary-blue 0%, $primary-blue-light 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
@@ -1018,46 +668,28 @@ $status-danger: #ef4444;
     }
     p {
       margin: 0.5rem 0 0 0;
-      opacity: 0.95;
-      font-size: 0.9rem;
+      opacity: 0.9;
+      font-size: 0.95rem;
     }
   }
 
   .header-actions {
     display: flex;
-    gap: 0.5rem;
+    gap: 10px;
   }
 
   .btn-action {
-    background: rgba(255,255,255,0.2);
-    border-color: rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.95);
+    border-color: transparent;
+    color: $primary-blue;
+    font-weight: 600;
     &:hover {
-      background: rgba(255,255,255,0.3);
-      border-color: rgba(255,255,255,0.5);
+      background: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
     }
   }
 }
-
-// 条款提示
-.alert-clause {
-  :deep(.el-alert__title) {
-    font-size: 0.9rem;
-  }
-}
-
-.d-flex {
-  display: flex;
-}
-
-.align-items-start {
-  align-items: flex-start;
-}
-
-.me-1 { margin-right: 0.25rem; }
-.me-2 { margin-right: 0.5rem; }
-.mt-1 { margin-top: 0.25rem; }
-.ms-1 { margin-left: 0.25rem; }
-.ms-2 { margin-left: 0.5rem; }
 
 // 统计卡片
 .stat-card {
@@ -1067,130 +699,82 @@ $status-danger: #ef4444;
   display: flex;
   align-items: center;
   gap: 1rem;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-  transition: all 0.3s;
-  border-left: 4px solid;
-  
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border-left: 4px solid transparent;
+  transition: all 0.3s ease;
+
   &:hover {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
   }
-  
+
   .stat-icon {
     width: 48px;
     height: 48px;
     border-radius: 10px;
-    background: linear-gradient(135deg, $primary-purple 0%, $primary-purple-dark 100%);
+    background: linear-gradient(135deg, $primary-blue 0%, $primary-blue-light 100%);
     display: flex;
     align-items: center;
     justify-content: center;
     color: white;
     font-size: 1.5rem;
-    
-    &.success {
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    }
-    
-    &.danger {
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    }
-    
-    &.info {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-    }
   }
-  
+
   .stat-content {
     flex: 1;
   }
-  
+
   .stat-value {
     font-size: 1.75rem;
     font-weight: 700;
-    color: #1f2937;
+    color: #1e293b;
     line-height: 1.2;
   }
-  
+
   .stat-label {
-    color: #6b7280;
     font-size: 0.875rem;
-    margin-top: 0.25rem;
+    color: #64748b;
+    margin-top: 2px;
   }
 }
 
-.stat-card.border-primary { border-left-color: $primary-purple; }
+.stat-card.border-primary { border-left-color: $primary-blue; }
 .stat-card.border-success { border-left-color: $status-completed; }
 .stat-card.border-danger { border-left-color: $status-danger; }
 .stat-card.border-info { border-left-color: $status-processing; }
 
-// 预警卡片
-.alert-card {
+// 即将到期样本
+.expiring-samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+// 卡片样式
+.search-card, .table-card {
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  overflow: hidden;
+
   :deep(.el-card__header) {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid #e5e7eb;
-  }
-  
-  :deep(.el-card__body) {
-    padding: 1rem 1.25rem;
-  }
-  
-  .alert-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem 1rem;
-    background: #fef3c7;
-    border-radius: 8px;
-    border-left: 4px solid #f59e0b;
-    
-    &.urgent {
-      background: #fee2e2;
-      border-left-color: #ef4444;
-    }
-    
-    .alert-info {
-      .sample-barcode {
-        font-weight: 600;
-        color: #1f2937;
-      }
-      
-      .sample-expiry {
-        font-size: 0.875rem;
-        color: #6b7280;
-        margin-top: 0.25rem;
-      }
-    }
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0.875rem 1.25rem;
   }
 }
 
-// 筛选卡片
-.filter-card {
-  :deep(.el-card__body) {
-    padding: 1rem 1.25rem;
-  }
-}
-
-// 表格卡片
-.table-card {
-  :deep(.el-card__header) {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid #e5e7eb;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  
-  :deep(.el-card__body) {
-    padding: 0;
-  }
-}
-
-.card-header-custom {
-  font-weight: 600;
-  color: #374151;
+.card-header {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  font-weight: 600;
+  color: #374151;
+
+  .el-icon {
+    margin-right: 6px;
+    color: $primary-blue;
+  }
 }
 
 // 表格样式
@@ -1202,7 +786,7 @@ $status-danger: #ef4444;
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    color: $primary-purple;
+    color: $primary-blue;
   }
   
   .sample-type-tag {
@@ -1260,6 +844,25 @@ $status-danger: #ef4444;
   .reason-text {
     color: #6b7280;
   }
+  
+  // 表格内容不换行
+  :deep(.el-table__header) {
+    th {
+      white-space: nowrap;
+    }
+  }
+
+  :deep(.el-table__row) {
+    td {
+      white-space: nowrap;
+    }
+  }
+
+  :deep(.cell) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 // 卡片底部
@@ -1297,7 +900,48 @@ $status-danger: #ef4444;
   padding: 1.5rem;
 }
 
+// 工具类
+.d-flex {
+  display: flex;
+}
+
+.align-items-center {
+  align-items: center;
+}
+
+.align-items-start {
+  align-items: flex-start;
+}
+
+.me-1 {
+  margin-right: 0.25rem;
+}
+
+.me-2 {
+  margin-right: 0.5rem;
+}
+
+.ms-1 {
+  margin-left: 0.25rem;
+}
+
+.ms-2 {
+  margin-left: 0.5rem;
+}
+
+.mb-2 {
+  margin-bottom: 0.5rem;
+}
+
 .mb-4 {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.mt-1 {
+  margin-top: 0.25rem;
+}
+
+.mt-2 {
+  margin-top: 0.5rem;
 }
 </style>

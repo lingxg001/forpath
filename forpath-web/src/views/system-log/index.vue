@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="system-log-page">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -149,6 +149,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { List, ArrowLeft, Search } from '@element-plus/icons-vue'
+import request from '@/utils/request'
 const loading = ref(false)
 const detailVisible = ref(false)
 const currentLog = ref<any>(null)
@@ -168,8 +169,8 @@ const pagination = reactive({
 
 const logList = ref<any[]>([])
 
-// 生成模拟日志数据
-const generateMockLogs = () => {
+// 默认日志数据
+const defaultLogs = () => {
   const modules = ['用户管理', '文件管理', '质控管理', '设备管理', '系统设置']
   const actions = ['CREATE', 'UPDATE', 'DELETE', 'QUERY', 'LOGIN', 'EXPORT']
   const users = ['admin', '张医生', '李技师', '王主任', '赵护士']
@@ -193,13 +194,33 @@ const generateMockLogs = () => {
   return logs
 }
 
-const loadLogs = () => {
+// 从后端加载日志
+const loadLogs = async () => {
   loading.value = true
-  setTimeout(() => {
-    logList.value = generateMockLogs()
+  try {
+    const res: any = await request.get('/internal/page-data/system-log')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      logList.value = res.data
+      pagination.total = res.data.length
+    } else {
+      logList.value = defaultLogs()
+      pagination.total = 156
+    }
+  } catch (e) {
+    logList.value = defaultLogs()
     pagination.total = 156
+  } finally {
     loading.value = false
-  }, 500)
+  }
+}
+
+// 保存日志到后端
+const saveLogs = async () => {
+  try {
+    await request.post('/internal/page-data/system-log', logList.value)
+  } catch (e) {
+    console.error('保存日志失败', e)
+  }
 }
 
 const searchLogs = () => {
@@ -241,9 +262,11 @@ const exportLogs = () => {
 const clearOldLogs = () => {
   ElMessageBox.confirm('确定要清理30天前的日志吗？清理后无法恢复。', '确认', {
     type: 'warning'
-  }).then(() => {
+  }).then(async () => {
+    logList.value = []
+    pagination.total = 0
+    await saveLogs()
     ElMessage.success('清理完成')
-    loadLogs()
   })
 }
 
@@ -253,21 +276,20 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-// Cleveland Clinic 风格配色
-$cc-primary: #003366;
-$cc-secondary: #0056b3;
-$cc-accent: #00a651;
-$cc-light: #e8f4f8;
-$cc-bg: #f5f8fa;
+// 医疗科技蓝色主题配色
+$medical-primary: var(--medical-blue);
+$medical-secondary: var(--medical-blue-light);
+$medical-accent: var(--medical-blue-lighter);
+$medical-light: #e8f4f8;
+$medical-bg: #f0f5f9;
 
 .system-log-page {
   min-height: 100vh;
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 }
 
 .page-header {
-  background: $cc-primary;
-  border-bottom: 4px solid $cc-accent;
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
@@ -295,6 +317,12 @@ $cc-bg: #f5f8fa;
 }
 
 .filter-card {
+  :deep(.el-input__wrapper.is-focus) {
+    box-shadow: 0 0 0 1px var(--medical-blue) inset;
+  }
+}
+
+.filter-card {
   margin-bottom: 1rem;
 }
 
@@ -304,6 +332,7 @@ $cc-bg: #f5f8fa;
     justify-content: space-between;
     align-items: center;
     font-weight: 600;
+    color: var(--medical-blue);
   }
 }
 

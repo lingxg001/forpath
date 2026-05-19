@@ -279,11 +279,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { Plus, List, View, Edit } from '@element-plus/icons-vue'
+import request from '@/utils/request'
 const router = useRouter()
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -350,14 +351,34 @@ interface ImprovementForm {
   remarks: string
 }
 
-// 初始化模拟数据
-const initMockData = () => {
-  const mockData: ImprovementItem[] = [
-    { id: 1, code: 'IM-2024-001', theme: '检验流程优化', date: '2024-03-15', dept: '检测部', effect: '减少5个工作环节', deadline: '2024-06-30', status: '进行中', remarks: '' },
-    { id: 2, code: 'IM-2024-002', theme: '设备维护计划改进', date: '2024-02-10', dept: '技术部', effect: '降低故障率50%', deadline: '2024-05-31', status: '已完成', remarks: '验证效果良好' },
-    { id: 3, code: 'IM-2024-003', theme: '报告审核流程简化', date: '2024-01-20', dept: '质量部', effect: '缩短审核周期', deadline: '2024-04-30', status: '已完成', remarks: '' }
-  ]
-  improvementList.value = mockData
+// 默认数据
+const defaultData: ImprovementItem[] = [
+  { id: 1, code: 'IM-2024-001', theme: '检验流程优化', date: '2024-03-15', dept: '检测部', effect: '减少5个工作环节', deadline: '2024-06-30', status: '进行中', remarks: '' },
+  { id: 2, code: 'IM-2024-002', theme: '设备维护计划改进', date: '2024-02-10', dept: '技术部', effect: '降低故障率50%', deadline: '2024-05-31', status: '已完成', remarks: '验证效果良好' },
+  { id: 3, code: 'IM-2024-003', theme: '报告审核流程简化', date: '2024-01-20', dept: '质量部', effect: '缩短审核周期', deadline: '2024-04-30', status: '已完成', remarks: '' }
+]
+
+// 从后端加载数据
+const loadData = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/improvement')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      improvementList.value = res.data
+    } else {
+      improvementList.value = [...defaultData]
+    }
+  } catch (e) {
+    improvementList.value = [...defaultData]
+  }
+}
+
+// 保存数据到后端
+const saveToBackend = async () => {
+  try {
+    await request.post('/internal/page-data/improvement', improvementList.value)
+  } catch (e) {
+    console.error('保存改进数据失败', e)
+  }
 }
 
 // 获取状态标签类型
@@ -423,37 +444,43 @@ const editCurrentImprovement = () => {
 const saveImprovement = async () => {
   if (!formRef.value) return
   
-  await formRef.value.validate((valid) => {
-    if (valid) {
-      const formData = { ...form.value }
-      
-      if (formData.id) {
-        // 更新
-        const index = improvementList.value.findIndex(i => i.id === formData.id)
-        if (index !== -1) {
-          improvementList.value[index] = { ...formData as ImprovementItem }
-        }
-        ElMessage.success('修改成功！')
-      } else {
-        // 新增
-        const newId = improvementList.value.length > 0 
-          ? Math.max(...improvementList.value.map(i => i.id)) + 1 
-          : 1
-        improvementList.value.push({ ...formData, id: newId } as ImprovementItem)
-        ElMessage.success('新增成功！')
-      }
-      
-      dialogVisible.value = false
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+  
+  const formData = { ...form.value }
+  
+  if (formData.id) {
+    // 更新
+    const index = improvementList.value.findIndex(i => i.id === formData.id)
+    if (index !== -1) {
+      improvementList.value[index] = { ...formData as ImprovementItem }
     }
-  })
+    ElMessage.success('修改成功！')
+  } else {
+    // 新增
+    const newId = improvementList.value.length > 0 
+      ? Math.max(...improvementList.value.map(i => i.id)) + 1 
+      : 1
+    improvementList.value.push({ ...formData, id: newId } as ImprovementItem)
+    ElMessage.success('新增成功！')
+  }
+  
+  await saveToBackend()
+  dialogVisible.value = false
 }
+
+let loadingTimer: ReturnType<typeof setTimeout> | null = null
 
 onMounted(() => {
   loading.value = true
-  initMockData()
-  setTimeout(() => {
+  loadData()
+  loadingTimer = setTimeout(() => {
     loading.value = false
   }, 300)
+})
+
+onUnmounted(() => {
+  if (loadingTimer) clearTimeout(loadingTimer)
 })
 </script>
 

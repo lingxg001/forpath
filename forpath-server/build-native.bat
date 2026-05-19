@@ -6,15 +6,15 @@ echo ==========================================
 echo.
 
 REM 检查GraalVM
-if not exist "D:\graalvm-ce-java17-17.0.9" (
-    echo [错误] GraalVM未找到，请先安装GraalVM
+if not exist "D:\graalvm-ce-java21-21.0.2" (
+    echo [错误] GraalVM未找到，请先安装GraalVM Java 21
     echo 下载地址: https://github.com/graalvm/graalvm-ce-builds/releases
     pause
     exit /b 1
 )
 
 REM 设置环境变量
-set JAVA_HOME=D:\graalvm-ce-java17-17.0.9
+set JAVA_HOME=D:\graalvm-ce-java21-21.0.2
 set PATH=%JAVA_HOME%\bin;%PATH%
 
 REM 验证GraalVM

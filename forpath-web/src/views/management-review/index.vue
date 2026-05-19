@@ -249,6 +249,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, FormInstance } from 'element-plus'
 import { ArrowLeft, Plus, List, View, Edit, Check } from '@element-plus/icons-vue'
+import { managementReviewApi } from '@/views/management-review-management/api/management-review'
 
 // 数据接口
 interface ReviewItem {
@@ -296,8 +297,7 @@ const reviewRules = {
   content: [{ required: true, message: '请输入评审内容', trigger: 'blur' }]
 }
 
-// MOCK数据
-const USE_MOCK = true
+// 数据
 const reviewData = ref<ReviewItem[]>([])
 const currentReview = computed(() => {
   return reviewData.value.find(r => r.code === currentReviewCode.value)
@@ -309,23 +309,50 @@ const statPending = computed(() => reviewData.value.filter(item => item.status =
 const statCompleted = computed(() => reviewData.value.filter(item => item.status === '已完成').length)
 const statActions = computed(() => reviewData.value.reduce((sum, item) => sum + (parseInt(String(item.actions)) || 0), 0))
 
-// 初始化数据
-const initMockData = () => {
-  const saved = localStorage.getItem('mockReviewData')
-  if (saved) {
-    reviewData.value = JSON.parse(saved)
-  } else {
-    reviewData.value = [
-      { id: 1, code: 'MR-2024-001', date: '2024-03-31', host: '总经理', participants: '各部门经理', content: '体系运行总体评价', resolutions: '改进措施3项', status: '已完成', actions: 3, remarks: '' },
-      { id: 2, code: 'MR-2024-002', date: '2024-06-30', host: '质量负责人', participants: '技术负责人、质量主管', content: '上半年质量目标达成情况', resolutions: '资源配置优化', status: '已完成', actions: 2, remarks: '' },
-      { id: 3, code: 'MR-2024-003', date: '2024-09-30', host: '总经理', participants: '全体管理层', content: '外审准备及资源需求', resolutions: '待确定', status: '待召开', actions: 0, remarks: '预计10月召开' }
-    ]
-    saveToLocalStorage()
+// 加载数据
+const loadData = async () => {
+  loading.value = true
+  try {
+    const list = await managementReviewApi.getList()
+    // 转换 API 数据格式为组件内部格式
+    reviewData.value = list.map((item: any) => ({
+      id: item.id,
+      code: item.code,
+      date: item.reviewDate || '',
+      host: item.chairPerson || '',
+      participants: Array.isArray(item.participants) ? item.participants.join('、') : (item.participants || ''),
+      content: item.policyReview || item.goalAchievement || '管理评审',
+      resolutions: item.decisions || '',
+      status: mapApiStatusToUi(item.status),
+      actions: item.improvementItems?.length || 0,
+      remarks: item.remarks || ''
+    }))
+  } catch (error) {
+    console.error('加载数据失败:', error)
+    ElMessage.error('加载数据失败')
+  } finally {
+    loading.value = false
   }
 }
 
-const saveToLocalStorage = () => {
-  localStorage.setItem('mockReviewData', JSON.stringify(reviewData.value))
+// 将 API 状态映射为 UI 状态
+const mapApiStatusToUi = (status: string): '待召开' | '进行中' | '已完成' => {
+  const map: Record<string, '待召开' | '进行中' | '已完成'> = {
+    '计划中': '待召开',
+    '已完成': '已完成',
+    '已关闭': '已完成',
+  }
+  return map[status] || '待召开'
+}
+
+// 将 UI 状态映射为 API 状态
+const mapUiStatusToApi = (status: string): string => {
+  const map: Record<string, string> = {
+    '待召开': '计划中',
+    '进行中': '计划中',
+    '已完成': '已完成',
+  }
+  return map[status] || '计划中'
 }
 
 // 获取状态颜色
@@ -387,100 +414,48 @@ const editCurrentReview = () => {
 const saveReview = async () => {
   if (!reviewFormRef.value) return
 
-  await reviewFormRef.value.validate((valid) => {
-    if (!valid) {
-      ElMessage.warning('请填写必填字段！')
-      return
-    }
+  const valid = await reviewFormRef.value.validate().catch(() => false)
+  if (!valid) {
+    ElMessage.warning('请填写必填字段！')
+    return
+  }
 
-    saving.value = true
+  saving.value = true
 
-    const reviewDataItem = {
+  try {
+    // 构建 API 所需的数据格式
+    const apiData = {
+      id: isEdit.value ? String(reviewForm.id) : undefined,
       code: reviewForm.code,
-      date: reviewForm.date,
-      host: reviewForm.host,
-      participants: reviewForm.participants,
-      content: reviewForm.content,
-      resolutions: reviewForm.resolutions,
-      status: reviewForm.status,
-      actions: reviewForm.actions || 0,
+      reviewDate: reviewForm.date,
+      chairPerson: reviewForm.host,
+      participants: reviewForm.participants.split('、').filter(Boolean),
+      reviewType: 'annual',
+      policyReview: reviewForm.content,
+      decisions: reviewForm.resolutions,
+      status: mapUiStatusToApi(reviewForm.status),
+      improvementItems: [],
       remarks: reviewForm.remarks
     }
 
-    if (USE_MOCK) {
-      if (isEdit.value) {
-        // 更新
-        const index = reviewData.value.findIndex(r => r.id === reviewForm.id)
-        if (index !== -1) {
-          reviewData.value[index] = { ...reviewData.value[index], ...reviewDataItem }
-        }
-      } else {
-        // 新增
-        const newId = reviewData.value.length > 0 ? Math.max(...reviewData.value.map(r => r.id)) + 1 : 1
-        reviewData.value.push({ ...reviewDataItem, id: newId })
-      }
-      saveToLocalStorage()
+    const res: any = await managementReviewApi.save(apiData)
+    if (res.code === 200) {
       reviewModalVisible.value = false
+      await loadData()
       ElMessage.success(isEdit.value ? '修改成功！' : '新增成功！')
     } else {
-      // 实际API调用
-      const url = isEdit.value ? `/api/management-reviews/${reviewForm.id}` : '/api/management-reviews'
-      const method = isEdit.value ? 'PUT' : 'POST'
-
-      fetch(url, {
-        method: method,
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(reviewDataItem)
-      })
-        .then(response => response.json())
-        .then(result => {
-          if (result.success) {
-            reviewModalVisible.value = false
-            loadReviewData()
-            ElMessage.success(isEdit.value ? '修改成功！' : '新增成功！')
-          } else {
-            ElMessage.error(result.message || '保存失败')
-          }
-        })
-        .catch(error => {
-          ElMessage.error('保存失败: ' + error.message)
-        })
-        .finally(() => {
-          saving.value = false
-        })
+      ElMessage.error(res.message || '保存失败')
     }
-
+  } catch (error) {
+    console.error('保存失败:', error)
+    ElMessage.error('保存失败')
+  } finally {
     saving.value = false
-  })
-}
-
-// 加载数据
-const loadReviewData = async () => {
-  loading.value = true
-
-  if (!USE_MOCK) {
-    try {
-      const response = await fetch('/api/management-reviews', { credentials: 'include' })
-      const result = await response.json()
-      if (result.success) {
-        reviewData.value = result.data
-      }
-    } catch (error) {
-      console.error('加载数据失败:', error)
-      ElMessage.error('加载数据失败')
-    }
   }
-
-  loading.value = false
 }
 
 onMounted(() => {
-  if (USE_MOCK) {
-    initMockData()
-  } else {
-    loadReviewData()
-  }
+  loadData()
 })
 </script>
 

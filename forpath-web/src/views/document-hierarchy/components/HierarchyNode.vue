@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, type Component } from 'vue'
 import { Plus, Edit, Delete, Collection, Folder, Document, Tickets } from '@element-plus/icons-vue'
 
 interface HierarchyNodeData {
@@ -62,8 +62,8 @@ interface HierarchyNodeData {
   status?: string
   isRequired?: boolean
   children?: HierarchyNodeData[]
-
 }
+
 const props = defineProps<{
   node: HierarchyNodeData
   activeId?: number | null
@@ -78,13 +78,10 @@ const emit = defineEmits<{
 }>()
 
 const isExpanded = computed(() => {
-  // 如果没有传入 expandedKeys，默认展开
   if (!props.expandedKeys) return true
-  // 检查当前节点的 id 是否在 expandedKeys 中
   return props.expandedKeys.includes(props.node.id)
 })
 
-// 计算属性
 const levelClass = computed(() => {
   return `level-${props.node.documentLevel?.replace('LEVEL_', '') || '1'}`
 })
@@ -107,7 +104,7 @@ const hasChildren = computed(() => {
 })
 
 const levelIcon = computed(() => {
-  const iconMap: Record<string, any> = {
+  const iconMap: Record<string, Component> = {
     'LEVEL_1': Collection,
     'LEVEL_2': Folder,
     'LEVEL_3': Document,
@@ -116,7 +113,6 @@ const levelIcon = computed(() => {
   return iconMap[props.node.documentLevel] || Document
 })
 
-// 状态标签映射
 const statusLabels: Record<string, string> = {
   'NOT_CREATED': '未创建',
   'DRAFT': '草稿',
@@ -131,7 +127,7 @@ const getStatusLabel = (status?: string) => {
 }
 
 const getStatusType = (status?: string) => {
-  const typeMap: Record<string, any> = {
+  const typeMap: Record<string, 'primary' | 'success' | 'info' | 'warning' | 'danger'> = {
     'NOT_CREATED': 'info',
     'DRAFT': 'warning',
     'REVIEWING': 'primary',
@@ -142,12 +138,8 @@ const getStatusType = (status?: string) => {
   return typeMap[status || 'NOT_CREATED'] || 'info'
 }
 
-// 事件处理
 const handleSelect = () => {
   emit('select', props.node.id)
-  if (hasChildren.value) {
-    isExpanded.value = !isExpanded.value
-  }
 }
 
 const handleAddChild = () => {
@@ -175,8 +167,8 @@ const handleDelete = () => {
   position: relative;
 
   &:hover {
-    border-color: #003366;
-    box-shadow: 0 8px 24px rgba(0, 51, 102, 0.1);
+    border-color: var(--medical-blue);
+    box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.1);
     transform: translateY(-2px);
 
     .node-actions {
@@ -185,8 +177,8 @@ const handleDelete = () => {
   }
 
   &.active {
-    border-color: #409eff;
-    background: #f0f7ff;
+    border-color: var(--medical-blue);
+    background: #f0f9ff;
   }
 
   &.not-required {
@@ -266,7 +258,7 @@ const handleDelete = () => {
 }
 
 .iso-clause-badge {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   color: white;
   padding: 2px 10px;
   border-radius: 12px;

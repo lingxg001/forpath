@@ -13,7 +13,7 @@
     <div class="content-wrapper">
       <!-- 统计卡片 -->
       <el-row :gutter="16" class="stats-row">
-        <el-col :span="6">
+        <el-col :span="6" :xs="24" :sm="12" :md="6">
           <el-card class="stat-card border-warning">
             <div class="stat-content">
               <div>
@@ -24,7 +24,7 @@
             </div>
           </el-card>
         </el-col>
-        <el-col :span="6">
+        <el-col :span="6" :xs="24" :sm="12" :md="6">
           <el-card class="stat-card border-success">
             <div class="stat-content">
               <div>
@@ -35,7 +35,7 @@
             </div>
           </el-card>
         </el-col>
-        <el-col :span="6">
+        <el-col :span="6" :xs="24" :sm="12" :md="6">
           <el-card class="stat-card border-info">
             <div class="stat-content">
               <div>
@@ -46,7 +46,7 @@
             </div>
           </el-card>
         </el-col>
-        <el-col :span="6">
+        <el-col :span="6" :xs="24" :sm="12" :md="6">
           <el-card class="stat-card border-danger">
             <div class="stat-content">
               <div>
@@ -59,51 +59,33 @@
         </el-col>
       </el-row>
 
-      <!-- 客户列表 -->
-      <el-card>
-        <template #header>
-          <div class="card-header">
-            <span><el-icon><List /></el-icon> 客户列表</span>
-            <div class="search-box">
-              <el-input
-                v-model="searchKeyword"
-                placeholder="搜索客户名称"
-                clearable
-                @keyup.enter="loadCustomers"
-              >
-                <template #append>
-                  <el-button @click="loadCustomers">
-                    <el-icon><Search /></el-icon>
-                  </el-button>
-                </template>
-              </el-input>
-            </div>
-          </div>
+      <!-- 使用BaseTable -->
+      <BaseTable
+        :data="customerList"
+        :columns="columns"
+        :loading="loading"
+        :searchFields="searchFields"
+        :showToolbar="false"
+        @search="handleSearch"
+        @view="viewCustomer"
+        @delete="deleteCustomer"
+      >
+        <!-- 自定义优先级列 -->
+        <template #priority="{ row }">
+          <el-tag :type="getPriorityType(row.priority)">{{ row.priority }}</el-tag>
         </template>
-
-        <el-table :data="customerList" stripe v-loading="loading">
-          <el-table-column prop="customerName" label="客户名称" min-width="150" />
-          <el-table-column prop="customerType" label="客户类型" width="120" />
-          <el-table-column prop="scale" label="规模" width="120" />
-          <el-table-column prop="requirements" label="主要需求" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="priority" label="优先级" width="100">
-            <template #default="{ row }">
-              <el-tag :type="getPriorityType(row.priority)">{{ row.priority }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="status" label="状态" width="100">
-            <template #default="{ row }">
-              <el-tag :type="getStatusType(row.status)">{{ row.status }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="150" fixed="right">
-            <template #default="{ row }">
-              <el-button link type="primary" @click="viewCustomer(row)">查看</el-button>
-              <el-button link type="danger" @click="deleteCustomer(row)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-      </el-card>
+        
+        <!-- 自定义状态列 -->
+        <template #status="{ row }">
+          <el-tag :type="getStatusType(row.status)">{{ row.status }}</el-tag>
+        </template>
+        
+        <!-- 自定义操作列 -->
+        <template #actions="{ row }">
+          <el-button link type="primary" @click="viewCustomer(row)">查看</el-button>
+          <el-button link type="danger" @click="deleteCustomer(row)">删除</el-button>
+        </template>
+      </BaseTable>
     </div>
 
     <!-- 新增/编辑弹窗 -->
@@ -210,7 +192,10 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import { Plus, List, Search } from '@element-plus/icons-vue'
+import { Plus, OfficeBuilding, CircleCheck, Star, Clock } from '@element-plus/icons-vue'
+import BaseTable from '@/components/BaseTable/index.vue'
+import request from '@/utils/request'
+
 // 统计数据
 const stats = reactive({
   total: 0,
@@ -218,9 +203,6 @@ const stats = reactive({
   large: 0,
   pending: 0
 })
-
-// 搜索关键词
-const searchKeyword = ref('')
 
 // 加载状态
 const loading = ref(false)
@@ -237,6 +219,21 @@ const formRef = ref<FormInstance>()
 
 // 当前查看的客户
 const currentCustomer = ref<any>({})
+
+// 表格列配置
+const columns = [
+  { prop: 'customerName', label: '客户名称', minWidth: 150 },
+  { prop: 'customerType', label: '客户类型', width: 120 },
+  { prop: 'scale', label: '规模', width: 120 },
+  { prop: 'requirements', label: '主要需求', minWidth: 200, showOverflowTooltip: true },
+  { prop: 'priority', label: '优先级', width: 100, slot: 'priority' },
+  { prop: 'status', label: '状态', width: 100, slot: 'status' }
+]
+
+// 搜索字段配置
+const searchFields = [
+  { type: 'input' as const, prop: 'searchKeyword', placeholder: '搜索客户名称', span: 6 }
+]
 
 // 表单数据
 const form = reactive({
@@ -286,75 +283,149 @@ const getStatusType = (status: string) => {
   return map[status] || 'info'
 }
 
-// 初始化模拟数据
-const initMockData = () => {
-  const stored = localStorage.getItem('mockCustomers')
-  if (stored) {
-    return JSON.parse(stored)
-  }
-  const mockData = [
-    { 
-      id: 1, 
-      customerName: 'XX医院', 
-      customerType: '医院', 
-      scale: '三级甲等', 
-      requirements: '病理科全面质控管理，包括ISO 15189体系建立', 
-      priority: 'HIGH', 
-      status: '合作中', 
-      contactPerson: '张主任', 
-      contactPhone: '13800138001', 
-      specialRequirements: '需要CNAS认可的完整流程' 
-    },
-    { 
-      id: 2, 
-      customerName: 'YY体检中心', 
-      customerType: '体检中心', 
-      scale: '中型', 
-      requirements: '常规病理检查质控，主要关注报告时效', 
-      priority: 'MEDIUM', 
-      status: '合作中', 
-      contactPerson: '李经理', 
-      contactPhone: '13900139002', 
-      specialRequirements: '要求24小时内出报告' 
-    },
-    { 
-      id: 3, 
-      customerName: 'ZZ诊所', 
-      customerType: '诊所', 
-      scale: '小型', 
-      requirements: '基础病理服务，样本处理规范', 
-      priority: 'LOW', 
-      status: '待评审', 
-      contactPerson: '王医生', 
-      contactPhone: '13700137003', 
-      specialRequirements: '无特殊要求' 
+// API 基础路径
+const API_BASE = '/internal/customer-requirements'
+
+// 获取客户需求列表
+const getCustomerList = async (keyword?: string) => {
+  try {
+    const res: any = await request.get(API_BASE, { params: { keyword, size: 999 } })
+    if (res.code === 200 && res.data?.list) {
+      return res.data.list.map((item: any) => ({
+        id: item.id,
+        customerName: item.customerName || '',
+        customerType: mapCustomerTypeToFrontend(item.contractType),
+        scale: item.scale || '',
+        requirements: item.testRequirements || '',
+        priority: mapPriorityToFrontend(item.priority),
+        status: mapStatusToFrontend(item.status),
+        contactPerson: item.contactPerson || '',
+        contactPhone: item.contactPhone || '',
+        specialRequirements: item.remarks || ''
+      }))
     }
-  ]
-  localStorage.setItem('mockCustomers', JSON.stringify(mockData))
-  return mockData
+    return []
+  } catch (error) {
+    ElMessage.error('获取客户列表失败')
+    return []
+  }
+}
+
+// 获取统计数据
+const getStatistics = async () => {
+  try {
+    const res: any = await request.get(`${API_BASE}/statistics`)
+    if (res.code === 200 && res.data) {
+      return {
+        total: res.data.total || 0,
+        active: res.data.active || 0,
+        large: res.data.large || 0,
+        pending: res.data.pending || 0
+      }
+    }
+    return { total: 0, active: 0, large: 0, pending: 0 }
+  } catch (error) {
+    return { total: 0, active: 0, large: 0, pending: 0 }
+  }
+}
+
+// 创建客户
+const createCustomer = async (data: any) => {
+  const backendData = {
+    customerName: data.customerName,
+    contractType: mapCustomerTypeToBackend(data.customerType),
+    scale: data.scale,
+    testRequirements: data.requirements,
+    priority: mapPriorityToBackend(data.priority),
+    status: mapStatusToBackend(data.status || 'ACTIVE'),
+    contactPerson: data.contactPerson,
+    contactPhone: data.contactPhone,
+    remarks: data.specialRequirements
+  }
+  return request.post(API_BASE, backendData)
+}
+
+// 删除客户
+const removeCustomer = async (id: string) => {
+  return request.delete(`${API_BASE}/${id}`)
+}
+
+// 数据映射函数
+function mapCustomerTypeToFrontend(type: string): string {
+  const map: Record<string, string> = {
+    'routine': '医院',
+    'special': '体检中心',
+    'referral': '诊所',
+    'research': '科研机构'
+  }
+  return map[type] || type || '其他'
+}
+
+function mapCustomerTypeToBackend(type: string): string {
+  const map: Record<string, string> = {
+    '医院': 'routine',
+    '体检中心': 'special',
+    '诊所': 'referral',
+    '科研机构': 'research',
+    '其他': 'routine'
+  }
+  return map[type] || 'routine'
+}
+
+function mapPriorityToFrontend(priority: string): string {
+  const map: Record<string, string> = {
+    'high': 'HIGH',
+    'medium': 'MEDIUM',
+    'low': 'LOW'
+  }
+  return map[priority?.toLowerCase()] || 'MEDIUM'
+}
+
+function mapPriorityToBackend(priority: string): string {
+  const map: Record<string, string> = {
+    'HIGH': 'high',
+    'MEDIUM': 'medium',
+    'LOW': 'low'
+  }
+  return map[priority] || 'medium'
+}
+
+function mapStatusToFrontend(status: string): string {
+  const map: Record<string, string> = {
+    'active': '合作中',
+    'pending': '待评审',
+    'inactive': '已停用'
+  }
+  return map[status?.toLowerCase()] || status
+}
+
+function mapStatusToBackend(status: string): string {
+  const map: Record<string, string> = {
+    'ACTIVE': 'active',
+    '合作中': 'active',
+    'PENDING': 'pending',
+    '待评审': 'pending',
+    'INACTIVE': 'inactive',
+    '已停用': 'inactive'
+  }
+  return map[status] || 'active'
 }
 
 // 加载统计数据
-const loadStatistics = () => {
-  const data = initMockData()
-  stats.total = data.length
-  stats.active = data.filter((c: any) => c.status === '合作中' || c.status === 'ACTIVE').length
-  stats.large = data.filter((c: any) => c.scale === '三级甲等').length
-  stats.pending = data.filter((c: any) => c.status === '待评审' || c.status === 'PENDING').length
+const loadStatistics = async () => {
+  const data = await getStatistics()
+  stats.total = data.total
+  stats.active = data.active
+  stats.large = data.large
+  stats.pending = data.pending
 }
 
-// 加载客户列表
-const loadCustomers = () => {
+// 搜索处理
+const handleSearch = async (searchForm: any) => {
   loading.value = true
   try {
-    let data = initMockData()
-    if (searchKeyword.value) {
-      const keyword = searchKeyword.value.toLowerCase()
-      data = data.filter((c: any) => 
-        c.customerName.toLowerCase().includes(keyword)
-      )
-    }
-    customerList.value = data
+    const keyword = searchForm?.searchKeyword || ''
+    customerList.value = await getCustomerList(keyword)
   } finally {
     loading.value = false
   }
@@ -377,20 +448,22 @@ const openAddModal = () => {
 // 保存客户
 const saveCustomer = async () => {
   if (!formRef.value) return
-  await formRef.value.validate((valid) => {
-    if (valid) {
-      const data = { ...form, id: Date.now() }
-      const stored = localStorage.getItem('mockCustomers')
-      const customers = stored ? JSON.parse(stored) : []
-      customers.push(data)
-      localStorage.setItem('mockCustomers', JSON.stringify(customers))
-      
-      ElMessage.success('保存成功')
-      dialogVisible.value = false
-      loadCustomers()
-      loadStatistics()
+  const valid = await formRef.value.validate().catch(() => false)
+  if (valid) {
+    try {
+      const res: any = await createCustomer(form)
+      if (res.code === 200) {
+        ElMessage.success('保存成功')
+        dialogVisible.value = false
+        handleSearch({})
+        loadStatistics()
+      } else {
+        ElMessage.error(res.message || '保存失败')
+      }
+    } catch (error) {
+      ElMessage.error('保存失败')
     }
-  })
+  }
 }
 
 // 查看客户详情
@@ -405,31 +478,32 @@ const deleteCustomer = (row: any) => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
-  }).then(() => {
-    const stored = localStorage.getItem('mockCustomers')
-    if (stored) {
-      const customers = JSON.parse(stored).filter((c: any) => c.id !== row.id)
-      localStorage.setItem('mockCustomers', JSON.stringify(customers))
-      ElMessage.success('删除成功')
-      loadCustomers()
-      loadStatistics()
+  }).then(async () => {
+    try {
+      const res: any = await removeCustomer(row.id)
+      if (res.code === 200) {
+        ElMessage.success('删除成功')
+        handleSearch({})
+        loadStatistics()
+      } else {
+        ElMessage.error(res.message || '删除失败')
+      }
+    } catch (error) {
+      ElMessage.error('删除失败')
     }
   })
 }
 
 onMounted(() => {
   loadStatistics()
-  loadCustomers()
+  handleSearch({})
 })
 </script>
 
 <style scoped lang="scss">
 // Cleveland Clinic 风格配色
 $cc-primary: #003366;
-$cc-secondary: #0056b3;
 $cc-accent: #00a651;
-$cc-light: #e8f4f8;
-$cc-bg: #f5f8fa;
 
 .customer-requirement-page {
   min-height: 100vh;
@@ -470,15 +544,16 @@ $cc-bg: #f5f8fa;
 .stat-card {
   background: white;
   border-radius: 12px;
-  padding: 1.5rem;
-  border: 1px solid #e8ecf1;
-  transition: all 0.25s ease;
   
-  &:hover {
-    border-color: $cc-primary;
-    box-shadow: 0 8px 24px rgba(0, 51, 102, 0.1);
-    transform: translateY(-2px);
+  :deep(.el-card__body) {
+    padding: 1.5rem;
   }
+}
+
+.stat-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .stat-value {
@@ -493,18 +568,21 @@ $cc-bg: #f5f8fa;
   margin-top: 0.25rem;
 }
 
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-weight: 600;
-
-  .search-box {
-    width: 300px;
-  }
-}
-
 .me-2 {
   margin-right: 0.5rem;
+}
+
+// 边框颜色
+.border-warning {
+  border-left: 4px solid #f59e0b;
+}
+.border-success {
+  border-left: 4px solid #22c55e;
+}
+.border-info {
+  border-left: 4px solid #06b6d4;
+}
+.border-danger {
+  border-left: 4px solid #ef4444;
 }
 </style>

@@ -1,1 +1,0 @@
-import{G as t}from"./index-Bu5iGSs5.js";function e(){return t({url:"/trial/check",method:"get"})}function s(r=30){return t({url:"/trial/start",method:"post",params:{days:r}})}function u(){return t({url:"/trial/status",method:"get"})}export{e as a,u as c,s};

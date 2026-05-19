@@ -10,7 +10,9 @@ import java.util.Set;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "sys_role")
+@Table(name = "sys_role", indexes = {
+    @Index(name = "idx_role_code", columnList = "roleCode")
+})
 public class Role extends BaseEntity {
     
     @Column(unique = true, nullable = false, length = 50)

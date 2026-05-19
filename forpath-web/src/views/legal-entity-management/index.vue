@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="legal-entity-page">
     <!-- 渐变头部 -->
     <div class="page-header">
@@ -85,7 +85,7 @@
             </el-select>
           </el-col>
           <el-col :span="10">
-            <el-button type="primary" @click="loadLegalEntities()">
+            <el-button type="primary" @click="loadLegalEntities(searchForm)">
               <el-icon><Search /></el-icon> 查询
             </el-button>
             <el-button @click="resetFilters">
@@ -172,8 +172,8 @@
             :total="totalElements"
             :page-sizes="[10, 20, 50, 100]"
             layout="total, sizes, prev, pager, next, jumper"
-            @size-change="handleSizeChange"
-            @current-change="handleCurrentChange"
+            @size-change="(val: number) => handleSizeChange(val, searchForm)"
+            @current-change="(val: number) => handleCurrentChange(val, searchForm)"
           />
         </div>
       </el-card>
@@ -379,480 +379,79 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
-import { OfficeBuilding, ArrowLeft, Plus, List, Search, RefreshRight, View, Edit } from '@element-plus/icons-vue'
+import { OfficeBuilding, ArrowLeft, Plus, List, Search, RefreshRight, View, Edit, Check, WarningFilled } from '@element-plus/icons-vue'
+
+// Composables
+import { useMockData, useStatistics, useEntityList, useEntityForm, useFilters } from './composables'
+
+// Utils
+import {
+  getEntityTypeText,
+  getLabAffiliationText,
+  getLabIndependenceText,
+  isExpiringSoon,
+  getExpiryClass
+} from './utils/helpers'
+
 const router = useRouter()
 
-// ========== 类型定义 ==========
-interface LegalEntity {
-  id?: number
-  entityName: string
-  entityType: string
-  unifiedCode: string
-  legalRepresentative: string
-  registeredAddress: string
-  businessAddress?: string
-  contactPhone?: string
-  email?: string
-  medicalSubjects?: string
-  medicalLicenseNo?: string
-  licenseExpiryDate?: string
-  labAffiliation?: string
-  labIndependence?: string
-  remarks?: string
-  status?: string
-  createTime?: string
+// ===== Mock 数据管理 =====
+const { getMockData, setMockData, initMockData } = useMockData()
 
-}
-// ========== 响应式数据 ==========
-const loading = ref(false)
-const saving = ref(false)
-const dialogVisible = ref(false)
-const detailVisible = ref(false)
-const dialogTitle = ref('新增法律实体')
-const currentPage = ref(1)
-const pageSize = ref(20)
-const totalElements = ref(0)
-const legalEntityList = ref<LegalEntity[]>([])
-const currentEntity = ref<LegalEntity | null>(null)
-const formRef = ref<FormInstance>()
+// ===== 统计管理 =====
+const { statTotal, statActive, statExpiring, statMedical, loadStatistics } = useStatistics(getMockData)
 
-// 统计卡片数据
-const statTotal = ref(0)
-const statActive = ref(0)
-const statExpiring = ref(0)
-const statMedical = ref(0)
+// ===== 实体列表管理 =====
+const {
+  loading,
+  currentPage,
+  pageSize,
+  totalElements,
+  legalEntityList,
+  currentEntity,
+  detailVisible,
+  loadLegalEntities,
+  viewEntity,
+  handleSizeChange,
+  handleCurrentChange
+} = useEntityList(getMockData)
 
-// 搜索表单
-const searchForm = reactive({
-  keyword: '',
-  entityType: '',
-  status: ''
-})
+// ===== 表单管理 =====
+const {
+  dialogVisible,
+  dialogTitle,
+  saving,
+  formRef,
+  formData,
+  formRules,
+  showLegalEntityModal,
+  saveLegalEntity,
+  editEntity
+} = useEntityForm(getMockData, setMockData, () => loadLegalEntities(searchForm), loadStatistics)
 
-// 表单数据
-const formData = reactive<LegalEntity>({
-  entityName: '',
-  entityType: '',
-  unifiedCode: '',
-  legalRepresentative: '',
-  registeredAddress: '',
-  businessAddress: '',
-  contactPhone: '',
-  email: '',
-  medicalSubjects: '',
-  medicalLicenseNo: '',
-  licenseExpiryDate: '',
-  labAffiliation: '',
-  labIndependence: '',
-  remarks: ''
-})
+// ===== 筛选管理 =====
+const { searchForm, resetFilters, handleStatClick } = useFilters(loadLegalEntities)
 
-// 表单验证规则
-const formRules: FormRules = {
-  entityName: [
-    { required: true, message: '请输入实体名称', trigger: 'blur' },
-    { min: 2, max: 100, message: '长度在 2 到 100 个字符', trigger: 'blur' }
-  ],
-  entityType: [
-    { required: true, message: '请选择实体类型', trigger: 'change' }
-  ],
-  unifiedCode: [
-    { required: true, message: '请输入统一社会信用代码', trigger: 'blur' },
-    { pattern: /^[A-Z0-9]{18}$/, message: '统一社会信用代码为18位字母数字组合', trigger: 'blur' }
-  ],
-  legalRepresentative: [
-    { required: true, message: '请输入法定代表人', trigger: 'blur' }
-  ],
-  registeredAddress: [
-    { required: true, message: '请输入注册地址', trigger: 'blur' }
-  ]
-}
-
-// Mock数据存储
-const USE_MOCK = true
-let mockLegalEntities: LegalEntity[] = []
-
-// ========== 计算属性 ==========
-const isEdit = computed(() => !!formData.id)
-
-// ========== 方法 ==========
-
-// 初始化Mock数据
-const initMockData = () => {
-  const saved = localStorage.getItem('mockLegalEntities')
-  if (saved) {
-    mockLegalEntities = JSON.parse(saved)
-  } else {
-    mockLegalEntities = [
-      {
-        id: 1,
-        entityName: 'XX市人民医院',
-        entityType: 'MEDICAL_INSTITUTION',
-        unifiedCode: '91110108MA0012345X',
-        legalRepresentative: '张三',
-        medicalLicenseNo: 'PDY00123X',
-        licenseExpiryDate: '2026-12-31',
-        status: 'ACTIVE',
-        registeredAddress: 'XX市XX区XX路123号',
-        contactPhone: '010-12345678',
-        createTime: '2024-01-15'
-      },
-      {
-        id: 2,
-        entityName: 'XX市中医院',
-        entityType: 'MEDICAL_INSTITUTION',
-        unifiedCode: '91110108MA0056789Y',
-        legalRepresentative: '李四',
-        medicalLicenseNo: 'PDY00456Y',
-        licenseExpiryDate: '2025-06-30',
-        status: 'ACTIVE',
-        registeredAddress: 'XX市XX区YY路456号',
-        contactPhone: '010-87654321',
-        createTime: '2024-02-20'
-      },
-      {
-        id: 3,
-        entityName: 'XX检验中心',
-        entityType: 'THIRD_PARTY_LAB',
-        unifiedCode: '91110108MA0098765Z',
-        legalRepresentative: '王五',
-        medicalLicenseNo: 'PDY00789Z',
-        licenseExpiryDate: '2025-03-15',
-        status: 'ACTIVE',
-        registeredAddress: 'XX市XX区ZZ路789号',
-        contactPhone: '010-11112222',
-        createTime: '2023-08-10'
-      }
-    ]
-    localStorage.setItem('mockLegalEntities', JSON.stringify(mockLegalEntities))
-  }
-}
-
-// 加载统计
-const loadStatistics = async () => {
-  if (USE_MOCK) {
-    const totalCount = mockLegalEntities.length
-    const activeCount = mockLegalEntities.filter(e => e.status === 'ACTIVE').length
-    const expiringCount = mockLegalEntities.filter(e => {
-      if (!e.licenseExpiryDate) return false
-      const expiryDate = new Date(e.licenseExpiryDate)
-      const warningDate = new Date()
-      warningDate.setDate(warningDate.getDate() + 90)
-      return expiryDate < warningDate
-    }).length
-    const medicalCount = mockLegalEntities.filter(e => e.medicalLicenseNo).length
-
-    statTotal.value = totalCount
-    statActive.value = activeCount
-    statExpiring.value = expiringCount
-    statMedical.value = medicalCount
-    return
-  }
-
-  try {
-    const response = await fetch('http://localhost:8082/api/organization/statistics', {
-      credentials: 'include'
-    })
-    const data = await response.json()
-    if (data.code === 0) {
-      statTotal.value = data.data.legalEntityTotal || 0
-      statActive.value = data.data.legalEntityActive || 0
-      // 其他统计字段根据实际情况设置
-    }
-  } catch (error) {
-    console.error('加载统计失败:', error)
-  }
-}
-
-// 加载法律实体列表
-const loadLegalEntities = async () => {
-  loading.value = true
-  try {
-    if (USE_MOCK) {
-      let filtered = [...mockLegalEntities]
-
-      // 关键词搜索
-      if (searchForm.keyword) {
-        const keyword = searchForm.keyword.toLowerCase()
-        filtered = filtered.filter(e =>
-          (e.entityName && e.entityName.toLowerCase().includes(keyword)) ||
-          (e.unifiedCode && e.unifiedCode.toLowerCase().includes(keyword)) ||
-          (e.legalRepresentative && e.legalRepresentative.toLowerCase().includes(keyword))
-        )
-      }
-
-      // 实体类型筛选
-      if (searchForm.entityType) {
-        filtered = filtered.filter(e => e.entityType === searchForm.entityType)
-      }
-
-      // 状态筛选
-      if (searchForm.status) {
-        filtered = filtered.filter(e => e.status === searchForm.status)
-      }
-
-      totalElements.value = filtered.length
-
-      // 分页
-      const start = (currentPage.value - 1) * pageSize.value
-      const end = start + pageSize.value
-      legalEntityList.value = filtered.slice(start, end)
-
-      loading.value = false
-      return
-    }
-
-    // 真实API调用
-    const params = new URLSearchParams()
-    params.append('page', String(currentPage.value - 1))
-    params.append('size', String(pageSize.value))
-    if (searchForm.keyword) params.append('keyword', searchForm.keyword)
-    if (searchForm.entityType) params.append('entityType', searchForm.entityType)
-    if (searchForm.status) params.append('status', searchForm.status)
-
-    const response = await fetch(`http://localhost:8082/api/organization/legal-entities?${params}`, {
-      credentials: 'include'
-    })
-    const data = await response.json()
-
-    if (data.code === 0) {
-      legalEntityList.value = data.data.content || []
-      totalElements.value = data.data.totalElements || 0
-    } else {
-      ElMessage.error(data.message || '加载数据失败')
-    }
-  } catch (error) {
-    ElMessage.error('加载数据失败: ' + (error as Error).message)
-  } finally {
-    loading.value = false
-  }
-}
-
-// 重置筛选
-const resetFilters = () => {
-  searchForm.keyword = ''
-  searchForm.entityType = ''
-  searchForm.status = ''
-  currentPage.value = 1
-  loadLegalEntities()
-}
-
-// 显示新增/编辑弹窗
-const showLegalEntityModal = (entity?: LegalEntity) => {
-  dialogVisible.value = true
-  if (entity) {
-    dialogTitle.value = '编辑法律实体'
-    Object.assign(formData, entity)
-  } else {
-    dialogTitle.value = '新增法律实体'
-    resetForm()
-  }
-}
-
-// 重置表单
-const resetForm = () => {
-  Object.assign(formData, {
-    id: undefined,
-    entityName: '',
-    entityType: '',
-    unifiedCode: '',
-    legalRepresentative: '',
-    registeredAddress: '',
-    businessAddress: '',
-    contactPhone: '',
-    email: '',
-    medicalSubjects: '',
-    medicalLicenseNo: '',
-    licenseExpiryDate: '',
-    labAffiliation: '',
-    labIndependence: '',
-    remarks: ''
-  })
-  formRef.value?.resetFields()
-}
-
-// 保存法律实体
-const saveLegalEntity = async () => {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
-
-  saving.value = true
-  try {
-    const entity: LegalEntity = {
-      ...formData,
-      status: 'ACTIVE'
-    }
-
-    if (USE_MOCK) {
-      if (isEdit.value) {
-        // 更新
-        const index = mockLegalEntities.findIndex(e => e.id === formData.id)
-        if (index !== -1) {
-          mockLegalEntities[index] = { ...mockLegalEntities[index], ...entity }
-        }
-        ElMessage.success('更新成功')
-      } else {
-        // 新增
-        const newId = Date.now()
-        entity.id = newId
-        entity.createTime = new Date().toISOString().split('T')[0]
-        mockLegalEntities.push(entity)
-        ElMessage.success('创建成功')
-      }
-      localStorage.setItem('mockLegalEntities', JSON.stringify(mockLegalEntities))
-      dialogVisible.value = false
-      loadLegalEntities()
-      loadStatistics()
-      return
-    }
-
-    // 真实API调用
-    const url = isEdit.value
-      ? `http://localhost:8082/api/organization/legal-entities/${formData.id}`
-      : 'http://localhost:8082/api/organization/legal-entities'
-
-    const response = await fetch(url, {
-      method: isEdit.value ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(entity)
-    })
-
-    const data = await response.json()
-    if (data.code === 0) {
-      ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
-      dialogVisible.value = false
-      loadLegalEntities()
-      loadStatistics()
-    } else {
-      ElMessage.error(data.message || '保存失败')
-    }
-  } catch (error) {
-    ElMessage.error('保存失败: ' + (error as Error).message)
-  } finally {
-    saving.value = false
-  }
-}
-
-// 查看实体详情
-const viewEntity = (row: LegalEntity) => {
-  currentEntity.value = row
-  detailVisible.value = true
-}
-
-// 编辑实体
-const editEntity = (row: LegalEntity) => {
-  showLegalEntityModal(row)
-}
-
-// 统计卡片点击
-const handleStatClick = (type: string) => {
-  switch (type) {
-    case 'active':
-      searchForm.status = 'ACTIVE'
-      break
-    case 'expiring':
-      // 即将过期的筛选逻辑
-      searchForm.status = ''
-      break
-    case 'medical':
-      searchForm.entityType = 'MEDICAL_INSTITUTION'
-      break
-    default:
-      searchForm.status = ''
-      searchForm.entityType = ''
-  }
-  currentPage.value = 1
-  loadLegalEntities()
-}
-
-// 分页处理
-const handleSizeChange = (val: number) => {
-  pageSize.value = val
-  loadLegalEntities()
-}
-
-const handleCurrentChange = (val: number) => {
-  currentPage.value = val
-  loadLegalEntities()
-}
-
-// 返回
+// ===== 导航 =====
 const goBack = () => {
   router.back()
 }
 
-// 获取实体类型文本
-const getEntityTypeText = (type?: string) => {
-  const typeMap: Record<string, string> = {
-    'MEDICAL_INSTITUTION': '医疗机构',
-    'THIRD_PARTY_LAB': '第三方实验室',
-    'INDEPENDENT_LEGAL': '独立法人',
-    'BRANCH': '分支机构'
-  }
-  return typeMap[type || ''] || type || '-'
-}
-
-// 获取实验室隶属关系文本
-const getLabAffiliationText = (affiliation?: string) => {
-  const map: Record<string, string> = {
-    'INDEPENDENT': '独立',
-    'HOSPITAL_DEPARTMENT': '医院科室',
-    'THIRD_PARTY': '第三方'
-  }
-  return map[affiliation || ''] || '-'
-}
-
-// 获取实验室独立性文本
-const getLabIndependenceText = (independence?: string) => {
-  const map: Record<string, string> = {
-    'FULLY_INDEPENDENT': '完全独立',
-    'PARTIALLY_INDEPENDENT': '部分独立',
-    'NON_INDEPENDENT': '非独立'
-  }
-  return map[independence || ''] || '-'
-}
-
-// 判断是否即将过期
-const isExpiringSoon = (expiryDate?: string) => {
-  if (!expiryDate) return false
-  const expiry = new Date(expiryDate)
-  const warningDate = new Date()
-  warningDate.setDate(warningDate.getDate() + 90)
-  return expiry < warningDate
-}
-
-// 获取有效期样式类
-const getExpiryClass = (expiryDate?: string) => {
-  if (!expiryDate) return ''
-  const expiry = new Date(expiryDate)
-  const now = new Date()
-  const warningDate = new Date()
-  warningDate.setDate(warningDate.getDate() + 90)
-
-  if (expiry < now) return 'expiry-warning'
-  if (expiry < warningDate) return 'expiry-soon'
-  return 'expiry-ok'
-}
-
-// ========== 生命周期 ==========
+// ===== 初始化 =====
 onMounted(() => {
-  initMockData()
-  loadLegalEntities()
+  loadLegalEntities(searchForm)
   loadStatistics()
 })
 </script>
 
 <style scoped lang="scss">
 // 明亮医疗科技风格配色
-$primary: #0077b6;
+$primary: var(--medical-blue);
 $primary-dark: #005a8d;
-$primary-light: #00b4d8;
-$secondary: #48cae4;
+$primary-light: var(--medical-blue-light);
+$secondary: var(--medical-blue-lighter);
 $bg-color: #f0f5f9;
 
 .legal-entity-page {
@@ -862,14 +461,14 @@ $bg-color: #f0f5f9;
 
 // Element Plus 主题色覆盖
 :deep(.el-button--primary) {
-  background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   border: none;
-  box-shadow: 0 2px 8px rgba(0, 119, 182, 0.3);
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
 
   &:hover,
   &:focus {
-    background: linear-gradient(135deg, #005a8d 0%, #0077b6 100%);
-    box-shadow: 0 4px 12px rgba(0, 119, 182, 0.4);
+    background: linear-gradient(135deg, #005a8d 0%, var(--medical-blue) 100%);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.4);
     transform: translateY(-1px);
   }
 
@@ -880,40 +479,40 @@ $bg-color: #f0f5f9;
 }
 
 :deep(.el-button--primary.is-plain) {
-  background: rgba(0, 180, 216, 0.1);
-  border: 1px solid #00b4d8;
-  color: #0077b6;
+  background: rgba(var(--medical-blue-light-rgb), 0.1);
+  border: 1px solid var(--medical-blue-light);
+  color: var(--medical-blue);
 
   &:hover,
   &:focus {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     border-color: transparent;
     color: white;
   }
 }
 
 :deep(.el-pagination.is-background .el-pager li.is-active) {
-  background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
 }
 
 :deep(.el-tabs__item.is-active) {
-  color: #0077b6;
+  color: var(--medical-blue);
   font-weight: 600;
 }
 
 :deep(.el-tabs__active-bar) {
-  background: linear-gradient(90deg, #0077b6 0%, #00b4d8 100%);
+  background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
 }
 
 // 渐变头部
 .page-header {
-  background: linear-gradient(135deg, #0077b6 0%, #00b4d8 50%, #48cae4 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 4px 20px rgba(0, 119, 182, 0.3);
+  box-shadow: 0 4px 20px rgba(var(--medical-blue-rgb), 0.3);
   position: relative;
   overflow: hidden;
 
@@ -971,7 +570,7 @@ $bg-color: #f0f5f9;
 
       &:hover {
         background: rgba(255, 255, 255, 0.9);
-        color: #0077b6;
+        color: var(--medical-blue);
         border-color: white;
       }
     }
@@ -979,7 +578,7 @@ $bg-color: #f0f5f9;
     .add-btn {
       background: white;
       border: none;
-      color: #0077b6;
+      color: var(--medical-blue);
       font-weight: 600;
       box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 
@@ -1006,13 +605,13 @@ $bg-color: #f0f5f9;
   overflow: hidden;
 
   :deep(.el-alert) {
-    background: linear-gradient(135deg, rgba(0, 119, 182, 0.08) 0%, rgba(0, 180, 216, 0.08) 100%);
-    border: 1px solid rgba(0, 119, 182, 0.15);
+    background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.08) 0%, rgba(var(--medical-blue-light-rgb), 0.08) 100%);
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.15);
   }
 
   :deep(.el-alert__title) {
     font-weight: 600;
-    color: #0077b6;
+    color: var(--medical-blue);
   }
 
   :deep(.el-alert__description) {
@@ -1022,7 +621,7 @@ $bg-color: #f0f5f9;
   }
 
   :deep(.el-alert__icon) {
-    color: #00b4d8;
+    color: var(--medical-blue-light);
     font-size: 1.2rem;
   }
 }
@@ -1036,9 +635,9 @@ $bg-color: #f0f5f9;
   background: white;
   border-radius: 16px;
   padding: 1.5rem;
-  border: 1px solid rgba(0, 119, 182, 0.08);
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
   box-shadow: 
-    0 4px 12px rgba(0, 119, 182, 0.06),
+    0 4px 12px rgba(var(--medical-blue-rgb), 0.06),
     0 1px 3px rgba(0, 0, 0, 0.04);
   cursor: pointer;
   transition: all 0.3s ease;
@@ -1052,19 +651,19 @@ $bg-color: #f0f5f9;
     left: 0;
     width: 100%;
     height: 4px;
-    background: linear-gradient(90deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   }
 
   &:hover {
     transform: translateY(-4px);
     box-shadow: 
-      0 8px 24px rgba(0, 119, 182, 0.12),
+      0 8px 24px rgba(var(--medical-blue-rgb), 0.12),
       0 2px 8px rgba(0, 0, 0, 0.06);
-    border-color: rgba(0, 119, 182, 0.15);
+    border-color: rgba(var(--medical-blue-rgb), 0.15);
   }
 
   &.border-primary::before {
-    background: linear-gradient(90deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   }
 
   &.border-success::before {
@@ -1076,14 +675,14 @@ $bg-color: #f0f5f9;
   }
 
   &.border-info::before {
-    background: linear-gradient(90deg, #48cae4 0%, #90e0ef 100%);
+    background: linear-gradient(90deg, var(--medical-blue-lighter) 0%, #90e0ef 100%);
   }
 }
 
 .stat-value {
   font-size: 2.2rem;
   font-weight: 700;
-  background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -1101,8 +700,8 @@ $bg-color: #f0f5f9;
   margin-bottom: 1rem;
   background: white;
   border-radius: 16px;
-  border: 1px solid rgba(0, 119, 182, 0.08);
-  box-shadow: 0 4px 12px rgba(0, 119, 182, 0.04);
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.04);
 
   :deep(.el-card__body) {
     padding: 1.25rem;
@@ -1113,13 +712,13 @@ $bg-color: #f0f5f9;
 .table-card {
   background: white;
   border-radius: 16px;
-  border: 1px solid rgba(0, 119, 182, 0.08);
-  box-shadow: 0 4px 16px rgba(0, 119, 182, 0.05);
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 16px rgba(var(--medical-blue-rgb), 0.05);
 
   :deep(.el-card__header) {
     padding: 1rem 1.5rem;
     background: linear-gradient(135deg, #f8fafc 0%, #f0f5f9 100%);
-    border-bottom: 1px solid rgba(0, 119, 182, 0.1);
+    border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.1);
     border-radius: 16px 16px 0 0;
   }
 
@@ -1128,11 +727,11 @@ $bg-color: #f0f5f9;
     justify-content: space-between;
     align-items: center;
     font-weight: 600;
-    color: #0077b6;
+    color: var(--medical-blue);
 
     .el-icon {
       margin-right: 8px;
-      color: #00b4d8;
+      color: var(--medical-blue-light);
     }
 
     .pagination-info {
@@ -1189,7 +788,7 @@ $bg-color: #f0f5f9;
     border-radius: 4px;
     font-family: 'Courier New', monospace;
     font-size: 0.85em;
-    color: #0077b6;
+    color: var(--medical-blue);
   }
 
   // 类型 badge - Bootstrap bg-light 风格
@@ -1248,13 +847,13 @@ $bg-color: #f0f5f9;
 
   // 操作按钮 - Bootstrap outline 风格
   .btn-outline-primary {
-    color: #0077b6;
+    color: var(--medical-blue);
     background: transparent;
-    border: 1px solid #0077b6;
+    border: 1px solid var(--medical-blue);
     
     &:hover {
       color: white;
-      background: #0077b6;
+      background: var(--medical-blue);
     }
   }
 
@@ -1286,7 +885,7 @@ $bg-color: #f0f5f9;
   }
 
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     margin-right: 0;
     padding: 1.25rem 1.5rem;
 
@@ -1309,7 +908,7 @@ $bg-color: #f0f5f9;
   }
 
   :deep(.el-dialog__footer) {
-    border-top: 1px solid rgba(0, 119, 182, 0.1);
+    border-top: 1px solid rgba(var(--medical-blue-rgb), 0.1);
     padding: 1rem 1.5rem;
     background: white;
   }
@@ -1322,7 +921,7 @@ $bg-color: #f0f5f9;
   }
 
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     margin-right: 0;
     padding: 1.25rem 1.5rem;
 
@@ -1343,10 +942,10 @@ $bg-color: #f0f5f9;
 
 // 操作按钮样式
 :deep(.el-button--primary.is-link) {
-  color: #0077b6;
+  color: var(--medical-blue);
   
   &:hover {
-    color: #00b4d8;
+    color: var(--medical-blue-light);
   }
 }
 
@@ -1359,24 +958,24 @@ $bg-color: #f0f5f9;
 
   :deep(.el-input__wrapper),
   :deep(.el-textarea__inner) {
-    box-shadow: 0 0 0 1px rgba(0, 119, 182, 0.2) inset;
+    box-shadow: 0 0 0 1px rgba(var(--medical-blue-rgb), 0.2) inset;
     
     &:hover, &:focus {
-      box-shadow: 0 0 0 1px #0077b6 inset;
+      box-shadow: 0 0 0 1px var(--medical-blue) inset;
     }
   }
 
   :deep(.el-select .el-input.is-focus .el-input__wrapper) {
-    box-shadow: 0 0 0 1px #0077b6 inset;
+    box-shadow: 0 0 0 1px var(--medical-blue) inset;
   }
 }
 
 // 详情描述列表样式
 .detail-dialog {
   :deep(.el-descriptions__label) {
-    color: #0077b6;
+    color: var(--medical-blue);
     font-weight: 600;
-    background: rgba(0, 119, 182, 0.05);
+    background: rgba(var(--medical-blue-rgb), 0.05);
   }
 
   :deep(.el-descriptions__content) {
@@ -1404,7 +1003,7 @@ $bg-color: #f0f5f9;
 
 // 输入框聚焦效果
 :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #0077b6 inset, 0 0 0 3px rgba(0, 119, 182, 0.1);
+  box-shadow: 0 0 0 1px var(--medical-blue) inset, 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
 }
 
 // 分页按钮样式
@@ -1412,12 +1011,12 @@ $bg-color: #f0f5f9;
   border-radius: 8px;
   
   &:hover {
-    color: #0077b6;
+    color: var(--medical-blue);
   }
   
   &.is-active {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
-    box-shadow: 0 2px 8px rgba(0, 119, 182, 0.3);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
   }
 }
 

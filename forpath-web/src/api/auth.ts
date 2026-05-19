@@ -1,53 +1,45 @@
-import request from '@/utils/request';
+/**
+ * 认证 API
+ */
 
-export interface LoginRequest {
-  username: string;
-  password: string;
+import request from '@/utils/request'
+import { storage } from '@/utils/storage'
+
+export interface LoginParams {
+  username: string
+  password: string
 }
 
-export interface LicenseInfo {
-  licenseType: string;
-  licenseTypeDesc: string;
-  remainingDays: number;
-  totalDays: number;
-  endDate: string;
-  enabledFeatures: string[];
+export interface LoginResult {
+  token: string
+  user: {
+    id: string
+    username: string
+    name: string
+    role: string
+    department?: string
+    hospital: {
+      id: string
+      name: string
+      code: string
+    }
+  }
 }
 
-export interface LoginResponse {
-  token: string;
-  tokenType: string;
-  userId: number;
-  username: string;
-  realName: string;
-  role: string;
-  avatar?: string;
-  userInfo?: UserInfo;
-  licenseInfo?: LicenseInfo;
+export const authApi = {
+  // 登录
+  login(data: LoginParams) {
+    return request.post<LoginResult>('/auth/login', data)
+  },
+
+  // 获取当前用户信息
+  getMe() {
+    return request.get('/auth/me')
+  },
+
+  // 登出（前端清除 token 即可）
+  logout() {
+    storage.remove('token')
+    storage.remove('user')
+  }
 }
-
-export interface UserInfo {
-  id: number;
-  username: string;
-  realName: string;
-  avatar?: string;
-  email?: string;
-  phone?: string;
-  department?: string;
-  position?: string;
-}
-
-// 登录
-export const login = (data: LoginRequest): Promise<LoginResponse> => {
-  return request.post('/auth/login', data);
-};
-
-// 获取当前用户信息
-export const getUserInfo = (): Promise<UserInfo> => {
-  return request.get('/auth/info');
-};
-
-// 退出登录
-export const logout = (): Promise<void> => {
-  return request.post('/auth/logout');
-};

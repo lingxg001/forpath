@@ -241,7 +241,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Warning, ArrowLeft, Plus, List, View, Edit, Delete } from '@element-plus/icons-vue'
@@ -460,7 +460,7 @@ const getRiskList = async () => {
     // riskList.value = res.data
     
     // 模拟数据
-    setTimeout(() => {
+    loadTimer = setTimeout(() => {
       riskList.value = [
         {
           id: '1',
@@ -500,6 +500,12 @@ const getRiskList = async () => {
     loading.value = false
   }
 }
+
+let loadTimer: ReturnType<typeof setTimeout> | null = null
+
+onUnmounted(() => {
+  if (loadTimer) clearTimeout(loadTimer)
+})
 
 onMounted(() => {
   getRiskList()

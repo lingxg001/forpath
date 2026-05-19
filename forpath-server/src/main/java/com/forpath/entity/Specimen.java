@@ -13,7 +13,9 @@ import java.time.LocalDateTime;
 @Data
 @Entity
 @EqualsAndHashCode(callSuper = true)
-@Table(name = "specimens")
+@Table(name = "specimens", indexes = {
+    @Index(name = "idx_specimen_no", columnList = "specimenNo")
+})
 public class Specimen extends BaseEntity {
 
     @Id

@@ -79,7 +79,7 @@
             <el-icon class="nav-arrow"><ArrowDown /></el-icon>
           </div>
           <div class="nav-section-items">
-            <router-link to="/resource-management" class="nav-item" :class="{ active: isActive('/resource-management') }">📊 资源管理概览</router-link>
+            <router-link to="/resource" class="nav-item" :class="{ active: isActive('/resource') }">📊 资源管理概览</router-link>
             <router-link to="/facility-management" class="nav-item" :class="{ active: isActive('/facility-management') }">🏢 设施环境管理</router-link>
             <router-link to="/equipment-management" class="nav-item" :class="{ active: isActive('/equipment-management') }">🔬 设备管理</router-link>
             <router-link to="/reagent-management" class="nav-item" :class="{ active: isActive('/reagent-management') }">🧪 试剂耗材</router-link>
@@ -89,18 +89,18 @@
           </div>
         </div>
         
-        <!-- 检验过程 -->
+        <!-- 检测过程 -->
         <div class="nav-section" :class="{ collapsed: !isSectionOpen('inspection') }">
           <div class="nav-section-title" @click="toggleSection('inspection')">
-            <span><el-icon><FirstAidKit /></el-icon> 检验过程</span>
+            <span><el-icon><FirstAidKit /></el-icon> 检测过程</span>
             <el-icon class="nav-arrow"><ArrowDown /></el-icon>
           </div>
           <div class="nav-section-items">
-            <router-link to="/inspection-management" class="nav-item" :class="{ active: isActive('/inspection-management') }">📊 检验过程概览</router-link>
+            <router-link to="/inspection-management" class="nav-item" :class="{ active: isActive('/inspection-management') }">📊 检测过程概览</router-link>
             <router-link to="/customer-requirement-management" class="nav-item" :class="{ active: isActive('/customer-requirement-management') }">📝 7.1 合同评审</router-link>
-            <router-link to="/specimen-management" class="nav-item" :class="{ active: isActive('/specimen-management') }">📋 7.2 检验前过程</router-link>
-            <router-link to="/processing-tracking" class="nav-item" :class="{ active: isActive('/processing-tracking') }">🔬 7.3 检验过程</router-link>
-            <router-link to="/pathology-report" class="nav-item" :class="{ active: isActive('/pathology-report') }">📄 7.4 检验后过程</router-link>
+            <router-link to="/specimen-management" class="nav-item" :class="{ active: isActive('/specimen-management') }">📋 7.2 检测前过程</router-link>
+            <router-link to="/processing-tracking" class="nav-item" :class="{ active: isActive('/processing-tracking') }">🔬 7.3 检测过程</router-link>
+            <router-link to="/pathology-report" class="nav-item" :class="{ active: isActive('/pathology-report') }">📄 7.4 检测后过程</router-link>
             <router-link to="/critical-value-management" class="nav-item" :class="{ active: isActive('/critical-value-management') }">⚠️ 危急值管理</router-link>
             <router-link to="/report-management" class="nav-item" :class="{ active: isActive('/report-management') }">📃 7.5 结果报告</router-link>
             <router-link to="/nonconforming-results" class="nav-item" :class="{ active: isActive('/nonconforming-results') }">❌ 7.8 不符合结果</router-link>
@@ -180,7 +180,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { 
   House, FirstAidKit, OfficeBuilding, Box, DocumentChecked, 
@@ -201,7 +201,7 @@ const openSections = ref<Set<string>>(new Set());
 const currentSection = computed(() => {
   const path = route.path;
   if (path.startsWith('/iso15189') || path === '/quick-start-guide' || path === '/document-hierarchy') return 'iso15189';
-  if (path.startsWith('/management') || path === '/legal-entity-management' || path === '/lab-director-management' || path === '/quality-responsibility-management' || path === '/communication-management' || path === '/department-management' || path === '/personnel-management' || path === '/color-vision-management' || path === '/confidentiality-management') return 'management';
+  if ((path.startsWith('/management') && !path.startsWith('/management-')) || path === '/legal-entity-management' || path === '/lab-director-management' || path === '/quality-responsibility-management' || path === '/communication-management' || path === '/department-management' || path === '/personnel-management' || path === '/color-vision-management' || path === '/confidentiality-management') return 'management';
   if (path.startsWith('/resource') || path === '/facility-management' || path === '/equipment-management' || path === '/reagent-management' || path === '/external-service-management' || path === '/reference-material-management' || path === '/information-system-management') return 'resource';
   if (path.startsWith('/inspection') || path === '/customer-requirement-management' || path === '/specimen-management' || path === '/processing-tracking' || path === '/pathology-report' || path === '/critical-value-management' || path === '/report-management' || path === '/nonconforming-results' || path === '/sample-disposal') return 'inspection';
   if (path.startsWith('/quality') || path === '/qc-management' || path === '/eqa' || path === '/statistics-report' || path === '/training-management' || path === '/personnel-competence-verification' || path === '/method-validation') return 'quality';
@@ -214,6 +214,13 @@ const currentSection = computed(() => {
 if (currentSection.value) {
   openSections.value.add(currentSection.value);
 }
+
+// 监听路由变化，自动展开对应的菜单组
+watch(currentSection, (newSection) => {
+  if (newSection && !openSections.value.has(newSection)) {
+    openSections.value.add(newSection);
+  }
+});
 
 const isSectionOpen = (section: string) => openSections.value.has(section);
 
@@ -230,7 +237,7 @@ const isActive = (path: string) => route.path === path;
 // 用户信息
 const userName = computed(() => userStore.userInfo?.realName || userStore.userInfo?.username || '管理员');
 const userRole = computed(() => userStore.userInfo?.position || '系统管理员');
-const userInitial = computed(() => userName.value.charAt(0).toUpperCase());
+const userInitial = computed(() => (userName.value || '管').charAt(0).toUpperCase());
 </script>
 
 <style scoped lang="scss">

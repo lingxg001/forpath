@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="eqa-page">
     <!-- 动态背景 -->
     <div class="bg-animation">
@@ -10,6 +10,10 @@
     <header class="page-header">
       <div class="header-content">
         <div class="header-left">
+          <el-button class="back-btn" @click="goBack" text type="primary">
+            <el-icon><Back /></el-icon>
+            <span>返回</span>
+          </el-button>
           <div class="logo-badge">
             <el-icon><FirstAidKit /></el-icon>
           </div>
@@ -116,7 +120,7 @@
             </el-select>
           </div>
           <div class="filter-actions">
-            <el-button type="primary" @click="handleSearch">
+            <el-button type="primary" @click="searchData">
               <el-icon><Search /></el-icon>
               查询
             </el-button>
@@ -293,7 +297,7 @@
       destroy-on-close
       class="eqa-dialog"
     >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
+      <el-form ref="formRef" :model="form" :rules="formRules" label-width="120px">
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="质评年度" prop="year">
@@ -391,215 +395,57 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue';
 import {
   FirstAidKit, Timer, Plus, DocumentChecked, CircleCheck,
   Warning, Search, Refresh, List, Download, View, Edit,
-  Monitor, Crop, Microscope, DataAnalysis, MagicStick, Grid
-} from '@element-plus/icons-vue';
-import type { FormInstance } from 'element-plus';
+  Monitor, Crop, DataAnalysis, MagicStick, Grid, Back
+} from '@element-plus/icons-vue'
+import { useEqa } from './composables/useEqa'
+import { useRouter } from 'vue-router'
 
-// 当前时间
-const currentTime = ref('');
-let timeTimer: number;
+const router = useRouter()
 
-const updateTime = () => {
-  const now = new Date();
-  currentTime.value = now.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-};
+const goBack = () => {
+  router.back()
+}
 
-// 统计数据
-const stats = ref({
-  total: 24,
-  passed: 21,
-  pending: 2,
-  failed: 1,
-  passRate: 87.5
-});
-
-// 筛选条件
-const filter = ref({
-  year: '',
-  organization: '',
-  projectType: '',
-  status: ''
-});
-
-const years = [2024, 2023, 2022, 2021];
-
-const organizations = [
-  { value: '国家卫健委临检中心', label: '国家卫健委临检中心' },
-  { value: '省级临检中心', label: '省级临检中心' },
-  { value: 'CAP(美国病理学会)', label: 'CAP(美国病理学会)' },
-  { value: 'CCPI(中国病理装备协会)', label: 'CCPI(中国病理装备协会)' }
-];
-
-const projectTypes = [
-  { value: '常规HE切片', label: '常规HE切片' },
-  { value: '免疫组化(IHC)', label: '免疫组化(IHC)' },
-  { value: '细胞学诊断', label: '细胞学诊断' },
-  { value: '分子病理(FISH)', label: '分子病理(FISH)' },
-  { value: '分子病理(PCR)', label: '分子病理(PCR)' },
-  { value: '特殊染色', label: '特殊染色' }
-];
-
-// 质评列表数据
-const eqaList = ref([
-  { id: 1, year: 2024, batch: '1', organization: '国家卫健委临检中心', projectType: '免疫组化(IHC)', projectName: '乳腺癌HER2免疫组化检测', sampleCount: 5, result: '合格', score: 98, accuracy: 100, status: 'completed', reportDate: '2024-06-15' },
-  { id: 2, year: 2024, batch: '1', organization: '国家卫健委临检中心', projectType: '细胞学诊断', projectName: '宫颈细胞学TBS报告系统', sampleCount: 10, result: '合格', score: 95, accuracy: 90, status: 'completed', reportDate: '2024-06-10' },
-  { id: 3, year: 2024, batch: '1', organization: 'CAP(美国病理学会)', projectType: '常规HE切片', projectName: 'CAP常规组织病理学质评', sampleCount: 20, result: '合格', score: 96, accuracy: 95, status: 'completed', reportDate: '2024-05-28' },
-  { id: 4, year: 2024, batch: '2', organization: 'CCPI(中国病理装备协会)', projectType: '免疫组化(IHC)', projectName: '免疫组化染色标准化评估', sampleCount: 8, result: '合格', score: 92, accuracy: 87.5, status: 'completed', reportDate: '2024-09-20' },
-  { id: 5, year: 2024, batch: '2', organization: '国家卫健委临检中心', projectType: '分子病理(FISH)', projectName: '乳腺癌HER2 FISH检测', sampleCount: 5, result: '合格', score: 100, accuracy: 100, status: 'completed', reportDate: '2024-09-15' },
-  { id: 6, year: 2024, batch: '2', organization: '省级临检中心', projectType: '常规HE切片', projectName: 'HE切片制片质量评价', sampleCount: 15, result: '合格', score: 94, accuracy: 93.3, status: 'completed', reportDate: '2024-08-30' },
-  { id: 7, year: 2024, batch: '2', organization: '国家卫健委临检中心', projectType: '特殊染色', projectName: '抗酸染色、PAS染色等', sampleCount: 6, result: '不合格', score: 75, accuracy: 66.7, status: 'completed', reportDate: '2024-08-20' },
-  { id: 8, year: 2024, batch: '2', organization: 'CAP(美国病理学会)', projectType: '免疫组化(IHC)', projectName: 'CAP IHC综合评估项目', sampleCount: 12, result: '合格', score: 97, accuracy: 91.7, status: 'completed', reportDate: '2024-08-15' },
-  { id: 9, year: 2024, batch: '2', organization: '省级临检中心', projectType: '细胞学诊断', projectName: '细针穿刺细胞学诊断', sampleCount: 8, result: '合格', score: 93, accuracy: 87.5, status: 'completed', reportDate: '2024-08-10' },
-  { id: 10, year: 2024, batch: '3', organization: '国家卫健委临检中心', projectType: '分子病理(PCR)', projectName: 'EGFR基因突变检测', sampleCount: 5, result: '待定', score: 0, accuracy: 0, status: 'pending', reportDate: '-' },
-  { id: 11, year: 2024, batch: '3', organization: 'CCPI(中国病理装备协会)', projectType: '常规HE切片', projectName: '年度制片质量评比', sampleCount: 20, result: '待定', score: 0, accuracy: 0, status: 'pending', reportDate: '-' },
-  { id: 12, year: 2023, batch: '2', organization: '国家卫健委临检中心', projectType: '免疫组化(IHC)', projectName: '淋巴瘤免疫组化标记', sampleCount: 8, result: '合格', score: 96, accuracy: 100, status: 'completed', reportDate: '2023-09-15' }
-]);
-
-const loading = ref(false);
-const page = ref({ current: 1, size: 10, total: 12 });
-
-// 筛选后的列表
-const filteredList = computed(() => {
-  let result = eqaList.value;
-  if (filter.value.year) result = result.filter(item => item.year === filter.value.year);
-  if (filter.value.organization) result = result.filter(item => item.organization === filter.value.organization);
-  if (filter.value.projectType) result = result.filter(item => item.projectType === filter.value.projectType);
-  if (filter.value.status) result = result.filter(item => item.status === filter.value.status);
-  return result;
-});
-
-// 详情对话框
-const detailVisible = ref(false);
-const detailData = ref<any>({});
-
-const viewDetail = (row: any) => {
-  detailData.value = { ...row };
-  detailVisible.value = true;
-};
-
-// 编辑对话框
-const dialogVisible = ref(false);
-const dialogTitle = ref('新增质评项目');
-const formRef = ref<FormInstance>();
-const form = ref({
-  year: 2024,
-  batch: '1',
-  organization: '',
-  projectType: '',
-  projectName: '',
-  sampleCount: 5,
-  result: '合格',
-  score: 90,
-  accuracy: 90,
-  reportDate: '',
-  remark: ''
-});
-
-const rules = {
-  year: [{ required: true, message: '请选择年度', trigger: 'change' }],
-  batch: [{ required: true, message: '请选择批次', trigger: 'change' }],
-  organization: [{ required: true, message: '请选择质评机构', trigger: 'change' }],
-  projectType: [{ required: true, message: '请选择项目类型', trigger: 'change' }],
-  projectName: [{ required: true, message: '请输入项目名称', trigger: 'blur' }]
-};
-
-// 方法
-const getOrgType = (org: string) => {
-  if (org.includes('国家卫健委')) return 'danger';
-  if (org.includes('CAP')) return 'warning';
-  if (org.includes('CCPI')) return 'success';
-  return 'info';
-};
-
-const getOrgShortName = (org: string) => {
-  if (org.includes('国家卫健委')) return '国家';
-  if (org.includes('CAP')) return 'CAP';
-  if (org.includes('CCPI')) return 'CCPI';
-  return '省/市';
-};
-
-const getTypeIcon = (type: string) => {
-  if (type.includes('HE')) return Crop;
-  if (type.includes('免疫组化')) return MagicStick;
-  if (type.includes('细胞学')) return Monitor;
-  if (type.includes('分子')) return DataAnalysis;
-  return Grid;
-};
-
-const getTypeIconClass = (type: string) => {
-  if (type.includes('HE')) return 'type-he';
-  if (type.includes('免疫组化')) return 'type-ihc';
-  if (type.includes('细胞学')) return 'type-cyto';
-  if (type.includes('分子')) return 'type-molecular';
-  return 'type-other';
-};
-
-const getResultType = (result: string) => {
-  if (result === '合格') return 'success';
-  if (result === '不合格') return 'danger';
-  return 'info';
-};
-
-const getScoreClass = (score: number) => {
-  if (score >= 95) return 'score-excellent';
-  if (score >= 80) return 'score-good';
-  if (score >= 60) return 'score-pass';
-  return 'score-fail';
-};
-
-const getStatusText = (status: string) => {
-  const map: Record<string, string> = { completed: '已完成', pending: '进行中', failed: '不合格' };
-  return map[status] || status;
-};
-
-const handleSearch = () => {};
-const resetFilter = () => { filter.value = { year: '', organization: '', projectType: '', status: '' }; };
-const handleSizeChange = (val: number) => { page.value.size = val; };
-const handleCurrentChange = (val: number) => { page.value.current = val; };
-const exportData = () => {};
-
-const openDialog = (row?: any) => {
-  if (row) {
-    dialogTitle.value = '编辑质评项目';
-    form.value = { ...row };
-  } else {
-    dialogTitle.value = '新增质评项目';
-    form.value = {
-      year: 2024, batch: '1', organization: '', projectType: '', projectName: '',
-      sampleCount: 5, result: '合格', score: 90, accuracy: 90, reportDate: '', remark: ''
-    };
-  }
-  dialogVisible.value = true;
-};
-
-const handleSubmit = async () => {
-  await formRef.value?.validate();
-  dialogVisible.value = false;
-};
-
-onMounted(() => {
-  updateTime();
-  timeTimer = window.setInterval(updateTime, 60000);
-});
-
-onUnmounted(() => {
-  clearInterval(timeTimer);
-});
+const {
+  currentTime,
+  stats,
+  filter,
+  loading,
+  page,
+  filteredList,
+  detailVisible,
+  detailData,
+  dialogVisible,
+  dialogTitle,
+  formRef,
+  form,
+  years,
+  organizations,
+  projectTypes,
+  formRules,
+  getOrgType,
+  getOrgShortName,
+  getTypeIcon,
+  getTypeIconClass,
+  getScoreClass,
+  getResultType,
+  getStatusText,
+  viewDetail,
+  openDialog,
+  searchData,
+  resetFilter,
+  handleSizeChange,
+  handleCurrentChange,
+  handleSubmit,
+  exportData
+} = useEqa()
 </script>
-
 <style scoped lang="scss">
-$primary: #667eea;
-$primary-dark: #6b46c1;
+$primary: var(--medical-blue);
+$primary-dark: var(--medical-blue-light);
 $success: #22c55e;
 $warning: #f59e0b;
 $danger: #ef4444;
@@ -608,7 +454,7 @@ $info: #06b6d4;
 .eqa-page {
   min-height: 100vh;
   position: relative;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
   overflow-x: hidden;
   padding-bottom: 2rem;
 }
@@ -631,8 +477,8 @@ $info: #06b6d4;
   left: -50%;
   right: -50%;
   bottom: -50%;
-  background: radial-gradient(ellipse at 30% 20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
-              radial-gradient(ellipse at 70% 80%, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+  background: radial-gradient(ellipse at 30% 20%, rgba(var(--medical-blue-rgb), 0.12) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 80%, rgba(var(--medical-blue-light-rgb), 0.08) 0%, transparent 50%);
   animation: bgRotate 30s linear infinite;
 }
 
@@ -657,10 +503,9 @@ $info: #06b6d4;
   position: relative;
   z-index: 1;
   padding: 1.5rem 2rem;
-  background: rgba(255,255,255,0.05);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255,255,255,0.1);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   margin-bottom: 1.5rem;
+  box-shadow: 0 4px 20px rgba(var(--medical-blue-rgb), 0.25);
 }
 
 .header-content {
@@ -675,6 +520,22 @@ $info: #06b6d4;
   display: flex;
   align-items: center;
   gap: 1rem;
+  
+  .back-btn {
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    transition: all 0.3s ease;
+    
+    &:hover {
+      background: rgba(255, 255, 255, 0.25);
+      color: #fff;
+      transform: translateX(-2px);
+    }
+  }
 }
 
 .logo-badge {
@@ -699,7 +560,7 @@ $info: #06b6d4;
 
 .subtitle {
   font-size: 0.875rem;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255,255,255,0.85);
   margin: 0;
 }
 
@@ -713,12 +574,12 @@ $info: #06b6d4;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  color: rgba(255,255,255,0.6);
+  color: rgba(255,255,255,0.9);
   font-size: 0.875rem;
   padding: 0.5rem 1rem;
-  background: rgba(255,255,255,0.05);
+  background: rgba(255,255,255,0.15);
   border-radius: 8px;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.2);
 }
 
 .action-btn {
@@ -746,36 +607,27 @@ $info: #06b6d4;
 
 .stat-card {
   position: relative;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid transparent;
+  border-radius: 12px;
   padding: 1.5rem;
   display: flex;
   align-items: center;
   gap: 1rem;
   overflow: hidden;
   transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
   
   &:hover {
-    transform: translateY(-4px);
-    border-color: rgba(255,255,255,0.2);
-  }
-  
-  .stat-glow {
-    position: absolute;
-    top: -50%;
-    right: -50%;
-    width: 200px;
-    height: 200px;
-    border-radius: 50%;
-    opacity: 0.5;
-    pointer-events: none;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
   }
   
   .stat-icon {
-    width: 56px;
-    height: 56px;
-    border-radius: 14px;
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -789,16 +641,16 @@ $info: #06b6d4;
   }
   
   .stat-value {
-    font-size: 2rem;
+    font-size: 1.75rem;
     font-weight: 700;
-    color: white;
+    color: #1e293b;
     line-height: 1;
     margin-bottom: 0.25rem;
   }
   
   .stat-label {
     font-size: 0.875rem;
-    color: rgba(255,255,255,0.5);
+    color: #64748b;
     margin-bottom: 0.5rem;
   }
   
@@ -807,7 +659,7 @@ $info: #06b6d4;
     align-items: center;
     gap: 0.25rem;
     font-size: 0.75rem;
-    color: rgba(255,255,255,0.6);
+    color: #6b7280;
     
     .live-dot {
       width: 6px;
@@ -822,7 +674,7 @@ $info: #06b6d4;
   .stat-status {
     font-size: 0.75rem;
     color: $success;
-    background: rgba(34, 197, 94, 0.15);
+    background: rgba(34, 197, 94, 0.1);
     padding: 2px 10px;
     border-radius: 4px;
     display: inline-block;
@@ -831,34 +683,34 @@ $info: #06b6d4;
   .stat-alert {
     font-size: 0.75rem;
     color: $danger;
-    background: rgba(239, 68, 68, 0.15);
+    background: rgba(239, 68, 68, 0.1);
     padding: 2px 10px;
     border-radius: 4px;
     display: inline-block;
   }
   
   &.primary {
-    .stat-glow { background: radial-gradient(circle, rgba(102, 126, 234, 0.4) 0%, transparent 70%); }
+    border-left-color: $primary;
     .stat-icon { background: linear-gradient(135deg, $primary 0%, $primary-dark 100%); }
-    border-color: rgba(102, 126, 234, 0.3);
+    .stat-value { color: $primary; }
   }
   
   &.success {
-    .stat-glow { background: radial-gradient(circle, rgba(34, 197, 94, 0.4) 0%, transparent 70%); }
+    border-left-color: $success;
     .stat-icon { background: linear-gradient(135deg, $success 0%, #16a34a 100%); }
-    border-color: rgba(34, 197, 94, 0.3);
+    .stat-value { color: $success; }
   }
   
   &.warning {
-    .stat-glow { background: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, transparent 70%); }
+    border-left-color: $warning;
     .stat-icon { background: linear-gradient(135deg, $warning 0%, #d97706 100%); }
-    border-color: rgba(245, 158, 11, 0.3);
+    .stat-value { color: $warning; }
   }
   
   &.danger {
-    .stat-glow { background: radial-gradient(circle, rgba(239, 68, 68, 0.4) 0%, transparent 70%); }
+    border-left-color: $danger;
     .stat-icon { background: linear-gradient(135deg, $danger 0%, #dc2626 100%); }
-    border-color: rgba(239, 68, 68, 0.3);
+    .stat-value { color: $danger; }
   }
 }
 
@@ -875,10 +727,11 @@ $info: #06b6d4;
 }
 
 .filter-card {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
+  background: white;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 1.25rem;
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.06);
 }
 
 .filter-row {
@@ -894,7 +747,7 @@ $info: #06b6d4;
   gap: 0.5rem;
   
   .filter-label {
-    color: rgba(255,255,255,0.6);
+    color: #475569;
     font-size: 0.875rem;
     white-space: nowrap;
   }
@@ -914,10 +767,11 @@ $info: #06b6d4;
 }
 
 .table-card {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
+  background: white;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   overflow: hidden;
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.06);
 }
 
 .table-header {
@@ -934,7 +788,7 @@ $info: #06b6d4;
   gap: 0.5rem;
   font-size: 1rem;
   font-weight: 600;
-  color: white;
+  color: #1e293b;
   
   .el-icon {
     color: $primary;
@@ -943,36 +797,36 @@ $info: #06b6d4;
 
 // 表格样式
 :deep(.el-table) {
-  background: transparent;
+  background: white;
   
   .el-table__header-wrapper {
     th {
-      background: #334155 !important;
-      color: #ffffff !important;
+      background: #f8fafc !important;
+      color: #1e293b !important;
       font-weight: 600;
-      border-bottom: 1px solid #475569;
+      border-bottom: 1px solid #e2e8f0;
     }
   }
   
   .el-table__body-wrapper {
     tr {
-      background: #1e293b;
+      background: white;
       
       td {
-        background: #1e293b;
-        color: #ffffff;
-        border-bottom: 1px solid #334155;
+        background: white;
+        color: #334155;
+        border-bottom: 1px solid #f1f5f9;
       }
       
       &:hover td {
-        background: #334155 !important;
+        background: #f0f9ff !important;
       }
     }
   }
   
   &.el-table--striped {
     .el-table__body tr.el-table__row--striped td {
-      background: #252f47;
+      background: #f8fafc;
     }
   }
 }
@@ -983,7 +837,7 @@ $info: #06b6d4;
   gap: 0.5rem;
   
   .org-name {
-    color: rgba(255,255,255,0.8);
+    color: #334155;
   }
 }
 
@@ -1045,7 +899,7 @@ $info: #06b6d4;
   .detail-header {
     margin-bottom: 1.5rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
+    border-bottom: 1px solid #e2e8f0;
     
     .detail-title {
       display: flex;
@@ -1056,13 +910,13 @@ $info: #06b6d4;
       .detail-id {
         font-size: 1.25rem;
         font-weight: 600;
-        color: white;
+        color: #1e293b;
       }
     }
     
     .detail-subtitle {
       font-size: 0.875rem;
-      color: rgba(255,255,255,0.5);
+      color: #64748b;
     }
   }
   
@@ -1074,19 +928,19 @@ $info: #06b6d4;
   }
   
   .detail-item {
-    background: rgba(255,255,255,0.05);
+    background: #f8fafc;
     border-radius: 8px;
     padding: 1rem;
     
     .detail-label {
       font-size: 0.75rem;
-      color: rgba(255,255,255,0.5);
+      color: #64748b;
       margin-bottom: 0.5rem;
     }
     
     .detail-value {
       font-size: 1rem;
-      color: white;
+      color: #1e293b;
       font-weight: 500;
       display: flex;
       align-items: center;
@@ -1094,6 +948,7 @@ $info: #06b6d4;
       
       .el-icon {
         font-size: 1.1rem;
+        color: $primary;
       }
       
       &.score {
@@ -1125,18 +980,18 @@ $info: #06b6d4;
   }
   
   .detail-section {
-    background: rgba(255,255,255,0.05);
+    background: #f8fafc;
     border-radius: 8px;
     padding: 1rem;
     
     .detail-section-title {
       font-size: 0.875rem;
-      color: rgba(255,255,255,0.5);
+      color: #64748b;
       margin-bottom: 0.5rem;
     }
     
     .detail-remark {
-      color: rgba(255,255,255,0.8);
+      color: #1e293b;
       line-height: 1.6;
     }
   }
@@ -1180,16 +1035,16 @@ $info: #06b6d4;
 .eqa-dialog {
   border-radius: 16px !important;
   overflow: hidden !important;
-  /* 定义深色主题 CSS 变量 */
-  --eqa-input-bg: #1e293b;
-  --eqa-input-border: rgba(255,255,255,0.2);
-  --eqa-input-text: #ffffff;
-  --eqa-input-placeholder: rgba(255,255,255,0.4);
+  /* 定义浅色医疗蓝主题 CSS 变量 */
+  --eqa-input-bg: #ffffff;
+  --eqa-input-border: #e2e8f0;
+  --eqa-input-text: #1e293b;
+  --eqa-input-placeholder: #94a3b8;
 }
 
 /* 对话框头部 */
 .eqa-dialog .el-dialog__header {
-  background: linear-gradient(135deg, #667eea 0%, #6b46c1 100%) !important;
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%) !important;
   padding: 1.25rem 1.5rem !important;
   margin-right: 0 !important;
   border-bottom: none !important;
@@ -1206,54 +1061,90 @@ $info: #06b6d4;
 }
 
 .eqa-dialog .el-dialog__headerbtn .el-dialog__close {
-  color: rgba(255,255,255,0.8) !important;
+  color: rgba(255,255,255,0.9) !important;
 }
 
 .eqa-dialog .el-dialog__headerbtn .el-dialog__close:hover {
   color: white !important;
 }
 
+/* 日期选择器 */
+.eqa-dialog .el-date-editor {
+  --el-input-bg-color: #ffffff !important;
+  --el-input-text-color: #1e293b !important;
+}
+
+.eqa-dialog .el-date-editor.el-input__wrapper,
+.eqa-dialog .el-date-editor .el-input__wrapper {
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
+}
+
+.eqa-dialog .el-date-editor .el-input__inner {
+  color: #1e293b !important;
+}
+
+.eqa-dialog .el-date-editor.el-input__wrapper:hover,
+.eqa-dialog .el-date-editor .el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px var(--medical-blue-light) inset !important;
+}
+
+.eqa-dialog .el-date-editor.is-active.el-input__wrapper,
+.eqa-dialog .el-date-editor.is-active .el-input__wrapper {
+  box-shadow: 0 0 0 1px var(--medical-blue) inset !important;
+}
+
+/* 强制覆盖日期选择器内部 */
+.eqa-dialog .el-date-editor .el-input {
+  --el-input-bg-color: #ffffff !important;
+}
+
+.eqa-dialog .el-date-editor .el-input__inner {
+  background-color: #ffffff !important;
+  color: #1e293b !important;
+}
+
 /* 对话框内容区域 */
 .eqa-dialog .el-dialog__body {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+  background: linear-gradient(180deg, #f8fafc 0%, #f0f9ff 100%) !important;
   padding: 2rem !important;
 }
 
 /* 表单标签 */
 .eqa-dialog .el-form-item__label {
-  color: rgba(255,255,255,0.85) !important;
+  color: #334155 !important;
 }
 
 /* ===== 覆盖 Element Plus CSS 变量 ===== */
 /* 输入框变量 - 这是关键！Element Plus 使用 CSS 变量控制样式 */
 .eqa-dialog {
-  --el-input-bg-color: #1e293b !important;
-  --el-input-text-color: #ffffff !important;
-  --el-input-border-color: rgba(255,255,255,0.2) !important;
-  --el-input-hover-border-color: #667eea !important;
-  --el-input-focus-border-color: #667eea !important;
-  --el-input-placeholder-color: rgba(255,255,255,0.4) !important;
-  --el-fill-color-blank: #1e293b !important;
+  --el-input-bg-color: #ffffff !important;
+  --el-input-text-color: #1e293b !important;
+  --el-input-border-color: #e2e8f0 !important;
+  --el-input-hover-border-color: var(--medical-blue-light) !important;
+  --el-input-focus-border-color: var(--medical-blue) !important;
+  --el-input-placeholder-color: #94a3b8 !important;
+  --el-fill-color-blank: #ffffff !important;
 }
 
 /* 选择器额外变量 */
 .eqa-dialog .el-select {
-  --el-select-input-focus-border-color: #667eea !important;
-  --el-fill-color-blank: #1e293b !important;
+  --el-select-input-focus-border-color: var(--medical-blue) !important;
+  --el-fill-color-blank: #ffffff !important;
 }
 
 /* 直接覆盖选择器输入框 */
 .eqa-dialog .el-select .el-input__wrapper {
-  background-color: #1e293b !important;
-  box-shadow: 0 0 0 1px rgba(255,255,255,0.2) inset !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
 }
 
 .eqa-dialog .el-select:hover .el-input__wrapper {
-  box-shadow: 0 0 0 1px #667eea inset !important;
+  box-shadow: 0 0 0 1px var(--medical-blue-light) inset !important;
 }
 
 .eqa-dialog .el-select .el-input.is-focus .el-input__wrapper {
-  box-shadow: 0 0 0 1px #667eea inset !important;
+  box-shadow: 0 0 0 1px var(--medical-blue) inset !important;
 }
 
 /* 确保输入框背景色 */
@@ -1271,24 +1162,45 @@ $info: #06b6d4;
   color: var(--el-input-text-color) !important;
 }
 
+/* 数字输入框整体 */
+.eqa-dialog .el-input-number {
+  --el-input-bg-color: #ffffff !important;
+  --el-input-text-color: #1e293b !important;
+}
+
+.eqa-dialog .el-input-number .el-input__wrapper {
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1px #e2e8f0 inset !important;
+}
+
+.eqa-dialog .el-input-number .el-input__inner {
+  color: #1e293b !important;
+}
+
 /* 数字输入框按钮 */
 .eqa-dialog .el-input-number__decrease,
 .eqa-dialog .el-input-number__increase {
-  background: rgba(255,255,255,0.1) !important;
-  border-color: rgba(255,255,255,0.2) !important;
-  color: rgba(255,255,255,0.7) !important;
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+.eqa-dialog .el-input-number__decrease:hover,
+.eqa-dialog .el-input-number__increase:hover {
+  background: #e2e8f0 !important;
+  color: var(--medical-blue) !important;
 }
 
 /* 单选按钮组 */
 .eqa-dialog .el-radio-button__inner {
-  background: #1e293b !important;
-  border-color: rgba(255,255,255,0.2) !important;
-  color: rgba(255,255,255,0.7) !important;
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
 }
 
 .eqa-dialog .el-radio-button.is-active .el-radio-button__inner {
-  background: linear-gradient(135deg, #667eea 0%, #6b46c1 100%) !important;
-  border-color: #667eea !important;
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%) !important;
+  border-color: var(--medical-blue) !important;
   color: white !important;
   box-shadow: none !important;
 }
@@ -1296,57 +1208,58 @@ $info: #06b6d4;
 /* 下拉菜单 - 渲染在 body 上 */
 .el-popper.is-light,
 .el-popper.is-pure {
-  background: #1e293b !important;
-  border: 1px solid rgba(255,255,255,0.1) !important;
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
 }
 
 .el-popper.is-light .el-select-dropdown__item,
 .el-popper.is-pure .el-select-dropdown__item {
-  color: rgba(255,255,255,0.8) !important;
+  color: #334155 !important;
 }
 
 .el-popper.is-light .el-select-dropdown__item:hover,
 .el-popper.is-pure .el-select-dropdown__item:hover,
 .el-popper.is-light .el-select-dropdown__item.hover,
 .el-popper.is-pure .el-select-dropdown__item.hover {
-  background: rgba(102, 126, 234, 0.2) !important;
+  background: rgba(var(--medical-blue-rgb), 0.1) !important;
 }
 
 .el-popper.is-light .el-select-dropdown__item.selected,
 .el-popper.is-pure .el-select-dropdown__item.selected {
-  background: rgba(102, 126, 234, 0.3) !important;
-  color: white !important;
+  background: rgba(var(--medical-blue-rgb), 0.15) !important;
+  color: var(--medical-blue) !important;
 }
 
 .el-popper.is-light .el-select-group__title,
 .el-popper.is-pure .el-select-group__title {
-  color: #667eea !important;
-  background: rgba(255,255,255,0.05) !important;
+  color: var(--medical-blue) !important;
+  background: #f8fafc !important;
 }
 
 /* 下拉框箭头 */
 .el-popper.is-light .el-popper__arrow::before,
 .el-popper.is-pure .el-popper__arrow::before {
-  background: #1e293b !important;
-  border-color: rgba(255,255,255,0.1) !important;
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
 }
 
 /* 对话框底部 */
 .eqa-dialog .el-dialog__footer {
-  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%) !important;
-  border-top: 1px solid rgba(255,255,255,0.1) !important;
+  background: linear-gradient(180deg, #f8fafc 0%, #f0f9ff 100%) !important;
+  border-top: 1px solid #e2e8f0 !important;
 }
 
 /* 按钮 */
 .eqa-dialog .el-button:not(.el-button--primary) {
-  background: rgba(255,255,255,0.08) !important;
-  border-color: rgba(255,255,255,0.15) !important;
-  color: rgba(255,255,255,0.8) !important;
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
 }
 
 .eqa-dialog .el-button--primary {
-  background: linear-gradient(135deg, #667eea 0%, #6b46c1 100%) !important;
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%) !important;
   border-color: transparent !important;
   color: white !important;
 }
 </style>
+

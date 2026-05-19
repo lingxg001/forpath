@@ -2,7 +2,7 @@
   <div class="inspection-page">
     <div class="page-header">
       <div>
-        <h3><el-icon><FirstAidKit /></el-icon> 检验过程</h3>
+        <h3><el-icon><FirstAidKit /></el-icon> 检测过程</h3>
         <p>管理检验全过程</p>
       </div>
       <div>
@@ -78,7 +78,7 @@
           <el-table-column type="index" label="序号" width="70" align="center" />
           <el-table-column prop="code" label="样本编号" min-width="140" />
           <el-table-column prop="patient" label="患者" width="100" />
-          <el-table-column prop="item" label="检验项目" min-width="150" />
+          <el-table-column prop="item" label="检测项目" min-width="150" />
           <el-table-column prop="status" label="状态" width="100">
             <template #default="{ row }">
               <el-tag :type="getStatusType(row.status)">{{ row.status }}</el-tag>
@@ -92,7 +92,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
+import request from '@/utils/request'
 import { FirstAidKit, ArrowLeft, Document, Clock, CircleCheck, Warning, List } from '@element-plus/icons-vue'
 
 const stats = ref({
@@ -102,16 +103,35 @@ const stats = ref({
   urgent: 3
 })
 
-const inspectionList = ref([
+const defaultInspectionList = [
   { id: 1, code: 'SP-2026-001', patient: '张三', item: 'HE染色', status: '已完成', date: '2026-03-16' },
   { id: 2, code: 'SP-2026-002', patient: '李四', item: '免疫组化', status: '检验中', date: '2026-03-16' },
   { id: 3, code: 'SP-2026-003', patient: '王五', item: '特殊染色', status: '待处理', date: '2026-03-16' }
-])
+]
+
+const inspectionList = ref<any[]>([])
+
+const loadData = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/inspection')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      inspectionList.value = res.data
+    } else {
+      inspectionList.value = [...defaultInspectionList]
+    }
+  } catch (e) {
+    inspectionList.value = [...defaultInspectionList]
+  }
+}
 
 const getStatusType = (status: string) => {
   const map: Record<string, string> = { '已完成': 'success', '检验中': 'warning', '待处理': 'info' }
   return map[status] || ''
 }
+
+onMounted(() => {
+  loadData()
+})
 </script>
 
 <style scoped lang="scss">

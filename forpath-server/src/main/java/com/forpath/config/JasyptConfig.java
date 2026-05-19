@@ -23,11 +23,16 @@ public class JasyptConfig {
         SimpleStringPBEConfig config = new SimpleStringPBEConfig();
         
         // 使用环境变量或系统属性作为加密密钥
-        // 生产环境应通过 -Djasypt.encryptor.password=xxx 传入
+        // 生产环境必须通过 -Djasypt.encryptor.password=xxx 传入
         String password = encryptorPassword;
         if (password == null || password.isEmpty()) {
-            // 开发环境默认值（生产环境必须修改）
-            password = System.getProperty("jasypt.encryptor.password", "forpath-default-key");
+            password = System.getProperty("jasypt.encryptor.password");
+        }
+        if (password == null || password.isEmpty()) {
+            throw new IllegalStateException(
+                "Jasypt encryptor password must be set. " +
+                "Use environment variable JASYPT_ENCRYPTOR_PASSWORD or system property jasypt.encryptor.password"
+            );
         }
         
         config.setPassword(password);

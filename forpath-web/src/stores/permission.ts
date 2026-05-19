@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { checkLicense, getLicenseInfo, type LicenseInfo } from '@/api/license';
 import { getCurrentFeatures, getMyFeatures, type Feature } from '@/api/feature';
+import { unwrapResponse } from '@/utils/request';
 
 export const usePermissionStore = defineStore('permission', () => {
   // ===== State =====
@@ -31,9 +32,10 @@ export const usePermissionStore = defineStore('permission', () => {
   const licenseTypeDesc = computed(() => licenseInfo.value?.licenseTypeDesc ?? '试用版');
   
   // 可用功能编码列表
-  const availableFeatureCodes = computed(() => 
-    availableFeatures.value.map(f => f.featureCode)
-  );
+  const availableFeatureCodes = computed(() => {
+    if (!Array.isArray(availableFeatures.value)) return [];
+    return availableFeatures.value.map(f => f.featureCode).filter(Boolean);
+  });
   
   // 用户有权限的功能编码列表
   const permittedFeatureCodes = computed(() => userFeatures.value);
@@ -47,8 +49,8 @@ export const usePermissionStore = defineStore('permission', () => {
     licenseLoading.value = true;
     try {
       const res = await getLicenseInfo();
-      licenseInfo.value = res;
-      return res;
+      licenseInfo.value = unwrapResponse<LicenseInfo>(res);
+      return licenseInfo.value;
     } finally {
       licenseLoading.value = false;
     }
@@ -80,8 +82,9 @@ export const usePermissionStore = defineStore('permission', () => {
     featuresLoading.value = true;
     try {
       const res = await getCurrentFeatures();
-      availableFeatures.value = res;
-      return res;
+      const features = unwrapResponse<Feature[]>(res) || [];
+      availableFeatures.value = Array.isArray(features) ? features : [];
+      return availableFeatures.value;
     } finally {
       featuresLoading.value = false;
     }
@@ -93,10 +96,12 @@ export const usePermissionStore = defineStore('permission', () => {
   const fetchUserFeatures = async () => {
     try {
       const res = await getMyFeatures();
-      userFeatures.value = res;
-      return res;
+      const features = unwrapResponse<string[]>(res) || [];
+      userFeatures.value = Array.isArray(features) ? features : [];
+      return userFeatures.value;
     } catch (error) {
       console.error('获取用户功能权限失败:', error);
+      userFeatures.value = [];
       return [];
     }
   };

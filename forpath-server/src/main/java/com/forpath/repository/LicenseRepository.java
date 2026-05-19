@@ -4,6 +4,7 @@ import com.forpath.entity.License;
 import com.forpath.enums.LicenseStatus;
 import com.forpath.enums.LicenseType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
@@ -40,4 +41,12 @@ public interface LicenseRepository extends JpaRepository<License, Long> {
      */
     @Query("SELECT l.status, COUNT(l) FROM License l GROUP BY l.status")
     List<Object[]> countByStatus();
+    
+    @Modifying
+    @Query("UPDATE License l SET l.currentUsers = l.currentUsers + 1 WHERE l.id = :id")
+    void incrementUserCount(Long id);
+    
+    @Modifying
+    @Query("UPDATE License l SET l.currentUsers = l.currentUsers - 1 WHERE l.id = :id AND l.currentUsers > 0")
+    void decrementUserCount(Long id);
 }

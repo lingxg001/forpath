@@ -8,6 +8,7 @@ import com.forpath.repository.UserRepository;
 import com.forpath.service.AuthService;
 import com.forpath.service.LicenseConfigService;
 import com.forpath.service.LicenseService;
+import com.forpath.service.LoginAttemptService;
 import com.forpath.utils.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -16,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,39 +32,61 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
     private final LicenseService licenseService;
     private final LicenseConfigService licenseConfigService;
+    private final LoginAttemptService loginAttemptService;
 
     @Override
+    @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(
-                request.getUsername(),
-                request.getPassword()
-            )
-        );
-
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        String username = request.getUsername();
         
-        User user = userRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("用户不存在"));
-
-        String role = user.getRoles().isEmpty() ? "USER" : 
-                user.getRoles().iterator().next().getRoleCode();
-
-        String token = jwtUtil.generateToken(user.getUsername(), user.getId(), role);
-
-        LoginResponse response = new LoginResponse();
-        response.setToken(token);
-        response.setUserId(user.getId());
-        response.setUsername(user.getUsername());
-        response.setRealName(user.getRealName());
-        response.setRole(role);
-        response.setAvatar(user.getAvatar());
+        // 检查账号是否被锁定
+        if (loginAttemptService.isBlocked(username)) {
+            throw new RuntimeException("登录失败次数过多，账号已锁定，请15分钟后重试");
+        }
         
-        // 添加授权信息
-        response.setLicenseInfo(getLicenseInfo());
+        try {
+            Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                    username,
+                    request.getPassword()
+                )
+            );
 
-        return response;
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+            
+            User user = userRepository.findByUsername(userDetails.getUsername())
+                    .orElseThrow(() -> new RuntimeException("用户不存在"));
+
+            String role = user.getRoles().isEmpty() ? "USER" : 
+                    user.getRoles().iterator().next().getRoleCode();
+
+            String token = jwtUtil.generateToken(user.getUsername(), user.getId(), role);
+
+            LoginResponse response = new LoginResponse();
+            response.setToken(token);
+            response.setUserId(user.getId());
+            response.setUsername(user.getUsername());
+            response.setRealName(user.getRealName());
+            response.setRole(role);
+            response.setAvatar(user.getAvatar());
+            
+            // 添加授权信息
+            response.setLicenseInfo(getLicenseInfo());
+            
+            // 登录成功，清除失败记录
+            loginAttemptService.loginSucceeded(username);
+
+            return response;
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            // 登录失败，记录失败次数
+            loginAttemptService.loginFailed(username);
+            int remaining = loginAttemptService.getRemainingAttempts(username);
+            if (remaining <= 0) {
+                throw new RuntimeException("登录失败次数过多，账号已锁定，请15分钟后重试");
+            }
+            throw new RuntimeException("用户名或密码错误，还剩 " + remaining + " 次机会");
+        }
     }
     
     /**
@@ -95,6 +119,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public LoginResponse getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {

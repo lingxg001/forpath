@@ -5,8 +5,8 @@ echo  Forpath Native Image 自动构建脚本
 echo ==========================================
 echo.
 
-set GRAALVM_VERSION=17.0.9
-set GRAALVM_DIR=D:\graalvm-ce-java17-%GRAALVM_VERSION%
+set GRAALVM_VERSION=21.0.2
+set GRAALVM_DIR=D:\graalvm-ce-java21-%GRAALVM_VERSION%
 
 REM 检查是否已安装
 if exist "%GRAALVM_DIR%\bin\java.exe" (
@@ -15,7 +15,7 @@ if exist "%GRAALVM_DIR%\bin\java.exe" (
 )
 
 REM 检查是否有部分下载的文件
-if exist "graalvm-ce-17.zip" (
+if exist "graalvm-ce-21.zip" (
     echo [1/5] 发现部分下载的GraalVM文件
     echo        正在验证文件完整性...
     
@@ -27,7 +27,7 @@ if exist "graalvm-ce-17.zip" (
         goto :EXTRACT
     ) else (
         echo        文件不完整，删除后重新下载...
-        del /f /q graalvm-ce-17.zip
+        del /f /q graalvm-ce-21.zip
     )
 )
 
@@ -39,7 +39,7 @@ echo        这可能需要几分钟时间，请耐心等待...
 echo.
 
 REM 使用PowerShell下载
-powershell -Command "& {$url='https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-%GRAALVM_VERSION%/graalvm-community-jdk-%GRAALVM_VERSION%_windows-x64_bin.zip';$output='graalvm-ce-17.zip';Write-Host '开始下载...';try {Invoke-WebRequest -Uri $url -OutFile $output -TimeoutSec 600} catch {Write-Host '主下载源失败，尝试备用源...';$url='https://download.oracle.com/graalvm/17/archive/graalvm-jdk-17.0.9_windows-x64_bin.zip';Invoke-WebRequest -Uri $url -OutFile $output -TimeoutSec 600};Write-Host '下载完成'}"
+powershell -Command "& {$url='https://github.com/graalvm/graalvm-ce-builds/releases/download/jdk-%GRAALVM_VERSION%/graalvm-community-jdk-%GRAALVM_VERSION%_windows-x64_bin.zip';$output='graalvm-ce-21.zip';Write-Host '开始下载...';try {Invoke-WebRequest -Uri $url -OutFile $output -TimeoutSec 600} catch {Write-Host '主下载源失败，尝试备用源...';$url='https://download.oracle.com/graalvm/21/archive/graalvm-jdk-21.0.2_windows-x64_bin.zip';Invoke-WebRequest -Uri $url -OutFile $output -TimeoutSec 600};Write-Host '下载完成'}""
 
 if not exist "graalvm-ce-17.zip" (
     echo [错误] 下载失败，请手动下载:
@@ -51,14 +51,14 @@ if not exist "graalvm-ce-17.zip" (
 :EXTRACT
 echo.
 echo [2/5] 解压GraalVM...
-powershell -Command "& {Expand-Archive -Path 'graalvm-ce-17.zip' -DestinationPath 'D:\' -Force;Write-Host '解压完成'}"
+powershell -Command "& {Expand-Archive -Path 'graalvm-ce-21.zip' -DestinationPath 'D:\' -Force;Write-Host '解压完成'}""
 
 REM 重命名目录
 if exist "D:\graalvm-community-openjdk-%GRAALVM_VERSION%" (
-    ren "D:\graalvm-community-openjdk-%GRAALVM_VERSION%" "graalvm-ce-java17-%GRAALVM_VERSION%"
-) else if exist "D:\graalvm-jdk-17*" (
-    for /d %%I in (D:\graalvm-jdk-17*) do (
-        ren "%%I" "graalvm-ce-java17-%GRAALVM_VERSION%"
+    ren "D:\graalvm-community-openjdk-%GRAALVM_VERSION%" "graalvm-ce-java21-%GRAALVM_VERSION%"
+) else if exist "D:\graalvm-jdk-21*" (
+    for /d %%I in (D:\graalvm-jdk-21*) do (
+        ren "%%I" "graalvm-ce-java21-%GRAALVM_VERSION%"
         goto :CHECK_INSTALL
     )
 )
@@ -66,7 +66,7 @@ if exist "D:\graalvm-community-openjdk-%GRAALVM_VERSION%" (
 :CHECK_INSTALL
 if not exist "%GRAALVM_DIR%\bin\java.exe" (
     echo [错误] GraalVM安装失败，目录未找到
-    echo        请检查 D:\graalvm-ce-java17-%GRAALVM_VERSION%
+    echo        请检查 D:\graalvm-ce-java21-%GRAALVM_VERSION%
     pause
     exit /b 1
 )

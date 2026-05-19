@@ -13,7 +13,10 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "equipment")
+@Table(name = "equipment", indexes = {
+    @Index(name = "idx_equipment_code", columnList = "equipmentCode"),
+    @Index(name = "idx_equipment_status", columnList = "status")
+})
 public class Equipment extends BaseEntity {
     
     @Column(unique = true, nullable = false, length = 50)

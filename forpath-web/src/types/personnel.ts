@@ -68,17 +68,5 @@ export interface PersonnelQueryParams {
   status?: string
 }
 
-// API响应数据
-export interface ApiResponse<T> {
-  code: number
-  message: string
-  data: T
-}
-
-// 分页数据
-export interface PageData<T> {
-  list: T[]
-  total: number
-  page: number
-  size: number
-}
+// 通用类型从 common.ts 导入
+export { ApiResponse, PageData } from './common'

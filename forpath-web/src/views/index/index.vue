@@ -1,1218 +1,367 @@
 <template>
-  <div class="dashboard-page">
-    <!-- 动态背景 -->
-    <div class="bg-animation">
-      <div class="bg-gradient"></div>
-      <div class="bg-grid"></div>
-    </div>
-    
-    <!-- 页面头部 - Glassmorphism 效果 -->
-    <header class="page-header">
-      <div class="header-content">
-        <div class="header-left">
-          <div class="logo-badge">
-            <el-icon><FirstAidKit /></el-icon>
-          </div>
-          <div class="header-text">
-            <h1>工作台 <span class="version-tag">V3.0</span></h1>
-            <p class="subtitle">{{ userInfoText }}</p>
-          </div>
-        </div>
-        <div class="header-actions">
-          <div class="time-display">
-            <el-icon><Timer /></el-icon>
-            <span>{{ currentTime }}</span>
-          </div>
-          <el-button class="action-btn" @click="refreshDashboard">
-            <el-icon><Refresh /></el-icon>
-          </el-button>
-          <el-button class="action-btn logout" @click="logout">
-            <el-icon><SwitchButton /></el-icon>
-          </el-button>
-        </div>
+  <div class="dashboard">
+    <header class="header">
+      <div class="header-left">
+        <div class="logo"><el-icon><FirstAidKit /></el-icon></div>
+        <div><h1>工作台 <span class="tag">V3.0</span></h1><p class="subtitle">{{ userInfo }}</p></div>
+      </div>
+      <div class="header-right">
+        <span v-if="trialInfo.enabled" class="trial-badge" :class="{ 'expired': trialInfo.isExpired, 'warning': trialInfo.daysLeft <= 3 && !trialInfo.isExpired }">
+          <el-icon><Timer /></el-icon>
+          <span v-if="trialInfo.isExpired">试用期已到期</span>
+          <span v-else>试用期剩余 {{ trialInfo.daysLeft }} 天</span>
+        </span>
+        <span class="time"><el-icon><Timer /></el-icon>{{ currentTime }}</span>
+        <el-button @click="refresh"><el-icon><Refresh /></el-icon></el-button>
+        <el-button @click="logout"><el-icon><SwitchButton /></el-icon></el-button>
       </div>
     </header>
-    
-    <!-- 主要内容区 -->
-    <main class="main-content">
-      <!-- 顶部数据看板 - 大型统计卡片 -->
-      <section class="stats-section">
-        <div class="stat-card primary" @click="$router.push('/specimen')">
-          <div class="stat-glow"></div>
-          <div class="stat-icon">
-            <el-icon><View /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ statSpecimens }}</div>
-            <div class="stat-label">今日标本</div>
-            <div class="stat-trend up">
-              <el-icon><ArrowUp /></el-icon> +12%
-            </div>
+    <section class="stats">
+      <div v-for="(s, i) in stats" :key="i" class="stat-card" :class="s.type" @click="$router.push(s.path)">
+        <div class="stat-icon"><el-icon><component :is="s.icon" /></el-icon></div>
+        <div class="stat-value">{{ s.value }}</div>
+        <div class="stat-label">{{ s.label }}</div>
+        <div v-if="s.trend" class="stat-trend" :class="s.trendType">{{ s.trend }}</div>
+        <div v-if="s.status" class="stat-status" :class="s.statusType">{{ s.status }}</div>
+      </div>
+    </section>
+    <section class="middle">
+      <div class="box chart-box">
+        <div class="box-header">
+          <span><el-icon><TrendCharts /></el-icon>质量指标监控</span>
+          <div class="tabs"><span v-for="t in ['月度','季度','年度']" :key="t" :class="{active: t===chartPeriod}" @click="switchChartPeriod(t)">{{ t }}</span></div>
+        </div>
+        <div ref="chartRef" class="chart"></div>
+      </div>
+      <div class="box quick-box">
+        <div class="box-header"><span><el-icon><Grid /></el-icon>快捷入口</span></div>
+        <div class="quick-list">
+          <div v-for="(q, i) in quickAccess" :key="i" class="quick-item" :class="q.cls" @click="$router.push(q.path)">
+            <div class="quick-icon"><el-icon><component :is="q.icon" /></el-icon></div>
+            <div><div class="quick-title">{{ q.title }}</div><div class="quick-desc">{{ q.desc }}</div></div>
           </div>
         </div>
-        
-        <div class="stat-card warning" @click="$router.push('/processing-tracking')">
-          <div class="stat-glow"></div>
-          <div class="stat-icon">
-            <el-icon><Timer /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ statPending }}</div>
-            <div class="stat-label">待处理</div>
-            <div class="stat-trend" title="数据每分钟自动刷新">
-              <span class="live-dot"></span>每分钟刷新
-            </div>
+      </div>
+    </section>
+    <section class="bottom">
+      <div class="box todo-box">
+        <div class="box-header">
+          <span><el-icon><Bell /></el-icon>待办事项<el-badge :value="todos.length" /></span>
+          <el-button link type="primary" size="small">查看全部</el-button>
+        </div>
+        <div class="todo-list">
+          <div v-for="(t, i) in todos" :key="i" class="todo-item" :class="t.type" @click="$router.push(t.path)">
+            <el-icon><component :is="t.icon" /></el-icon>
+            <div class="todo-info"><div class="todo-title">{{ t.title }}</div><div class="todo-desc">{{ t.desc }}</div></div>
+            <el-icon><ArrowRight /></el-icon>
           </div>
         </div>
-        
-        <div class="stat-card danger" @click="$router.push('/critical-value-management')">
-          <div class="stat-glow"></div>
-          <div class="stat-icon">
-            <el-icon><Warning /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ statCritical }}</div>
-            <div class="stat-label">危急值</div>
-            <div class="stat-alert">需立即处理</div>
+      </div>
+      <div class="box clause-box">
+        <div class="box-header"><span><el-icon><Reading /></el-icon>CNAS-CL02:2023 章节导航</span></div>
+        <div class="clause-list">
+          <div v-for="c in clauses" :key="c.no" class="clause-item" :class="`c${c.no}`" @click="$router.push(c.path)">
+            <div class="clause-no">0{{ c.no }}</div>
+            <div class="clause-title">{{ c.title }}</div>
+            <div class="clause-desc">{{ c.desc }}</div>
           </div>
         </div>
-        
-        <div class="stat-card success" @click="$router.push('/equipment-management')">
-          <div class="stat-glow"></div>
-          <div class="stat-icon">
-            <el-icon><Tools /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ statEquipment }}</div>
-            <div class="stat-label">设备运行</div>
-            <div class="stat-status">正常</div>
-          </div>
-        </div>
-        
-        <div class="stat-card info" @click="$router.push('/personnel-management')">
-          <div class="stat-glow"></div>
-          <div class="stat-icon">
-            <el-icon><User /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ statPersonnel }}</div>
-            <div class="stat-label">在岗人员</div>
-            <div class="stat-status">全员在岗</div>
-          </div>
-        </div>
-        
-        <div class="stat-card purple" @click="$router.push('/document-management')">
-          <div class="stat-glow"></div>
-          <div class="stat-icon">
-            <el-icon><DocumentChecked /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ statDocuments }}</div>
-            <div class="stat-label">体系文件</div>
-            <div class="stat-trend up">
-              <el-icon><ArrowUp /></el-icon> +3
-            </div>
-          </div>
-        </div>
-      </section>
-      
-      <!-- 中间区域 - 左侧图表 + 右侧快捷入口 -->
-      <section class="middle-section">
-        <!-- 左侧 - 质量指标大屏 -->
-        <div class="chart-panel">
-          <div class="panel-header">
-            <div class="panel-title">
-              <el-icon><TrendCharts /></el-icon>
-              <span>质量指标监控</span>
-            </div>
-            <div class="panel-tabs">
-              <span class="tab active">月度</span>
-              <span class="tab">季度</span>
-              <span class="tab">年度</span>
-            </div>
-          </div>
-          <div class="chart-container">
-            <div ref="chartRef" class="chart"></div>
-          </div>
-        </div>
-        
-        <!-- 右侧 - 快捷入口矩阵 -->
-        <div class="quick-access-panel">
-          <div class="panel-header">
-            <div class="panel-title">
-              <el-icon><Grid /></el-icon>
-              <span>快捷入口</span>
-            </div>
-          </div>
-          <div class="access-grid">
-            <div class="access-item iso" @click="$router.push('/iso15189-wizard')">
-              <div class="access-icon">
-                <el-icon><Flag /></el-icon>
-              </div>
-              <div class="access-text">
-                <div class="access-title">体系建立</div>
-                <div class="access-desc">CNAS向导</div>
-              </div>
-            </div>
-            
-            <div class="access-item clause-5" @click="$router.push('/department-management')">
-              <div class="access-icon">
-                <el-icon><OfficeBuilding /></el-icon>
-              </div>
-              <div class="access-text">
-                <div class="access-title">组织管理</div>
-                <div class="access-desc">Clause 5</div>
-              </div>
-            </div>
-            
-            <div class="access-item clause-6" @click="$router.push('/resource-management')">
-              <div class="access-icon">
-                <el-icon><Box /></el-icon>
-              </div>
-              <div class="access-text">
-                <div class="access-title">资源管理</div>
-                <div class="access-desc">Clause 6</div>
-              </div>
-            </div>
-            
-            <div class="access-item clause-7" @click="$router.push('/inspection-management')">
-              <div class="access-icon">
-                <el-icon><FirstAidKit /></el-icon>
-              </div>
-              <div class="access-text">
-                <div class="access-title">检验过程</div>
-                <div class="access-desc">Clause 7</div>
-              </div>
-            </div>
-            
-            <div class="access-item clause-8" @click="$router.push('/document-management')">
-              <div class="access-icon">
-                <el-icon><DocumentChecked /></el-icon>
-              </div>
-              <div class="access-text">
-                <div class="access-title">管理体系</div>
-                <div class="access-desc">Clause 8</div>
-              </div>
-            </div>
-            
-            <div class="access-item system" @click="$router.push('/qc-management')">
-              <div class="access-icon">
-                <el-icon><TrendCharts /></el-icon>
-              </div>
-              <div class="access-text">
-                <div class="access-title">质控管理</div>
-                <div class="access-desc">IQC/EQA</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      
-      <!-- 底部区域 - 待办事项 + 系统公告 -->
-      <section class="bottom-section">
-        <!-- 待办事项 -->
-        <div class="todo-panel">
-          <div class="panel-header">
-            <div class="panel-title">
-              <el-icon><Bell /></el-icon>
-              <span>待办事项</span>
-              <el-badge :value="todoList.length" class="todo-badge" />
-            </div>
-            <el-button link type="primary" size="small">查看全部</el-button>
-          </div>
-          <div class="todo-list">
-            <div 
-              v-for="(item, index) in todoList" 
-              :key="index" 
-              class="todo-card"
-              :class="item.type"
-              @click="goToTodo(item)"
-            >
-              <div class="todo-icon">
-                <el-icon><component :is="item.icon" /></el-icon>
-              </div>
-              <div class="todo-content">
-                <div class="todo-title">{{ item.title }}</div>
-                <div class="todo-desc">{{ item.desc }}</div>
-              </div>
-              <div class="todo-arrow">
-                <el-icon><ArrowRight /></el-icon>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        <!-- CNAS章节导航 -->
-        <div class="clause-panel">
-          <div class="panel-header">
-            <div class="panel-title">
-              <el-icon><Reading /></el-icon>
-              <span>CNAS-CL02:2023 章节导航</span>
-            </div>
-          </div>
-          <div class="clause-cards">
-            <div class="clause-card clause-4" @click="goToClause('4')">
-              <div class="clause-number">04</div>
-              <div class="clause-title">通用要求</div>
-              <div class="clause-desc">公正性、保密性</div>
-            </div>
-            <div class="clause-card clause-5" @click="goToClause('5')">
-              <div class="clause-number">05</div>
-              <div class="clause-title">结构和管理</div>
-              <div class="clause-desc">法律实体、组织架构</div>
-            </div>
-            <div class="clause-card clause-6" @click="goToClause('6')">
-              <div class="clause-number">06</div>
-              <div class="clause-title">资源要求</div>
-              <div class="clause-desc">人员、设备、设施</div>
-            </div>
-            <div class="clause-card clause-7" @click="goToClause('7')">
-              <div class="clause-number">07</div>
-              <div class="clause-title">过程要求</div>
-              <div class="clause-desc">检验前中后全流程</div>
-            </div>
-            <div class="clause-card clause-8" @click="goToClause('8')">
-              <div class="clause-number">08</div>
-              <div class="clause-title">管理体系</div>
-              <div class="clause-desc">文件、审核、改进</div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import * as echarts from 'echarts'
-import {
-  House, InfoFilled, Refresh, SwitchButton, FirstAidKit,
-  Promotion, User, Tools, View, OfficeBuilding,
-  Warning, Bell, EditPen, Reading, TrendCharts,
-  List, Lightning, ArrowRight, Timer, Document, 
-  CircleCheck, ArrowUp, Grid, Flag, DocumentChecked
-} from '@element-plus/icons-vue'
+import { ONE_MINUTE_MS } from '@/constants/app'
+import { use } from 'echarts/core'
+import { CanvasRenderer } from 'echarts/renderers'
+import { LineChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
+import { init, type ECharts } from 'echarts/core'
+import { FirstAidKit, Timer, Refresh, SwitchButton, View, Warning, Tools, User, DocumentChecked, TrendCharts, Grid, Flag, OfficeBuilding, Box, Bell, ArrowRight, Reading } from '@element-plus/icons-vue'
+import request from '@/utils/request'
+import { storage } from '@/utils/storage'
 
-const router = useRouter()
-const chartRef = ref<HTMLElement>()
-let chart: echarts.ECharts | null = null
+use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent])
 
-// 当前时间
-const currentTime = ref('')
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit'
+const router = useRouter(), chartRef = ref<HTMLElement>(), currentTime = ref(''), userInfo = ref('欢迎回来')
+
+const loadUserInfo = () => {
+  try {
+    const user = storage.get<{ name?: string; username?: string; nickname?: string }>('user')
+    if (user) {
+      userInfo.value = `欢迎回来，${user.name || user.username || user.nickname || '用户'}`
+    } else {
+      const username = storage.getString('username')
+      if (username) userInfo.value = `欢迎回来，${username}`
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+let chart: ECharts | null = null
+let timer: ReturnType<typeof setInterval> | null = null
+const chartPeriod = ref('月度')
+
+// 试用期信息
+const trialInfo = ref({
+  enabled: false,
+  trialDays: 0,
+  isExpired: false,
+  daysLeft: 0,
+  isTrial: false
+})
+const stats = ref([
+  { value: '-', label: '今日标本', type: 'primary', icon: 'View', path: '/specimen', trend: '加载中...', trendType: 'up' },
+  { value: '-', label: '待处理', type: 'warning', icon: 'Timer', path: '/processing-tracking', trend: '加载中...', trendType: 'live' },
+  { value: '-', label: '危急值', type: 'danger', icon: 'Warning', path: '/critical-value-management', status: '加载中...', statusType: 'alert' },
+  { value: '-', label: '设备运行', type: 'success', icon: 'Tools', path: '/equipment-management', status: '加载中...', statusType: 'normal' },
+  { value: '-', label: '在岗人员', type: 'info', icon: 'User', path: '/personnel-management', status: '加载中...', statusType: 'normal' },
+  { value: '-', label: '体系文件', type: 'purple', icon: 'DocumentChecked', path: '/document-management', trend: '加载中...', trendType: 'up' }
+])
+const quickAccess = ref([
+  { title: '体系建立', desc: 'CNAS向导', icon: 'Flag', cls: 'iso', path: '/iso15189-wizard' },
+  { title: '组织管理', desc: 'Clause 5', icon: 'OfficeBuilding', cls: 'c5', path: '/department-management' },
+  { title: '资源管理', desc: 'Clause 6', icon: 'Box', cls: 'c6', path: '/resource' },
+  { title: '检测过程', desc: 'Clause 7', icon: 'FirstAidKit', cls: 'c7', path: '/inspection-management' },
+  { title: '管理体系', desc: 'Clause 8', icon: 'DocumentChecked', cls: 'c8', path: '/document-management' },
+  { title: '质控管理', desc: 'IQC/EQA', icon: 'TrendCharts', cls: 'qc', path: '/qc-management' }
+])
+const defaultTodos = [
+  { title: '质控失控处理', desc: '今日有2项质控失控需要处理', type: 'warning', icon: 'Warning', path: '/qc-management' },
+  { title: '设备校准提醒', desc: '3台设备即将到期校准', type: 'info', icon: 'Timer', path: '/equipment-management' },
+  { title: '待审核报告', desc: '5份病理报告待审核', type: 'success', icon: 'DocumentChecked', path: '/pathology-report' },
+  { title: '文件复审', desc: '5份体系文件待复审', type: 'info', icon: 'CircleCheck', path: '/document-management' },
+  { title: '危急值未处理', desc: '1条危急值报告待确认', type: 'danger', icon: 'Bell', path: '/critical-value-management' }
+]
+const todos = ref([...defaultTodos])
+
+const loadTodos = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/index-todos')
+    if (res.data && res.data.code === 200 && res.data.data) {
+      todos.value = res.data.data
+    }
+  } catch (e) {
+    // fallback to default
+  }
+}
+const clauses = ref([
+  { no: 4, title: '通用要求', desc: '公正性、保密性', path: '/document-management' },
+  { no: 5, title: '结构和管理', desc: '法律实体、组织架构', path: '/department-management' },
+  { no: 6, title: '资源要求', desc: '人员、设备、设施', path: '/resource' },
+  { no: 7, title: '过程要求', desc: '检测前中后全流程', path: '/inspection-management' },
+  { no: 8, title: '管理体系', desc: '文件、审核、改进', path: '/document-management' }
+])
+const updateTime = () => currentTime.value = new Date().toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+const refresh = () => ElMessage.success('数据已刷新')
+const logout = () => router.push('/login')
+const chartData = {
+  '月度': {
+    xAxis: ['1月','2月','3月','4月','5月','6月'],
+    series1: [98.5,99.2,98.8,99.5,99.1,99.3],
+    series2: [95,96,97,98,97,98]
+  },
+  '季度': {
+    xAxis: ['Q1','Q2'],
+    series1: [98.8,99.3],
+    series2: [96,97.5]
+  },
+  '年度': {
+    xAxis: ['2023年','2024年'],
+    series1: [98.5,99.3],
+    series2: [95.5,97.5]
+  }
+}
+
+const initChart = () => {
+  if (!chartRef.value) return
+  chart = init(chartRef.value)
+  updateChart('月度')
+}
+
+const updateChart = (period: string) => {
+  if (!chart) return
+  const data = chartData[period as keyof typeof chartData]
+  chart.setOption({
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(15,23,42,0.9)', borderColor: '#3b82f6', textStyle: { color: '#fff' } },
+    legend: { data: ['室内质控合格率(%)', '室间质评合格率(%)'], bottom: 0, textStyle: { color: '#64748b' } },
+    grid: { left: '3%', right: '4%', bottom: '15%', top: '10%', containLabel: true },
+    xAxis: { type: 'category', data: data.xAxis, axisLine: { lineStyle: { color: '#e2e8f0' } }, axisLabel: { color: '#64748b' } },
+    yAxis: { type: 'value', min: 90, max: 100, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)', type: 'dashed' } }, axisLabel: { color: 'rgba(255,255,255,0.6)' } },
+    series: [
+      { name: '室内质控合格率(%)', type: 'line', smooth: true, data: data.series1, lineStyle: { width: 3, color: '#667eea' }, itemStyle: { color: '#667eea' }, areaStyle: { color: 'rgba(102,126,234,0.2)' } },
+      { name: '室间质评合格率(%)', type: 'line', smooth: true, data: data.series2, lineStyle: { width: 3, color: '#22c55e' }, itemStyle: { color: '#22c55e' }, areaStyle: { color: 'rgba(34,197,94,0.2)' } }
+    ]
   })
 }
 
-// 用户信息
-const userInfoText = ref('欢迎回来，张主任（科主任）')
-
-// 统计数据
-const statSpecimens = ref('45')
-const statPending = ref('20')
-const statCritical = ref('3')
-const statEquipment = ref('28')
-const statPersonnel = ref('15')
-const statDocuments = ref('128')
-
-// 待办事项
-const todoList = ref([
-  { title: '质控失控处理', desc: '今日有2项质控失控需要处理', type: 'warning', icon: 'Warning', action: '/qc-management' },
-  { title: '设备校准提醒', desc: '3台设备即将到期校准', type: 'info', icon: 'Timer', action: '/equipment-management' },
-  { title: '待审核报告', desc: '5份病理报告待审核', type: 'success', icon: 'Document', action: '/pathology-report' },
-  { title: '文件复审', desc: '5份体系文件待复审', type: 'info', icon: 'CircleCheck', action: '/document-management' },
-  { title: '危急值未处理', desc: '1条危急值报告待确认', type: 'danger', icon: 'Bell', action: '/critical-value-management' }
-])
-
-// 跳转到待办
-const goToTodo = (item: any) => {
-  router.push(item.action)
+const switchChartPeriod = (period: string) => {
+  chartPeriod.value = period
+  updateChart(period)
 }
-
-// 刷新仪表盘
-const refreshDashboard = () => {
-  ElMessage.success('数据已刷新')
-}
-
-// 退出登录
-const logout = () => {
-  router.push('/login')
-}
-
-// 跳转到章节
-const goToClause = (clause: string) => {
-  const routes: Record<string, string> = {
-    '4': '/document-management',
-    '5': '/department-management',
-    '6': '/resource-management',
-    '7': '/inspection-management',
-    '8': '/document-management'
-  }
-  if (routes[clause]) {
-    router.push(routes[clause])
-  }
-}
-
-// 初始化图表 - 科技感风格
-const initChart = () => {
-  if (!chartRef.value) return
-  
-  chart = echarts.init(chartRef.value)
-  
-  const option = {
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: 'rgba(15, 23, 42, 0.9)',
-      borderColor: '#3b82f6',
-      textStyle: { color: '#fff' }
-    },
-    legend: {
-      data: ['室内质控合格率(%)', '室间质评合格率(%)'],
-      bottom: 0,
-      textStyle: { color: '#64748b' }
-    },
-    grid: {
-      left: '3%',
-      right: '4%',
-      bottom: '15%',
-      top: '10%',
-      containLabel: true
-    },
-    xAxis: {
-      type: 'category',
-      data: ['1月', '2月', '3月', '4月', '5月', '6月'],
-      axisLine: { lineStyle: { color: '#e2e8f0' } },
-      axisLabel: { color: '#64748b' }
-    },
-    yAxis: {
-      type: 'value',
-      min: 90,
-      max: 100,
-      interval: 2,
-      axisLine: { show: false },
-      splitLine: { lineStyle: { color: 'rgba(255,255,255,0.1)', type: 'dashed' } },
-      axisLabel: { color: 'rgba(255,255,255,0.6)' }
-    },
-    series: [
-      {
-        name: '室内质控合格率(%)',
-        type: 'line',
-        data: [98.5, 99.2, 98.8, 99.5, 99.1, 99.3],
-        smooth: true,
-        symbol: 'circle',
-        symbolSize: 8,
-        lineStyle: {
-          width: 3,
-          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-            { offset: 0, color: '#667eea' },
-            { offset: 1, color: '#764ba2' }
-          ])
-        },
-        itemStyle: { 
-          color: '#667eea',
-          borderWidth: 2,
-          borderColor: '#fff'
-        },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(102, 126, 234, 0.3)' },
-            { offset: 1, color: 'rgba(102, 126, 234, 0.05)' }
-          ])
-        }
+// 加载真实统计数据
+const loadStatistics = async () => {
+  try {
+    // 同时发起多个请求
+    const [personnelRes, equipmentRes, documentsRes, specimensRes, criticalRes] = await Promise.allSettled([
+      request.get('/internal/personnel?page=1&size=1'),
+      request.get('/internal/equipment?page=1&size=1'),
+      request.get('/internal/documents?page=1&size=1'),
+      request.get('/internal/specimens?page=1&size=1'),
+      request.get('/internal/critical-values?page=1&size=1')
+    ])
+    
+    // 更新统计数据
+    stats.value = [
+      { 
+        value: String(specimensRes.status === 'fulfilled' ? (specimensRes.value.data?.total || 0) : 0), 
+        label: '今日标本', 
+        type: 'primary', 
+        icon: 'View', 
+        path: '/specimen', 
+        trend: '实时', 
+        trendType: 'up' 
       },
-      {
-        name: '室间质评合格率(%)',
-        type: 'line',
-        data: [95, 96, 97, 98, 97, 98],
-        smooth: true,
-        symbol: 'circle',
-        symbolSize: 8,
-        lineStyle: {
-          width: 3,
-          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-            { offset: 0, color: '#22c55e' },
-            { offset: 1, color: '#10b981' }
-          ])
-        },
-        itemStyle: { 
-          color: '#22c55e',
-          borderWidth: 2,
-          borderColor: '#fff'
-        },
-        areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: 'rgba(34, 197, 94, 0.3)' },
-            { offset: 1, color: 'rgba(34, 197, 94, 0.05)' }
-          ])
-        }
+      { 
+        value: '0', 
+        label: '待处理', 
+        type: 'warning', 
+        icon: 'Timer', 
+        path: '/processing-tracking', 
+        trend: '实时监控', 
+        trendType: 'live' 
+      },
+      { 
+        value: String(criticalRes.status === 'fulfilled' ? (criticalRes.value.data?.total || 0) : 0), 
+        label: '危急值', 
+        type: 'danger', 
+        icon: 'Warning', 
+        path: '/critical-value-management', 
+        status: criticalRes.status === 'fulfilled' && criticalRes.value.data?.total > 0 ? '需处理' : '无', 
+        statusType: criticalRes.status === 'fulfilled' && criticalRes.value.data?.total > 0 ? 'alert' : 'normal' 
+      },
+      { 
+        value: String(equipmentRes.status === 'fulfilled' ? (equipmentRes.value.data?.total || 0) : 0), 
+        label: '设备运行', 
+        type: 'success', 
+        icon: 'Tools', 
+        path: '/equipment-management', 
+        status: '正常', 
+        statusType: 'normal' 
+      },
+      { 
+        value: String(personnelRes.status === 'fulfilled' ? (personnelRes.value.data?.total || 0) : 0), 
+        label: '在岗人员', 
+        type: 'info', 
+        icon: 'User', 
+        path: '/personnel-management', 
+        status: '全员在岗', 
+        statusType: 'normal' 
+      },
+      { 
+        value: String(documentsRes.status === 'fulfilled' ? (documentsRes.value.data?.total || 0) : 0), 
+        label: '体系文件', 
+        type: 'purple', 
+        icon: 'DocumentChecked', 
+        path: '/document-management', 
+        trend: '实时', 
+        trendType: 'up' 
       }
     ]
+  } catch (error) {
+    console.error('加载统计数据失败:', error)
+    ElMessage.warning('部分统计数据加载失败')
   }
-  
-  chart.setOption(option)
 }
 
-onMounted(() => {
-  updateTime()
-  setInterval(updateTime, 60000)
-  initChart()
-  window.addEventListener('resize', () => chart?.resize())
-})
+// 加载试用期信息
+const loadTrialInfo = async () => {
+  try {
+    const res = await request.get('/internal/system/trial/status')
+    if (res.data) {
+      trialInfo.value = res.data
+    }
+  } catch (error) {
+    console.log('试用期信息加载失败:', error)
+  }
+}
 
-onUnmounted(() => {
-  window.removeEventListener('resize', () => chart?.resize())
-  chart?.dispose()
-})
+const handleResize = () => chart?.resize()
+
+onMounted(() => { updateTime(); timer = setInterval(updateTime, ONE_MINUTE_MS); initChart(); window.addEventListener('resize', handleResize); loadStatistics(); loadTrialInfo(); loadUserInfo(); loadTodos() })
+onUnmounted(() => { if (timer) clearInterval(timer); window.removeEventListener('resize', handleResize); chart?.dispose() })
 </script>
 
 <style scoped lang="scss">
-// 原有紫色渐变配色方案
-$primary: #5a67d8;
-$primary-dark: #6b46c1;
-$accent: #0ea5e9;
-$success: #22c55e;
-$warning: #f59e0b;
-$danger: #ef4444;
-$purple: #8b5cf6;
-
-// 页面背景 - 浅灰色
-.dashboard-page {
-  min-height: 100vh;
-  background: #f8fafc;
-  position: relative;
-  overflow-x: hidden;
-}
-
-// 背景动画
-.bg-animation {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.bg-gradient {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: 
-    radial-gradient(ellipse at 20% 20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 80%, rgba(6, 182, 212, 0.1) 0%, transparent 50%),
-    linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-}
-
-.bg-grid {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-image: 
-    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
-  background-size: 50px 50px;
-}
-
-// 页面头部 - Glassmorphism 毛玻璃效果
-.page-header {
-  position: relative;
-  z-index: 10;
-  background: rgba(15, 23, 42, 0.8);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-  padding: 1rem 2rem;
-}
-
-.header-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  max-width: 1920px;
-  margin: 0 auto;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.logo-badge {
-  width: 48px;
-  height: 48px;
-  background: linear-gradient(135deg, #667eea 0%, #06b6d4 100%);
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
-  
-  .el-icon {
-    font-size: 24px;
-    color: white;
+$c: (primary: #667eea, warning: #f59e0b, danger: #ef4444, success: #22c55e, info: #06b6d4, purple: #8b5cf6);
+.dashboard { min-height: 100vh; background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%); }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; background: rgba(15,23,42,0.8); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.1);
+  .header-left { display: flex; align-items: center; gap: 1rem;
+    .logo { width: 48px; height: 48px; background: linear-gradient(135deg, #667eea 0%, #06b6d4 100%); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; }
+    h1 { margin: 0; font-size: 1.5rem; color: white; .tag { font-size: 0.7rem; padding: 2px 8px; background: rgba(6,182,212,0.2); color: #06b6d4; border-radius: 4px; border: 1px solid rgba(6,182,212,0.3); margin-left: 0.5rem; } }
+    .subtitle { margin: 0.25rem 0 0; color: rgba(255,255,255,0.6); font-size: 0.9rem; }
   }
-}
-
-.header-text {
-  h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: white;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  
-  .version-tag {
-    font-size: 0.7rem;
-    padding: 2px 8px;
-    background: rgba(6, 182, 212, 0.2);
-    color: #06b6d4;
-    border-radius: 4px;
-    border: 1px solid rgba(6, 182, 212, 0.3);
-  }
-  
-  .subtitle {
-    margin: 0.25rem 0 0 0;
-    color: rgba(255,255,255,0.6);
-    font-size: 0.9rem;
-  }
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.time-display {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  background: rgba(255,255,255,0.05);
-  border-radius: 8px;
-  color: rgba(255,255,255,0.7);
-  font-size: 0.9rem;
-  border: 1px solid rgba(255,255,255,0.1);
-  
-  .el-icon {
-    color: #06b6d4;
-  }
-}
-
-.action-btn {
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: rgba(255,255,255,0.8);
-  
-  &:hover {
-    background: rgba(255,255,255,0.1);
-    border-color: rgba(255,255,255,0.2);
-    color: white;
-  }
-  
-  &.logout:hover {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(239, 68, 68, 0.3);
-    color: #ef4444;
-  }
-}
-
-// 主要内容区
-.main-content {
-  position: relative;
-  z-index: 10;
-  padding: 1.5rem 2rem;
-  max-width: 1920px;
-  margin: 0 auto;
-}
-
-// 统计卡片区域 - 玻璃拟态风格
-.stats-section {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-}
-
-.stat-card {
-  position: relative;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
-  padding: 1.25rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  overflow: hidden;
-  
-  &:hover {
-    transform: translateY(-4px);
-    border-color: rgba(255,255,255,0.2);
-    
-    .stat-glow {
-      opacity: 0.6;
+  .header-right { display: flex; align-items: center; gap: 0.75rem;
+    .time { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: rgba(255,255,255,0.05); border-radius: 8px; color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.1); }
+    .trial-badge { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; background: rgba(34,197,94,0.15); border-radius: 8px; color: #22c55e; border: 1px solid rgba(34,197,94,0.3); font-size: 0.9rem;
+      &.warning { background: rgba(245,158,11,0.15); color: #f59e0b; border-color: rgba(245,158,11,0.3); animation: pulse 2s infinite; }
+      &.expired { background: rgba(239,68,68,0.15); color: #ef4444; border-color: rgba(239,68,68,0.3); }
     }
+    .el-button { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.8); &:hover { background: rgba(255,255,255,0.1); } }
   }
-  
-  .stat-glow {
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    opacity: 0.3;
-    transition: opacity 0.3s;
-    pointer-events: none;
-  }
-  
-  .stat-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1rem;
-    
-    .el-icon {
-      font-size: 24px;
-      color: white;
-    }
-  }
-  
-  .stat-info {
-    position: relative;
-    z-index: 1;
-  }
-  
-  .stat-value {
-    font-size: 2rem;
-    font-weight: 700;
-    color: white;
-    line-height: 1;
-    margin-bottom: 0.25rem;
-  }
-  
-  .stat-label {
-    font-size: 0.875rem;
-    color: rgba(255,255,255,0.6);
-    margin-bottom: 0.5rem;
-  }
-  
-  .stat-trend {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 0.75rem;
-    color: rgba(255,255,255,0.6);
-    cursor: help;
-    
-    &.up {
-      color: $success;
-    }
-    
-    .live-dot {
-      width: 6px;
-      height: 6px;
-      background: #22c55e;
-      border-radius: 50%;
-      animation: pulse-dot 2s ease-in-out infinite;
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
-    }
-  }
-  
-  @keyframes pulse-dot {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.5; transform: scale(0.8); }
-  }
-  
-  .stat-alert {
-    font-size: 0.75rem;
-    color: #ff6b6b;
-    font-weight: 600;
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    padding: 2px 8px;
-    border-radius: 4px;
-    display: inline-block;
-    text-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
-  }
-  
-  .stat-status {
-    font-size: 0.75rem;
-    color: $success;
-    background: rgba(34, 197, 94, 0.1);
-    padding: 2px 8px;
-    border-radius: 4px;
-    display: inline-block;
-  }
-  
-  // 不同颜色的卡片
-  &.primary {
-    .stat-glow { background: radial-gradient(circle, rgba(102, 126, 234, 0.4) 0%, transparent 70%); }
-    .stat-icon { background: linear-gradient(135deg, $primary 0%, $primary-dark 100%); }
-    border-color: rgba(102, 126, 234, 0.3);
-  }
-  
-  &.warning {
-    .stat-glow { background: radial-gradient(circle, rgba(245, 158, 11, 0.4) 0%, transparent 70%); }
-    .stat-icon { background: linear-gradient(135deg, $warning 0%, #d97706 100%); }
-    border-color: rgba(245, 158, 11, 0.3);
-  }
-  
-  &.danger {
-    .stat-glow { background: radial-gradient(circle, rgba(239, 68, 68, 0.4) 0%, transparent 70%); }
-    .stat-icon { background: linear-gradient(135deg, $danger 0%, #dc2626 100%); }
-    border-color: rgba(239, 68, 68, 0.3);
-    animation: pulse-danger 2s infinite;
-  }
-  
-  &.success {
-    .stat-glow { background: radial-gradient(circle, rgba(34, 197, 94, 0.4) 0%, transparent 70%); }
-    .stat-icon { background: linear-gradient(135deg, $success 0%, #16a34a 100%); }
-    border-color: rgba(34, 197, 94, 0.3);
-  }
-  
-  &.info {
-    .stat-glow { background: radial-gradient(circle, rgba(6, 182, 212, 0.4) 0%, transparent 70%); }
-    .stat-icon { background: linear-gradient(135deg, $accent 0%, #0891b2 100%); }
-    border-color: rgba(6, 182, 212, 0.3);
-  }
-  
-  &.purple {
-    .stat-glow { background: radial-gradient(circle, rgba(139, 92, 246, 0.4) 0%, transparent 70%); }
-    .stat-icon { background: linear-gradient(135deg, $purple 0%, #7c3aed 100%); }
-    border-color: rgba(139, 92, 246, 0.3);
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+}
+.stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; padding: 1.5rem 2rem;
+  .stat-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 1.25rem; cursor: pointer; transition: all 0.3s;
+    &:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.2); }
+    .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; color: white; font-size: 24px; }
+    .stat-value { font-size: 2rem; font-weight: 700; color: white; line-height: 1; }
+    .stat-label { font-size: 0.875rem; color: rgba(255,255,255,0.6); margin: 0.25rem 0 0.5rem; }
+    .stat-trend { font-size: 0.75rem; color: rgba(255,255,255,0.5); display: flex; align-items: center; gap: 0.25rem; &.up { color: #22c55e; } &.live::before { content: ''; width: 6px; height: 6px; background: #22c55e; border-radius: 50%; animation: p 2s infinite; box-shadow: 0 0 8px rgba(34,197,94,0.6); } }
+    .stat-status { font-size: 0.75rem; padding: 2px 8px; border-radius: 4px; display: inline-block; &.normal { color: #22c55e; background: rgba(34,197,94,0.1); } &.alert { color: #ef4444; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.3); } }
+    @each $n, $v in $c { &.#{$n} { border-color: rgba($v, 0.3); .stat-icon { background: linear-gradient(135deg, $v 0%, darken($v, 10%) 100%); } } }
   }
 }
-
-@keyframes pulse-danger {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.2); }
-  50% { box-shadow: 0 0 20px 5px rgba(239, 68, 68, 0.3); }
+@keyframes p { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+.box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; overflow: hidden; }
+.box-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255,255,255,0.1); color: white; font-weight: 600;
+  .el-icon { color: #06b6d4; margin-right: 0.5rem; }
+  .tabs { display: flex; gap: 0.5rem; span { padding: 4px 12px; font-size: 0.8rem; color: rgba(255,255,255,0.5); cursor: pointer; border-radius: 6px; &:hover, &.active { color: white; background: rgba(102,126,234,0.2); } } }
 }
-
-// 中间区域
-.middle-section {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-// 面板通用样式
-.panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(255,255,255,0.1);
-}
-
-.panel-title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1rem;
-  font-weight: 600;
-  color: white;
-  
-  .el-icon {
-    color: $accent;
-  }
-}
-
-.panel-tabs {
-  display: flex;
-  gap: 0.5rem;
-  
-  .tab {
-    padding: 4px 12px;
-    font-size: 0.8rem;
-    color: rgba(255,255,255,0.5);
-    cursor: pointer;
-    border-radius: 6px;
-    transition: all 0.2s;
-    
-    &:hover, &.active {
-      color: white;
-      background: rgba(102, 126, 234, 0.2);
+.middle { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; padding: 0 2rem 1.5rem;
+  .chart { height: 300px; padding: 1rem; }
+  .quick-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; padding: 1rem;
+    .quick-item { display: flex; align-items: center; gap: 0.75rem; padding: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; cursor: pointer; transition: all 0.3s; &:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.2); }
+      .quick-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+      .quick-title { font-size: 0.9rem; font-weight: 600; color: white; }
+      .quick-desc { font-size: 0.75rem; color: rgba(255,255,255,0.5); }
+      @each $k, $v in (iso: #fbbf24, c5: #a78bfa, c6: #34d399, c7: #60a5fa, c8: #f87171, qc: #22d3ee) { &.#{$k} .quick-icon { background: rgba($v, 0.15); border: 1px solid rgba($v, 0.4); color: $v; } }
     }
   }
 }
-
-// 图表面板
-.chart-panel {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.chart-container {
-  padding: 1rem;
-  height: 320px;
-}
-
-.chart {
-  width: 100%;
-  height: 100%;
-}
-
-// 快捷入口面板
-.quick-access-panel {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.access-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.75rem;
-  padding: 1rem;
-}
-
-.access-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 1rem;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.05);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  
-  &:hover {
-    transform: translateY(-2px);
-    border-color: rgba(255,255,255,0.2);
-    
-    .access-icon {
-      transform: scale(1.1);
+.bottom { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1.5rem; padding: 0 2rem 2rem;
+  .todo-list { padding: 0.75rem;
+    .todo-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem; margin-bottom: 0.5rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); border-radius: 10px; cursor: pointer; transition: all 0.3s; &:hover { background: rgba(255,255,255,0.06); transform: translateX(4px); }
+      @each $t, $c in (warning: #f59e0b, danger: #ef4444, info: #06b6d4, success: #22c55e) { &.#{$t} { border-left: 3px solid $c; } }
+      .el-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7); }
+      .todo-info { flex: 1; .todo-title { font-size: 0.875rem; font-weight: 500; color: white; } .todo-desc { font-size: 0.75rem; color: rgba(255,255,255,0.5); } }
     }
   }
-  
-  .access-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.3s;
-    
-    .el-icon {
-      font-size: 20px;
-    }
-  }
-  
-  .access-text {
-    flex: 1;
-  }
-  
-  .access-title {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: white;
-    margin-bottom: 2px;
-  }
-  
-  .access-desc {
-    font-size: 0.75rem;
-    color: rgba(255,255,255,0.5);
-  }
-  
-  // 不同类型颜色 - 统一发光边框风格
-  &.iso .access-icon { 
-    background: rgba(245, 158, 11, 0.15); 
-    border: 1px solid rgba(245, 158, 11, 0.4);
-    box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
-    .el-icon { color: #fbbf24; }
-  }
-  &.clause-5 .access-icon { 
-    background: rgba(139, 92, 246, 0.15); 
-    border: 1px solid rgba(139, 92, 246, 0.4);
-    box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
-    .el-icon { color: #a78bfa; }
-  }
-  &.clause-6 .access-icon { 
-    background: rgba(16, 185, 129, 0.15); 
-    border: 1px solid rgba(16, 185, 129, 0.4);
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
-    .el-icon { color: #34d399; }
-  }
-  &.clause-7 .access-icon { 
-    background: rgba(59, 130, 246, 0.15); 
-    border: 1px solid rgba(59, 130, 246, 0.4);
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
-    .el-icon { color: #60a5fa; }
-  }
-  &.clause-8 .access-icon { 
-    background: rgba(239, 68, 68, 0.15); 
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
-    .el-icon { color: #f87171; }
-  }
-  &.system .access-icon { 
-    background: rgba(6, 182, 212, 0.15); 
-    border: 1px solid rgba(6, 182, 212, 0.4);
-    box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
-    .el-icon { color: #22d3ee; }
-  }
-}
-
-// 底部区域
-.bottom-section {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: 1.5rem;
-}
-
-// 待办面板
-.todo-panel {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
-  overflow: hidden;
-  
-  .panel-title {
-    .el-icon {
-      color: $warning;
+  .clause-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.75rem; padding: 1rem;
+    .clause-item { padding: 1rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; text-align: center; cursor: pointer; transition: all 0.3s; &:hover { transform: translateY(-4px); }
+      .clause-no { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+      .clause-title { font-size: 0.875rem; font-weight: 600; color: white; margin-bottom: 0.25rem; }
+      .clause-desc { font-size: 0.7rem; color: rgba(255,255,255,0.5); }
+      @each $i, $v in (4: #3b82f6, 5: #8b5cf6, 6: #10b981, 7: #f59e0b, 8: #ef4444) { &.c#{$i} { border-color: rgba($v, 0.3); .clause-no { color: $v; } &:hover { box-shadow: 0 8px 20px rgba($v, 0.2); } } }
     }
   }
 }
-
-.todo-badge {
-  :deep(.el-badge__content) {
-    background: $danger;
-  }
-}
-
-.todo-list {
-  padding: 0.75rem;
-}
-
-.todo-card {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.875rem;
-  margin-bottom: 0.5rem;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.05);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  
-  &:hover {
-    background: rgba(255,255,255,0.06);
-    transform: translateX(4px);
-  }
-  
-  &.warning { border-left: 3px solid $warning; }
-  &.danger { border-left: 3px solid $danger; }
-  &.info { border-left: 3px solid $accent; }
-  &.success { border-left: 3px solid $success; }
-  
-  .todo-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(255,255,255,0.05);
-    
-    .el-icon {
-      font-size: 18px;
-      color: rgba(255,255,255,0.7);
-    }
-  }
-  
-  .todo-content {
-    flex: 1;
-  }
-  
-  .todo-title {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: white;
-    margin-bottom: 2px;
-  }
-  
-  .todo-desc {
-    font-size: 0.75rem;
-    color: rgba(255,255,255,0.5);
-  }
-  
-  .todo-arrow {
-    color: rgba(255,255,255,0.3);
-  }
-}
-
-// CNAS章节面板
-.clause-panel {
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.clause-cards {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.75rem;
-  padding: 1rem;
-}
-
-.clause-card {
-  position: relative;
-  padding: 1rem;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  text-align: center;
-  overflow: hidden;
-  
-  &:hover {
-    transform: translateY(-4px);
-    
-    .clause-number {
-      transform: scale(1.1);
-    }
-  }
-  
-  .clause-number {
-    font-size: 1.75rem;
-    font-weight: 700;
-    margin-bottom: 0.5rem;
-    transition: transform 0.3s;
-  }
-  
-  .clause-title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: white;
-    margin-bottom: 0.25rem;
-  }
-  
-  .clause-desc {
-    font-size: 0.7rem;
-    color: rgba(255,255,255,0.5);
-  }
-  
-  &.clause-4 {
-    border-color: rgba(59, 130, 246, 0.3);
-    .clause-number { color: #3b82f6; }
-    &:hover { box-shadow: 0 8px 20px rgba(59, 130, 246, 0.2); }
-  }
-  
-  &.clause-5 {
-    border-color: rgba(139, 92, 246, 0.3);
-    .clause-number { color: #8b5cf6; }
-    &:hover { box-shadow: 0 8px 20px rgba(139, 92, 246, 0.2); }
-  }
-  
-  &.clause-6 {
-    border-color: rgba(16, 185, 129, 0.3);
-    .clause-number { color: #10b981; }
-    &:hover { box-shadow: 0 8px 20px rgba(16, 185, 129, 0.2); }
-  }
-  
-  &.clause-7 {
-    border-color: rgba(245, 158, 11, 0.3);
-    .clause-number { color: #f59e0b; }
-    &:hover { box-shadow: 0 8px 20px rgba(245, 158, 11, 0.2); }
-  }
-  
-  &.clause-8 {
-    border-color: rgba(239, 68, 68, 0.3);
-    .clause-number { color: #ef4444; }
-    &:hover { box-shadow: 0 8px 20px rgba(239, 68, 68, 0.2); }
-  }
-}
-
-// 响应式
-@media (max-width: 1400px) {
-  .stats-section {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 1200px) {
-  .middle-section {
-    grid-template-columns: 1fr;
-  }
-  
-  .bottom-section {
-    grid-template-columns: 1fr;
-  }
-  
-  .clause-cards {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 768px) {
-  .stats-section {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .access-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .clause-cards {
-    grid-template-columns: repeat(2, 1fr);
-  }
-  
-  .header-content {
-    flex-direction: column;
-    gap: 1rem;
-  }
-  
-  .main-content {
-    padding: 1rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .stats-section {
-    grid-template-columns: 1fr;
-  }
-  
-  .stat-card {
-    padding: 1rem;
-  }
-  
-  .clause-cards {
-    grid-template-columns: 1fr;
-  }
-  
-  .chart-container {
-    height: 250px;
-  }
-  
-  .header-text h1 {
-    font-size: 1.25rem;
-  }
-}
+@media (max-width: 1400px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 1200px) { .middle { grid-template-columns: 1fr; } .bottom { grid-template-columns: 1fr; } .clause-list { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 768px) { .stats { grid-template-columns: repeat(2, 1fr); } .quick-list { grid-template-columns: 1fr; } .clause-list { grid-template-columns: repeat(2, 1fr); } .header { flex-direction: column; gap: 1rem; } }
+@media (max-width: 480px) { .stats { grid-template-columns: 1fr; } .clause-list { grid-template-columns: 1fr; } .chart { height: 250px; } }
 </style>

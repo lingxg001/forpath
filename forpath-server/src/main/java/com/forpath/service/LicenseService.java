@@ -7,6 +7,7 @@ import com.forpath.enums.LicenseType;
 import com.forpath.repository.LicenseRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,9 @@ import java.util.UUID;
 public class LicenseService {
     
     private final LicenseRepository licenseRepository;
+
+    @Value("${app.license.permanent-license-end-date:2099-12-31}")
+    private String permanentLicenseEndDate;
     
     /**
      * 检查系统授权是否有效
@@ -128,7 +132,7 @@ public class LicenseService {
             license.setEndDate(LocalDate.now().plusDays(license.getLicenseType().getDefaultDays()));
         } else {
             // 永久授权
-            license.setEndDate(LocalDate.of(2099, 12, 31));
+            license.setEndDate(LocalDate.parse(permanentLicenseEndDate));
         }
         
         return licenseRepository.save(license);
@@ -147,8 +151,7 @@ public class LicenseService {
     @Transactional
     public void incrementUserCount() {
         getCurrentLicense().ifPresent(license -> {
-            license.setCurrentUsers(license.getCurrentUsers() + 1);
-            licenseRepository.save(license);
+            licenseRepository.incrementUserCount(license.getId());
         });
     }
     
@@ -159,8 +162,7 @@ public class LicenseService {
     public void decrementUserCount() {
         getCurrentLicense().ifPresent(license -> {
             if (license.getCurrentUsers() > 0) {
-                license.setCurrentUsers(license.getCurrentUsers() - 1);
-                licenseRepository.save(license);
+                licenseRepository.decrementUserCount(license.getId());
             }
         });
     }

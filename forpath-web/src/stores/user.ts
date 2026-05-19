@@ -1,17 +1,42 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import { login as loginApi, getUserInfo, logout as logoutApi, type LoginRequest, type LoginResponse, type UserInfo } from '@/api/auth';
+import { authApi } from '@/api/auth';
+import { storage } from '@/utils/storage';
+import { usePermissionStore } from './permission';
+
+export interface UserInfo {
+  id: string;
+  username: string;
+  name: string;
+  role: string;
+  department?: string;
+  hospital: {
+    id: string;
+    name: string;
+    code: string;
+  };
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: UserInfo;
+}
 
 export const useUserStore = defineStore('user', () => {
   // State
-  const token = ref<string>(localStorage.getItem('token') || '');
+  const token = ref<string>(storage.getString('token') || '');
   const userInfo = ref<UserInfo | null>(null);
   const isLoggedIn = computed(() => !!token.value);
 
   // Actions
   const setToken = (value: string) => {
     token.value = value;
-    localStorage.setItem('token', value);
+    storage.setString('token', value);
   };
 
   const setUserInfo = (info: UserInfo | null) => {
@@ -21,11 +46,11 @@ export const useUserStore = defineStore('user', () => {
   const clearToken = () => {
     token.value = '';
     userInfo.value = null;
-    localStorage.removeItem('token');
+    storage.remove('token');
   };
 
   const login = async (data: LoginRequest): Promise<LoginResponse> => {
-    const res = await loginApi(data);
+    const res = await authApi.login(data);
     setToken(res.token);
     // 登录成功后获取用户信息
     await fetchUserInfo();
@@ -33,23 +58,23 @@ export const useUserStore = defineStore('user', () => {
   };
 
   const fetchUserInfo = async (): Promise<UserInfo> => {
-    const res = await getUserInfo();
+    const res = await authApi.getMe();
     userInfo.value = res;
     return res;
   };
 
   const logout = async (): Promise<void> => {
     try {
-      await logoutApi();
+      // 可选：调用后端登出接口
     } finally {
       clearToken();
     }
   };
 
-  // 检查是否有某个功能权限
+  // 检查是否有某个功能权限（委托给 permissionStore）
   const hasFeature = (featureCode: string): boolean => {
-    // 简化实现，实际应从permissionStore或用户信息中获取
-    return true;
+    const permissionStore = usePermissionStore();
+    return permissionStore.hasFeature(featureCode);
   };
 
   return {

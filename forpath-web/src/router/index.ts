@@ -28,36 +28,21 @@ const router = createRouter({
           component: () => import('@/views/index/index.vue'),
           meta: { title: '工作台', icon: 'House' }
         },
-        {
-          path: 'personnel/competence-verification',
-          name: 'CompetenceVerification',
-          component: () => import('@/views/personnel/competence-verification.vue'),
-          meta: { title: '人员能力验证', icon: 'UserFilled' }
-        },
+        // REMOVED: personnel/competence-verification was duplicate of personnel-competence-verification
         {
           path: 'personnel-management',
           name: 'PersonnelManagement',
           component: () => import('@/views/personnel-management/index.vue'),
           meta: { title: '人员档案管理', icon: 'User' }
         },
-        {
-          path: 'specimen',
-          name: 'Specimen',
-          component: () => import('@/views/specimen/index.vue'),
-          meta: { title: '检验过程', icon: 'FolderOpened' }
-        },
+        // REMOVED: specimen was duplicate of specimen-management
         {
           path: 'department-management',
           name: 'DepartmentManagement',
           component: () => import('@/views/department-management/index.vue'),
           meta: { title: '组织架构管理', icon: 'OfficeBuilding' }
         },
-        {
-          path: 'document',
-          name: 'Document',
-          component: () => import('@/views/document/index.vue'),
-          meta: { title: '体系文件', icon: 'Document' }
-        },
+        // REMOVED: document was duplicate of document-management
         {
           path: 'document-hierarchy',
           name: 'DocumentHierarchy2',
@@ -70,12 +55,7 @@ const router = createRouter({
           component: () => import('@/views/document-management/index.vue'),
           meta: { title: '体系文件控制', icon: 'DocumentCopy' }
         },
-        {
-          path: 'record',
-          name: 'Record',
-          component: () => import('@/views/record/index.vue'),
-          meta: { title: '记录控制', icon: 'Files' }
-        },
+        // REMOVED: record was duplicate of record-control
         {
           path: 'nonconformity',
           name: 'Nonconformity',
@@ -113,11 +93,12 @@ const router = createRouter({
           component: () => import('@/views/eqa/index.vue'),
           meta: { title: '室间质评', icon: 'Medal' }
         },
+        // REMOVED: eqa-management was duplicate of eqa
         {
           path: 'critical-value',
           name: 'CriticalValue',
           component: () => import('@/views/critical-value/index.vue'),
-          meta: { title: '危急值管理', icon: 'BellFilled' }
+          meta: { title: '危急值管理', icon: 'WarningFilled' }
         },
         {
           path: 'sample-disposal',
@@ -151,11 +132,9 @@ const router = createRouter({
         },
         {
           path: 'information-system-management',
-          name: 'InformationSystemManagement',
-          component: () => import('@/views/information-system-management/index.vue'),
-          meta: { title: '信息系统管理', icon: 'Monitor' }
+          redirect: '/information-system'
         },
-        {
+                {
           path: 'training',
           name: 'Training',
           component: () => import('@/views/training/index.vue'),
@@ -181,9 +160,7 @@ const router = createRouter({
         },
         {
           path: 'resource-management',
-          name: 'ResourceManagement',
-          component: () => import('@/views/resource-management/index.vue'),
-          meta: { title: '资源管理概览', icon: 'Box' }
+          redirect: '/resource'
         },
         {
           path: 'facility-management',
@@ -239,12 +216,7 @@ const router = createRouter({
           component: () => import('@/views/system/license-management/index.vue'),
           meta: { title: '授权管理', icon: 'Key' }
         },
-        {
-          path: 'demo/license',
-          name: 'LicenseDemo',
-          component: () => import('@/views/demo/LicenseDemo.vue'),
-          meta: { title: '授权演示', icon: 'Key' }
-        },
+        // REMOVED: demo/license was a pure demo page with hardcoded data
         {
           path: 'ai-assist',
           name: 'AIAssist',
@@ -358,24 +330,9 @@ const router = createRouter({
           meta: { title: '统计报表', icon: 'PieChart' }
         },
         // Phase 7: 系统管理
-        {
-          path: 'user',
-          name: 'User',
-          component: () => import('@/views/user/index.vue'),
-          meta: { title: '用户管理', icon: 'User' }
-        },
-        {
-          path: 'role',
-          name: 'Role',
-          component: () => import('@/views/role/index.vue'),
-          meta: { title: '角色权限', icon: 'Key' }
-        },
-        {
-          path: 'permission',
-          name: 'Permission',
-          component: () => import('@/views/permission/index.vue'),
-          meta: { title: '权限管理', icon: 'Lock' }
-        },
+        // REMOVED: user was duplicate of user-management
+        // REMOVED: role was duplicate of role-permission-management
+        // REMOVED: permission was duplicate of permission-management
         // 补充缺失的页面路由
         {
           path: 'quick-start-guide',
@@ -393,7 +350,7 @@ const router = createRouter({
           path: 'inspection',
           name: 'Inspection',
           component: () => import('@/views/inspection/index.vue'),
-          meta: { title: '检验过程概览', icon: 'FirstAidKit' }
+          meta: { title: '检测过程概览', icon: 'FirstAidKit' }
         },
         {
           path: 'inspection/customer-requirement',
@@ -401,30 +358,8 @@ const router = createRouter({
           component: () => import('@/views/inspection/customer-requirement.vue'),
           meta: { title: '7.1 合同评审', icon: 'Document' }
         },
-        {
-          path: 'inspection/processing-tracking',
-          name: 'ProcessingTracking',
-          component: () => import('@/views/inspection/processing.vue'),
-          meta: { title: '7.3 检验过程', icon: 'Microscope' }
-        },
-        {
-          path: 'inspection/pathology-report',
-          name: 'PathologyReport',
-          component: () => import('@/views/inspection/pathology-report.vue'),
-          meta: { title: '7.4 检验后过程', icon: 'Files' }
-        },
-        {
-          path: 'inspection/report-management',
-          name: 'ReportManagement',
-          component: () => import('@/views/inspection/report-management.vue'),
-          meta: { title: '7.5 结果报告', icon: 'DocumentChecked' }
-        },
-        {
-          path: 'inspection/nonconforming-results',
-          name: 'NonconformingResults',
-          component: () => import('@/views/inspection/nonconforming-results.vue'),
-          meta: { title: '7.8 不符合结果', icon: 'WarningFilled' }
-        },
+        // REMOVED duplicate inspection/* routes: processing-tracking, pathology-report,
+        // report-management, nonconforming-results. Root-level versions are kept.
         {
           path: 'system-log',
           name: 'SystemLog',
@@ -432,14 +367,12 @@ const router = createRouter({
           meta: { title: '操作日志', icon: 'List' }
         },
         // ========== 新增页面路由 ==========
-        // 检验过程 (第7章)
+        // 检测过程 (第7章)
         {
           path: 'inspection-management',
-          name: 'InspectionManagement',
-          component: () => import('@/views/inspection-management/index.vue'),
-          meta: { title: '检验过程概览', icon: 'FirstAidKit' }
+          redirect: '/inspection'
         },
-        {
+                {
           path: 'customer-requirement-management',
           name: 'CustomerRequirementManagement',
           component: () => import('@/views/customer-requirement-management/index.vue'),
@@ -449,27 +382,25 @@ const router = createRouter({
           path: 'specimen-management',
           name: 'SpecimenManagement',
           component: () => import('@/views/specimen-management/index.vue'),
-          meta: { title: '7.2 检验前过程', icon: 'Collection' }
+          meta: { title: '7.2 检测前过程', icon: 'Collection' }
         },
         {
           path: 'processing-tracking',
           name: 'ProcessingTracking',
           component: () => import('@/views/processing-tracking/index.vue'),
-          meta: { title: '7.3 检验过程', icon: 'Microscope' }
+          meta: { title: '7.3 检测过程', icon: 'Microscope' }
         },
         {
           path: 'pathology-report',
           name: 'PathologyReport',
           component: () => import('@/views/pathology-report/index.vue'),
-          meta: { title: '7.4 检验后过程', icon: 'Files' }
+          meta: { title: '7.4 检测后过程', icon: 'Files' }
         },
         {
           path: 'critical-value-management',
-          name: 'CriticalValueManagement',
-          component: () => import('@/views/critical-value-management/index.vue'),
-          meta: { title: '危急值管理', icon: 'BellFilled' }
+          redirect: '/critical-value'
         },
-        {
+                {
           path: 'report-management',
           name: 'ReportManagement',
           component: () => import('@/views/report-management/index.vue'),
@@ -484,16 +415,13 @@ const router = createRouter({
         // 质量管理
         {
           path: 'statistics-report',
-          name: 'StatisticsReport',
-          component: () => import('@/views/statistics-report/index.vue'),
-          meta: { title: '统计报表', icon: 'PieChart' }
+          redirect: '/statistics'
         },
-        {
+                {
           path: 'training-management',
-          name: 'TrainingManagement',
-          component: () => import('@/views/training-management/index.vue'),
-          meta: { title: '培训管理', icon: 'Reading' }
+          redirect: '/training'
         },
+        // REMOVED: training was kept, training-management deleted
         {
           path: 'personnel-competence-verification',
           name: 'PersonnelCompetenceVerification',
@@ -521,11 +449,9 @@ const router = createRouter({
         },
         {
           path: 'risk-management',
-          name: 'RiskManagement',
-          component: () => import('@/views/risk-management/index.vue'),
-          meta: { title: '8.5 风险和机遇', icon: 'Warning' }
+          redirect: '/risk'
         },
-        {
+                {
           path: 'continuous-improvement-management',
           name: 'ContinuousImprovementManagement',
           component: () => import('@/views/continuous-improvement-management/index.vue'),
@@ -533,33 +459,23 @@ const router = createRouter({
         },
         {
           path: 'corrective-action',
-          name: 'CorrectiveAction',
-          component: () => import('@/views/corrective-action/index.vue'),
-          meta: { title: '8.7 纠正措施', icon: 'CircleCheck' }
+          redirect: '/corrective'
         },
-        {
+                {
           path: 'internal-audit-management',
-          name: 'InternalAuditManagement',
-          component: () => import('@/views/internal-audit-management/index.vue'),
-          meta: { title: '8.8 内部审核', icon: 'Search' }
+          redirect: '/audit'
         },
-        {
+                {
           path: 'management-review-management',
-          name: 'ManagementReviewManagement',
-          component: () => import('@/views/management-review-management/index.vue'),
-          meta: { title: '8.9 管理评审', icon: 'Management' }
+          redirect: '/management-review'
         },
-        {
+                {
           path: 'nonconformity-management',
-          name: 'NonconformityManagement',
-          component: () => import('@/views/nonconformity-management/index.vue'),
-          meta: { title: '不符合工作管理', icon: 'Warning' }
+          redirect: '/nonconformity'
         },
         {
           path: 'complaint-management',
-          name: 'ComplaintManagement',
-          component: () => import('@/views/complaint-management/index.vue'),
-          meta: { title: '投诉处理', icon: 'Phone' }
+          redirect: '/complaint'
         },
         // 系统设置
         {
@@ -572,7 +488,7 @@ const router = createRouter({
           path: 'role-permission-management',
           name: 'RolePermissionManagement',
           component: () => import('@/views/role-permission-management/index.vue'),
-          meta: { title: '角色管理', icon: 'Key' }
+          meta: { title: '角色权限管理', icon: 'Key' }
         },
         {
           path: 'permission-management',
@@ -582,9 +498,8 @@ const router = createRouter({
         },
         {
           path: 'help',
-          name: 'Help',
           component: () => import('@/views/help/index.vue'),
-          meta: { title: '帮助中心', icon: 'QuestionFilled' }
+          meta: { title: '帮助', public: true }
         }
       ]
     },
@@ -597,22 +512,31 @@ const router = createRouter({
 });
 
 // 路由守卫
+let userStore: ReturnType<typeof useUserStore> | null = null
+
 router.beforeEach((to, _from, next) => {
-  const userStore = useUserStore();
-  
-  console.log('[路由守卫] 访问:', to.path, '登录状态:', userStore.isLoggedIn, 'token:', userStore.token ? '存在' : '无');
+  if (!userStore) userStore = useUserStore()
   
   if (to.meta.public) {
     // 公开页面直接访问
     next();
   } else if (!userStore.isLoggedIn) {
     // 未登录跳转到登录页
-    console.log('[路由守卫] 未登录，跳转到登录页');
     next('/login');
   } else {
     // 已登录正常访问
     next();
   }
+});
+
+// 路由错误处理
+router.onError((error) => {
+  console.error('[Router Error]', error.message);
+});
+
+// 后置钩子处理滚动
+router.afterEach(() => {
+  // 可在此处理滚动行为
 });
 
 export default router;

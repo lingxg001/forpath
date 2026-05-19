@@ -1,812 +1,286 @@
 <template>
   <div class="statistics-page">
-    <!-- 页面头部 -->
-    <div class="page-header">
-      <div class="header-left">
-        <h3 class="header-title">
-          <el-icon class="header-icon"><TrendCharts /></el-icon>
-          统计报表
-        </h3>
-        <p class="header-subtitle">质量数据统计与可视化分析</p>
-      </div>
-      <div class="header-right">
-        <el-button type="primary" plain @click="exportReport">
-          <el-icon><Download /></el-icon>
-          导出报表
-        </el-button>
-      </div>
-    </div>
+    <PageHeader title="统计报表" subtitle="质量数据统计与可视化分析">
+      <template #actions>
+        <el-button type="primary" plain @click="exportReport"><el-icon><Download /></el-icon>导出报表</el-button>
+      </template>
+    </PageHeader>
 
-    <!-- CNAS条款提示条 -->
-    <div class="cnas-tips">
-      <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-      >
-        <template #title>
-          <span class="cnas-title">CNAS-CL02:2012 医学实验室质量和能力认可准则</span>
-        </template>
-        <template #default>
-          <div class="cnas-content">
-            <span class="cnas-item">• 4.14 质量指标监控</span>
-            <span class="cnas-item">• 4.15 质量数据收集与分析</span>
-            <span class="cnas-item">• 4.16 统计技术应用</span>
-          </div>
-        </template>
-      </el-alert>
-    </div>
+    <ClauseAlert class="mx-6 mt-4" title="CNAS-CL02:2012 医学实验室质量和能力认可准则"
+      content="4.14 质量指标监控 | 4.15 质量数据收集与分析 | 4.16 统计技术应用" />
 
-    <!-- 统计卡片区域 -->
-    <div class="stat-cards">
+    <div class="stat-cards px-6 py-4">
       <el-row :gutter="16">
-        <el-col :span="6">
-          <div class="stat-card stat-card-primary">
+        <el-col :span="4" v-for="item in statItems" :key="item.key">
+          <div class="stat-card" :class="`stat-card-${item.type}`">
             <div class="stat-card-content">
               <div class="stat-info">
-                <div class="stat-value">{{ overviewData.equipmentTotal || '-' }}</div>
-                <div class="stat-label">设备总数</div>
+                <div class="stat-value">{{ item.value }}</div>
+                <div class="stat-label">{{ item.label }}</div>
               </div>
-              <el-icon class="stat-icon"><Tools /></el-icon>
-            </div>
-          </div>
-        </el-col>
-        <el-col :span="6">
-          <div class="stat-card stat-card-success">
-            <div class="stat-card-content">
-              <div class="stat-info">
-                <div class="stat-value">{{ overviewData.personnelTotal || '-' }}</div>
-                <div class="stat-label">人员总数</div>
-              </div>
-              <el-icon class="stat-icon"><User /></el-icon>
-            </div>
-          </div>
-        </el-col>
-        <el-col :span="6">
-          <div class="stat-card stat-card-warning">
-            <div class="stat-card-content">
-              <div class="stat-info">
-                <div class="stat-value">{{ overviewData.qcStatistics?.passRate ? overviewData.qcStatistics.passRate + '%' : '-%' }}</div>
-                <div class="stat-label">本月质控合格率</div>
-              </div>
-              <el-icon class="stat-icon"><TrendUp /></el-icon>
-            </div>
-          </div>
-        </el-col>
-        <el-col :span="6">
-          <div class="stat-card stat-card-info">
-            <div class="stat-card-content">
-              <div class="stat-info">
-                <div class="stat-value">{{ overviewData.eqaStatistics?.passRate ? overviewData.eqaStatistics.passRate + '%' : '-%' }}</div>
-                <div class="stat-label">室间质评满意率</div>
-              </div>
-              <el-icon class="stat-icon"><Trophy /></el-icon>
+              <el-icon class="stat-icon"><component :is="item.icon" /></el-icon>
             </div>
           </div>
         </el-col>
       </el-row>
     </div>
 
-    <!-- Tab导航 -->
-    <div class="tab-section">
+    <div class="tab-section px-6 pb-4">
       <el-tabs v-model="activeTab" type="border-card">
-        <!-- 概览统计 -->
-        <el-tab-pane name="overview">
-          <template #label>
-            <span class="tab-label">
-              <el-icon><Grid /></el-icon>
-              概览统计
-            </span>
-          </template>
+        <el-tab-pane v-for="tab in tabs" :key="tab.name" :name="tab.name">
+          <template #label><span class="tab-label"><el-icon><component :is="tab.icon" /></el-icon>{{ tab.label }}</span></template>
           <div class="tab-content">
-            <el-row :gutter="16">
-              <el-col :span="12">
-                <el-card class="stats-card" shadow="never">
-                  <template #header>
-                    <div class="card-header">
-                      <el-icon><TrendUp /></el-icon>
-                      <span>质控统计</span>
+            <template v-if="activeTab === 'overview'">
+              <el-row :gutter="16">
+                <el-col :span="12" v-for="card in overviewCards" :key="card.title">
+                  <el-card class="stats-card" shadow="never">
+                    <template #header><div class="card-header"><el-icon><component :is="card.icon" /></el-icon><span>{{ card.title }}</span></div></template>
+                    <div class="stats-content">
+                      <div class="stats-row" v-for="row in card.rows" :key="row.label">
+                        <span class="stats-label">{{ row.label }}</span>
+                        <span class="stats-value" :class="row.class">{{ row.value }}</span>
+                      </div>
                     </div>
-                  </template>
-                  <div class="stats-content">
-                    <div class="stats-row">
-                      <span class="stats-label">本月检测数:</span>
-                      <span class="stats-value">{{ overviewData.qcStatistics?.monthlyTotal || 0 }}</span>
-                    </div>
-                    <div class="stats-row">
-                      <span class="stats-label">合格数:</span>
-                      <span class="stats-value text-success">{{ overviewData.qcStatistics?.monthlyPass || 0 }}</span>
-                    </div>
-                    <div class="stats-row">
-                      <span class="stats-label">合格率:</span>
-                      <span class="stats-value text-primary">{{ overviewData.qcStatistics?.passRate || 0 }}%</span>
-                    </div>
+                  </el-card>
+                </el-col>
+              </el-row>
+            </template>
+            <template v-if="activeTab === 'trends'">
+              <el-card class="chart-card" shadow="never">
+                <template #header>
+                  <div class="card-header card-header-between">
+                    <span><el-icon><TrendUp /></el-icon>质量指标趋势</span>
+                    <el-select v-model="trendPeriod" size="small" style="width: 120px" @change="loadTrends">
+                      <el-option label="近6个月" value="6" /><el-option label="近12个月" value="12" />
+                    </el-select>
                   </div>
-                </el-card>
-              </el-col>
-              <el-col :span="12">
-                <el-card class="stats-card" shadow="never">
-                  <template #header>
-                    <div class="card-header">
-                      <el-icon><Trophy /></el-icon>
-                      <span>室间质评统计</span>
-                    </div>
-                  </template>
-                  <div class="stats-content">
-                    <div class="stats-row">
-                      <span class="stats-label">总项目数:</span>
-                      <span class="stats-value">{{ overviewData.eqaStatistics?.total || 0 }}</span>
-                    </div>
-                    <div class="stats-row">
-                      <span class="stats-label">满意数:</span>
-                      <span class="stats-value text-success">{{ overviewData.eqaStatistics?.pass || 0 }}</span>
-                    </div>
-                    <div class="stats-row">
-                      <span class="stats-label">满意率:</span>
-                      <span class="stats-value text-primary">{{ overviewData.eqaStatistics?.passRate || 0 }}%</span>
-                    </div>
-                  </div>
-                </el-card>
-              </el-col>
-            </el-row>
-          </div>
-        </el-tab-pane>
-
-        <!-- 质量趋势 -->
-        <el-tab-pane name="trends">
-          <template #label>
-            <span class="tab-label">
-              <el-icon><TrendCharts /></el-icon>
-              质量趋势
-            </span>
-          </template>
-          <div class="tab-content">
-            <el-card class="chart-card" shadow="never">
-              <template #header>
-                <div class="card-header card-header-between">
-                  <span>
-                    <el-icon><TrendUp /></el-icon>
-                    质量指标趋势
-                  </span>
-                  <el-select v-model="trendPeriod" size="small" style="width: 120px" @change="loadTrends">
-                    <el-option label="近6个月" value="6" />
-                    <el-option label="近12个月" value="12" />
-                  </el-select>
-                </div>
-              </template>
-              <div class="chart-container">
-                <div class="chart-placeholder">
-                  <el-empty description="图表功能开发中" />
-                </div>
-              </div>
-            </el-card>
-          </div>
-        </el-tab-pane>
-
-        <!-- 资源分布 -->
-        <el-tab-pane name="distribution">
-          <template #label>
-            <span class="tab-label">
-              <el-icon><PieChart /></el-icon>
-              资源分布
-            </span>
-          </template>
-          <div class="tab-content">
-            <el-row :gutter="16">
-              <el-col :span="12">
-                <el-card class="chart-card" shadow="never">
-                  <template #header>
-                    <div class="card-header">
-                      <el-icon><Tools /></el-icon>
-                      <span>设备状态分布</span>
-                    </div>
-                  </template>
-                  <div class="chart-container">
-                    <div class="chart-placeholder">
-                      <el-empty description="图表功能开发中" />
-                    </div>
-                  </div>
-                </el-card>
-              </el-col>
-              <el-col :span="12">
-                <el-card class="chart-card" shadow="never">
-                  <template #header>
-                    <div class="card-header">
-                      <el-icon><User /></el-icon>
-                      <span>人员状态分布</span>
-                    </div>
-                  </template>
-                  <div class="chart-container">
-                    <div class="chart-placeholder">
-                      <el-empty description="图表功能开发中" />
-                    </div>
-                  </div>
-                </el-card>
-              </el-col>
-            </el-row>
+                </template>
+                <div class="chart-container"><el-empty description="图表功能开发中" /></div>
+              </el-card>
+            </template>
+            <template v-if="activeTab === 'distribution'">
+              <el-row :gutter="16">
+                <el-col :span="12" v-for="chart in distributionCharts" :key="chart.title">
+                  <el-card class="chart-card" shadow="never">
+                    <template #header><div class="card-header"><el-icon><component :is="chart.icon" /></el-icon><span>{{ chart.title }}</span></div></template>
+                    <div class="chart-container"><el-empty description="图表功能开发中" /></div>
+                  </el-card>
+                </el-col>
+              </el-row>
+            </template>
           </div>
         </el-tab-pane>
       </el-tabs>
     </div>
 
-    <!-- 统计报表列表 -->
-    <div class="report-list-section">
+    <div class="report-list px-6 pb-6">
       <el-card shadow="never">
-        <template #header>
-          <div class="card-header">
-            <el-icon><Document /></el-icon>
-            <span>统计报表列表</span>
-          </div>
-        </template>
-        <el-table
-          :data="reportList"
-          stripe
-          style="width: 100%"
-        >
-          <el-table-column type="index" label="序号" width="60" align="center" />
-          <el-table-column prop="reportName" label="报表名称" min-width="200" />
-          <el-table-column prop="reportType" label="报表类型" width="120">
-            <template #default="{ row }">
-              <el-tag :type="getReportTypeTag(row.reportType)">{{ row.reportType }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="reportPeriod" label="统计周期" width="120" />
-          <el-table-column prop="generateTime" label="生成时间" width="160" />
-          <el-table-column prop="status" label="状态" width="100">
-            <template #default="{ row }">
-              <el-tag :type="row.status === '已完成' ? 'success' : 'warning'">{{ row.status }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="180" fixed="right">
-            <template #default="{ row }">
-              <el-button type="primary" link size="small" @click="viewReport(row)">
-                <el-icon><View /></el-icon>
-                查看
-              </el-button>
-              <el-button type="primary" link size="small" @click="downloadReport(row)">
-                <el-icon><Download /></el-icon>
-                下载
-              </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <template #header><div class="card-header"><el-icon><Document /></el-icon><span>统计报表列表</span></div></template>
+        <BaseTable :data="reportList" :columns="reportColumns" :show-search="false" :show-toolbar="false" :show-pagination="false">
+          <template #reportType="{ row }"><el-tag :type="getReportTypeTag(row.reportType)">{{ row.reportType }}</el-tag></template>
+          <template #status="{ row }"><el-tag :type="row.status === '已完成' ? 'success' : 'warning'">{{ row.status }}</el-tag></template>
+          <template #actions="{ row }">
+            <el-button type="primary" link size="small" @click="viewReport(row)"><el-icon><View /></el-icon>查看</el-button>
+            <el-button type="primary" link size="small" @click="downloadReport(row)"><el-icon><Download /></el-icon>下载</el-button>
+          </template>
+        </BaseTable>
       </el-card>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { TrendCharts, View, Download } from '@element-plus/icons-vue'
+import { TrendCharts, ArrowUp, Grid, PieChart, Tools, User, Download, View, Document, Collection, Warning, ChatLineSquare, Timer } from '@element-plus/icons-vue'
+import PageHeader from '@/components/PageHeader/index.vue'
+import ClauseAlert from '@/components/ClauseAlert/index.vue'
+import BaseTable from '@/components/BaseTable/index.vue'
+import request from '@/utils/request'
 
-// 当前激活的Tab
-const activeTab = ref('overview')
+const activeTab = ref('overview'), trendPeriod = ref('6'), overviewData = ref<any>({}), trendData = ref<any[]>([])
 
-// 趋势周期选择
-const trendPeriod = ref('6')
+// 统计数据响应式变量
+const specimenTotal = ref(0)
+const qcPassRate = ref(0)
+const avgTAT = ref(0)
+const nonconformityCount = ref(0)
+const complaintCount = ref(0)
+const eqaPassRate = ref(0)
 
-// 概览数据
-interface QcStatistics {
-  monthlyTotal: number
-  monthlyPass: number
-  passRate: number
-
-}
-interface EqaStatistics {
-  total: number
-  pass: number
-  passRate: number
-}
-
-interface OverviewData {
-  equipmentTotal?: number
-  personnelTotal?: number
-  qcStatistics?: QcStatistics
-  eqaStatistics?: EqaStatistics
-}
-
-const overviewData = ref<OverviewData>({})
-
-// 资源分布数据
-interface ResourceDistribution {
-  equipmentByStatus: Record<string, number>
-  personnelByStatus: Record<string, number>
-}
-
-const resourceDistribution = ref<ResourceDistribution>({
-  equipmentByStatus: {},
-  personnelByStatus: {}
-})
-
-// 趋势数据
-interface TrendData {
-  month: string
-  qcPassRate: number
-}
-
-const trendData = ref<TrendData[]>([])
-
-// 统计报表列表
-interface ReportItem {
-  reportName: string
-  reportType: string
-  reportPeriod: string
-  generateTime: string
-  status: string
-}
-
-const reportList = ref<ReportItem[]>([
-  {
-    reportName: '月度质控统计报表',
-    reportType: '质控报表',
-    reportPeriod: '2026-02',
-    generateTime: '2026-02-28 10:30:00',
-    status: '已完成'
-  },
-  {
-    reportName: '室间质评汇总报表',
-    reportType: '质评报表',
-    reportPeriod: '2026-Q1',
-    generateTime: '2026-02-28 09:15:00',
-    status: '已完成'
-  },
-  {
-    reportName: '设备使用统计报表',
-    reportType: '设备报表',
-    reportPeriod: '2026-02',
-    generateTime: '2026-02-27 16:45:00',
-    status: '已完成'
-  },
-  {
-    reportName: '人员工作量统计报表',
-    reportType: '人员报表',
-    reportPeriod: '2026-02',
-    generateTime: '2026-02-27 14:20:00',
-    status: '已完成'
-  },
-  {
-    reportName: '标本处理统计报表',
-    reportType: '标本报表',
-    reportPeriod: '2026-02',
-    generateTime: '2026-02-26 11:00:00',
-    status: '已完成'
-  }
+const statItems = computed(() => [
+  { key: 'specimen', icon: Collection, label: '本月标本量', value: specimenTotal.value || '-', type: 'primary' },
+  { key: 'qc', icon: TrendCharts, label: '质控合格率', value: qcPassRate.value ? qcPassRate.value + '%' : '-%', type: 'success' },
+  { key: 'tat', icon: Timer, label: '平均TAT', value: avgTAT.value ? avgTAT.value + 'h' : '-', type: 'warning' },
+  { key: 'nonconformity', icon: Warning, label: '不符合项', value: nonconformityCount.value || '-', type: 'danger' },
+  { key: 'complaint', icon: ChatLineSquare, label: '投诉数量', value: complaintCount.value || '-', type: 'info' },
+  { key: 'eqa', icon: TrendCharts, label: '室间质评满意率', value: eqaPassRate.value ? eqaPassRate.value + '%' : '-%', type: 'info' }
 ])
+const tabs = [{ name: 'overview', label: '概览统计', icon: Grid }, { name: 'trends', label: '质量趋势', icon: TrendCharts }, { name: 'distribution', label: '资源分布', icon: PieChart }]
+const overviewCards = computed(() => [
+  { title: '质控统计', icon: TrendCharts, rows: [{ label: '本月检测数:', value: overviewData.value.qcStatistics?.monthlyTotal || 0 }, { label: '合格数:', value: overviewData.value.qcStatistics?.monthlyPass || 0, class: 'text-success' }, { label: '合格率:', value: (overviewData.value.qcStatistics?.passRate || 0) + '%', class: 'text-primary' }] },
+  { title: '室间质评统计', icon: TrendCharts, rows: [{ label: '总项目数:', value: overviewData.value.eqaStatistics?.total || 0 }, { label: '满意数:', value: overviewData.value.eqaStatistics?.pass || 0, class: 'text-success' }, { label: '满意率:', value: (overviewData.value.eqaStatistics?.passRate || 0) + '%', class: 'text-primary' }] }
+])
+const distributionCharts = [{ title: '设备状态分布', icon: Tools }, { title: '人员状态分布', icon: User }]
+const reportColumns = [{ prop: 'reportName', label: '报表名称', minWidth: 200 }, { prop: 'reportType', label: '报表类型', width: 120, slot: 'reportType' }, { prop: 'reportPeriod', label: '统计周期', width: 120 }, { prop: 'generateTime', label: '生成时间', width: 160 }, { prop: 'status', label: '状态', width: 100, slot: 'status' }]
+// 报表列表 - 从后端获取或为空
+const reportList = ref<any[]>([])
 
-// 获取报表类型标签样式
-const getReportTypeTag = (type: string) => {
-  const typeMap: Record<string, string> = {
-    '质控报表': 'primary',
-    '质评报表': 'success',
-    '设备报表': 'warning',
-    '人员报表': 'info',
-    '标本报表': 'danger'
-  }
-  return typeMap[type] || ''
-}
-
-// 加载概览数据
-const loadOverview = async () => {
+// 加载报表列表
+const loadReportList = async () => {
   try {
-    const response = await fetch('/api/statistics/overview', { credentials: 'include' })
-    const result = await response.json()
-    
-    if (result.success) {
-      overviewData.value = result.data
-    }
+    // 如果有报表接口，取消下面注释
+    // const res = await request.get('/internal/reports?page=1&size=100')
+    // if (res.data.code === 200) {
+    //   reportList.value = res.data.data.list || []
+    // }
+    // 暂时显示空列表，等待后端接口
+    reportList.value = []
   } catch (error) {
-    console.error('加载概览数据失败:', error)
-    // 使用默认数据
-    overviewData.value = {
-      equipmentTotal: 28,
-      personnelTotal: 26,
-      qcStatistics: {
-        monthlyTotal: 486,
-        monthlyPass: 458,
-        passRate: 94.2
-      },
-      eqaStatistics: {
-        total: 48,
-        pass: 45,
-        passRate: 93.8
-      }
-    }
+    console.error('加载报表列表失败:', error)
+    reportList.value = []
   }
 }
-
-// 加载趋势数据
-const loadTrends = async () => {
+const getReportTypeTag = (type: string) => ({ '质控报表': 'primary', '质评报表': 'success', '设备报表': 'warning', '人员报表': 'info', '标本报表': 'danger' }[type] || '')
+const loadStatistics = async () => {
   try {
-    const response = await fetch(`/api/statistics/quality-trends?months=${trendPeriod.value}`, { 
-      credentials: 'include' 
-    })
-    const result = await response.json()
-    
-    if (result.success && Array.isArray(result.data)) {
-      trendData.value = result.data
-    } else if (result.success && result.data && Array.isArray(result.data.data)) {
-      trendData.value = result.data.data
+    // 并行请求所有统计数据
+    const [specimenRes, qcRes, nonconformityRes, complaintRes] = await Promise.all([
+      request.get('/internal/specimens?page=1&size=1'),
+      request.get('/internal/qc?page=1&size=1'),
+      request.get('/internal/nonconformities?page=1&size=1'),
+      request.get('/internal/complaints?page=1&size=1')
+    ])
+
+    // 处理标本数据
+    if (specimenRes.data.code === 200) {
+      specimenTotal.value = specimenRes.data.data.total || 0
+    }
+
+    // 处理质控数据
+    if (qcRes.data.code === 200) {
+      const qcList = qcRes.data.data.list || []
+      const qcTotal = qcRes.data.data.total || 0
+      // 计算质控合格率
+      const passedCount = qcList.filter((item: any) => item.status === '合格' || item.result === '合格').length
+      qcPassRate.value = qcTotal > 0 ? Math.round((passedCount / qcTotal) * 100 * 10) / 10 : 0
     } else {
-      // 使用默认数据
-      trendData.value = getDefaultTrendData()
+      qcPassRate.value = 0
     }
+    // 平均TAT（暂无数据源，设为0）
+    avgTAT.value = 0
+
+    // 处理不符合项数据
+    if (nonconformityRes.data.code === 200) {
+      nonconformityCount.value = nonconformityRes.data.data.total || 0
+    } else {
+      nonconformityCount.value = 0
+    }
+
+    // 处理投诉数据
+    if (complaintRes.data.code === 200) {
+      complaintCount.value = complaintRes.data.data.total || 0
+    } else {
+      complaintCount.value = 0
+    }
+
+    // 室间质评满意率（暂无数据源，设为0）
+    eqaPassRate.value = 0
   } catch (error) {
-    console.error('加载趋势数据失败:', error)
-    trendData.value = getDefaultTrendData()
+    console.error('加载统计数据失败:', error)
+    // 出错时显示 0
+    specimenTotal.value = 0
+    qcPassRate.value = 0
+    avgTAT.value = 0
+    nonconformityCount.value = 0
+    complaintCount.value = 0
+    eqaPassRate.value = 0
   }
 }
 
-// 获取默认趋势数据
-const getDefaultTrendData = (): TrendData[] => {
-  if (trendPeriod.value === '6') {
-    return [
-      { month: '2025-09', qcPassRate: 92.5 },
-      { month: '2025-10', qcPassRate: 93.2 },
-      { month: '2025-11', qcPassRate: 91.8 },
-      { month: '2025-12', qcPassRate: 94.5 },
-      { month: '2026-01', qcPassRate: 93.8 },
-      { month: '2026-02', qcPassRate: 94.2 }
-    ]
-  } else {
-    return [
-      { month: '2025-03', qcPassRate: 89.5 },
-      { month: '2025-04', qcPassRate: 90.2 },
-      { month: '2025-05', qcPassRate: 91.0 },
-      { month: '2025-06', qcPassRate: 91.5 },
-      { month: '2025-07', qcPassRate: 92.0 },
-      { month: '2025-08', qcPassRate: 91.8 },
-      { month: '2025-09', qcPassRate: 92.5 },
-      { month: '2025-10', qcPassRate: 93.2 },
-      { month: '2025-11', qcPassRate: 91.8 },
-      { month: '2025-12', qcPassRate: 94.5 },
-      { month: '2026-01', qcPassRate: 93.8 },
-      { month: '2026-02', qcPassRate: 94.2 }
-    ]
+const loadOverview = async () => { 
+  try { 
+    const res = await fetch('/api/statistics/overview', { credentials: 'include' }); 
+    const result = await res.json(); 
+    if (result.success) overviewData.value = result.data 
+  } catch { 
+    overviewData.value = { equipmentTotal: 0, personnelTotal: 0, qcStatistics: { monthlyTotal: 0, monthlyPass: 0, passRate: 0 }, eqaStatistics: { total: 0, pass: 0, passRate: 0 } } 
+  } 
+}
+
+const loadTrends = async () => { 
+  try { 
+    const res = await fetch(`/api/statistics/quality-trends?months=${trendPeriod.value}`, { credentials: 'include' }); 
+    const result = await res.json(); 
+    trendData.value = result.success ? (result.data.data || result.data) : getDefaultTrendData() 
+  } catch { 
+    trendData.value = getDefaultTrendData() 
+  } 
+}
+
+const getDefaultTrendData = () => {
+  // 返回空数据，不再使用硬编码默认值
+  const months = trendPeriod.value === '6' ? 6 : 12
+  const data = []
+  const now = new Date()
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    data.push({ month: d.toISOString().slice(0, 7), qcPassRate: 0 })
   }
+  return data
 }
 
-// 加载资源分布数据
-const loadDistribution = async () => {
-  try {
-    const response = await fetch('/api/statistics/resource-distribution', { 
-      credentials: 'include' 
-    })
-    const result = await response.json()
-    
-    if (result.success) {
-      resourceDistribution.value = result.data
-    }
-  } catch (error) {
-    console.error('加载资源分布数据失败:', error)
-    // 使用默认数据
-    resourceDistribution.value = {
-      equipmentByStatus: {
-        '正常运行': 22,
-        '维护中': 4,
-        '故障待修': 2,
-        '停用报废': 0
-      },
-      personnelByStatus: {
-        '在职': 24,
-        '请假中': 2,
-        '离职': 0
-      }
-    }
-  }
+const exportReport = () => { 
+  const csv = [['病理科质量统计报表', '', '', ''], ['生成时间:', new Date().toLocaleString('zh-CN'), '', ''], ['', '', '', ''], ['统计项目', '数值', '目标', '状态'], ['本月质控合格率', qcPassRate.value + '%', '≥90%', '达标'], ['室间质评满意率', eqaPassRate.value + '%', '≥90%', '达标'], ['标本总数', specimenTotal.value.toString(), '-', '-'], ['月度标本量', specimenTotal.value.toString(), '-', '-']].map(r => r.join(',')).join('\n'); 
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }); 
+  const link = document.createElement('a'); 
+  link.href = URL.createObjectURL(blob); 
+  link.download = `病理科质量统计报表_${new Date().toISOString().slice(0, 10)}.csv`; 
+  document.body.appendChild(link); 
+  link.click(); 
+  URL.revokeObjectURL(link.href); 
+  document.body.removeChild(link); 
+  ElMessage.success('报表导出成功') 
 }
 
-// 导出报表
-const exportReport = () => {
-  const csvContent = [
-    ['病理科质量统计报表', '', '', ''],
-    ['生成时间:', new Date().toLocaleString('zh-CN'), '', ''],
-    ['', '', '', ''],
-    ['统计项目', '数值', '目标', '状态'],
-    ['本月质控合格率', '94.2%', '≥90%', '达标'],
-    ['室间质评满意率', '93.8%', '≥90%', '达标'],
-    ['标本总数', '12580', '-', '-'],
-    ['月度标本量', '1056', '-', '-'],
-    ['', '', '', ''],
-    ['质控趋势（近6个月）', '', '', ''],
-    ['月份', '质控合格率(%)', '', ''],
-    ['2025-09', '92.5', '', ''],
-    ['2025-10', '93.2', '', ''],
-    ['2025-11', '91.8', '', ''],
-    ['2025-12', '94.5', '', ''],
-    ['2026-01', '93.8', '', ''],
-    ['2026-02', '94.2', '', '']
-  ].map(row => row.join(',')).join('\n')
-  
-  const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `病理科质量统计报表_${new Date().toISOString().slice(0, 10)}.csv`
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  
-  ElMessage.success('报表导出成功')
-}
+const viewReport = (row: any) => ElMessage.info(`查看报表: ${row.reportName}`)
+const downloadReport = (row: any) => ElMessage.success(`下载报表: ${row.reportName}`)
 
-// 查看报表
-const viewReport = (row: ReportItem) => {
-  ElMessage.info(`查看报表: ${row.reportName}`)
-}
-
-// 下载报表
-const downloadReport = (row: ReportItem) => {
-  ElMessage.success(`下载报表: ${row.reportName}`)
-}
-
-// 监听Tab切换
-watch(activeTab, (newTab) => {
-  // Tab切换逻辑
-  console.log('切换到Tab:', newTab)
-})
-
-// 页面加载
-onMounted(() => {
-  loadOverview()
+onMounted(() => { 
+  loadStatistics()
+  loadOverview(); 
   loadTrends()
-  loadDistribution()
-})
-
-// 页面卸载
-onUnmounted(() => {
-  // 清理资源
+  loadReportList()
 })
 </script>
 
 <style scoped lang="scss">
-// 天蓝色主题配色
-$primary-color: #667eea;
-$primary-dark: #6b46c1;
-$cc-bg: #f8fafc;
-
-.statistics-page {
-  padding: 0;
-  background-color: #f8fafc;
-  min-height: 100vh;
-}
-
-// 页面头部
-.page-header {
-  background: linear-gradient(135deg, #667eea 0%, #6b46c1 100%);
-  color: white;
-  padding: 1.5rem 2rem;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  .header-left {
-    .header-title {
-      margin: 0 0 0.25rem 0;
-      font-size: 1.5rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-
-      .header-icon {
-        font-size: 1.5rem;
-      }
-    }
-
-    .header-subtitle {
-      margin: 0;
-      opacity: 0.75;
-      font-size: 0.875rem;
-    }
-  }
-
-  .header-right {
-    .el-button {
-      background-color: #667eea;
-      border-color: #667eea;
-      color: white;
-
-      &:hover {
-        background-color: #6b46c1;
-        border-color: #6b46c1;
-      }
-    }
-  }
-}
-
-// CNAS条款提示条
-.cnas-tips {
-  padding: 1rem 2rem 0;
-  background-color: #f8fafc;
-
-  :deep(.el-alert) {
-    background-color: #e6f7ff;
-    border: 1px solid #91d5ff;
-  }
-
-  .cnas-title {
-    font-weight: 600;
-    color: #096dd9;
-  }
-
-  .cnas-content {
-    display: flex;
-    gap: 1.5rem;
-    margin-top: 0.25rem;
-
-    .cnas-item {
-      color: #595959;
-      font-size: 0.875rem;
-    }
-  }
-}
-
-// 统计卡片区域
+.statistics-page { background: #f8fafc; min-height: 100vh; }
 .stat-cards {
-  padding: 1rem 2rem;
-  background-color: #f8fafc;
-
-  .stat-card {
-  background: white;
-  border-radius: 12px;
-  padding: 1.5rem;
-  border: 1px solid #e8ecf1;
-  transition: all 0.25s ease;
-  
-  &:hover {
-    border-color: #667eea;
-    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.15);
-    transform: translateY(-2px);
+  .stat-card { background: white; border-radius: 12px; padding: 1.5rem; border: 1px solid #e8ecf1; transition: all 0.25s ease;
+    &:hover { border-color: #667eea; box-shadow: 0 8px 24px rgba(102, 126, 234, 0.15); transform: translateY(-2px); }
   }
+  .stat-card-content { display: flex; justify-content: space-between; align-items: center; }
+  .stat-value { font-size: 2rem; font-weight: 700; color: #667eea; }
+  .stat-label { color: #6c757d; font-size: 0.875rem; margin-top: 0.25rem; }
+  .stat-icon { font-size: 2.5rem; opacity: 0.8; .stat-card-primary & { color: #8b5cf6; } .stat-card-success & { color: #22c55e; } .stat-card-warning & { color: #f59e0b; } .stat-card-info & { color: #06b6d4; } }
 }
-
-  .stat-card-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .stat-info {
-    .stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #667eea;
-}
-
-    .stat-label {
-  color: #6c757d;
-  font-size: 0.875rem;
-  margin-top: 0.25rem;
-}
-  }
-
-  .stat-icon {
-    font-size: 2.5rem;
-    opacity: 0.8;
-
-    .stat-card-primary & {
-      color: #8b5cf6;
-    }
-
-    .stat-card-success & {
-      color: #22c55e;
-    }
-
-    .stat-card-warning & {
-      color: #f59e0b;
-    }
-
-    .stat-card-info & {
-      color: #06b6d4;
-    }
-  }
-}
-
-// Tab区域
 .tab-section {
-  padding: 0 2rem 1rem;
-  background-color: #f8fafc;
-
-  :deep(.el-tabs) {
-    background-color: transparent;
-
-    .el-tabs__header {
-      margin-bottom: 0;
-    }
-
-    .el-tabs__content {
-      background-color: #fff;
-      padding: 1rem;
-      border: 1px solid #e4e7ed;
-      border-top: none;
-      border-radius: 0 0 4px 4px;
-    }
-  }
-
-  .tab-label {
-    display: flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  .tab-content {
-    padding: 0.5rem 0;
-  }
+  :deep(.el-tabs) { background: transparent; .el-tabs__header { margin-bottom: 0; } .el-tabs__content { background: #fff; padding: 1rem; border: 1px solid #e4e7ed; border-top: none; border-radius: 0 0 4px 4px; } }
+  .tab-label { display: flex; align-items: center; gap: 0.25rem; }
 }
-
-// 卡片样式
-.stats-card,
-.chart-card {
-  :deep(.el-card__header) {
-    padding: 0.75rem 1rem;
-    background-color: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
-  }
-}
-
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  color: #374151;
-
-  &-between {
-    justify-content: space-between;
-  }
-}
-
-// 统计内容
+.card-header { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: #374151; &-between { justify-content: space-between; } }
+.stats-card, .chart-card { :deep(.el-card__header) { padding: 0.75rem 1rem; background: #f9fafb; border-bottom: 1px solid #e5e7eb; } }
 .stats-content {
-  padding: 0.5rem 0;
-
-  .stats-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid #f3f4f6;
-
-    &:last-child {
-      border-bottom: none;
-    }
-
-    .stats-label {
-      color: #6b7280;
-      font-size: 0.875rem;
-    }
-
-    .stats-value {
-      font-weight: 600;
-      color: #1f2937;
-      font-size: 1rem;
-
-      &.text-success {
-        color: #22c55e;
-      }
-
-      &.text-primary {
-        color: #8b5cf6;
-      }
-    }
-  }
+  .stats-row { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid #f3f4f6; &:last-child { border-bottom: none; } }
+  .stats-label { color: #6b7280; font-size: 0.875rem; }
+  .stats-value { font-weight: 600; color: #1f2937; &.text-success { color: #22c55e; } &.text-primary { color: #8b5cf6; } }
 }
-
-// 图表容器
-.chart-container {
-  position: relative;
-  height: 300px;
-}
-
-// 报表列表区域
-.report-list-section {
-  padding: 0 2rem 2rem;
-  background-color: #f8fafc;
-
-  :deep(.el-card__header) {
-    padding: 1rem;
-    background-color: #f9fafb;
-    border-bottom: 1px solid #e5e7eb;
-  }
-}
+.chart-container { height: 300px; }
+.report-list { :deep(.el-card__header) { padding: 1rem; background: #f9fafb; border-bottom: 1px solid #e5e7eb; } }
+.px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+.pb-4 { padding-bottom: 1rem; }
+.pb-6 { padding-bottom: 1.5rem; }
+.mt-4 { margin-top: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
 </style>

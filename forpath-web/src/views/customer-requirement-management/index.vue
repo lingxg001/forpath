@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="contract-review-management-page">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -488,9 +488,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import { onMounted } from 'vue'
+import type { FormInstance } from 'element-plus'
 import {
   DocumentChecked,
   ArrowLeft,
@@ -500,604 +499,48 @@ import {
   Search,
   RefreshRight,
   Download,
-  DocumentChecked as DocumentCheckedIcon,
   List,
   View,
   Edit,
-  Delete,
-  Check,
-  User,
-  OfficeBuilding,
-  Coin,
-  EditPen,
-  Timer,
-  CircleCheck,
-  CircleClose
+  Delete
 } from '@element-plus/icons-vue'
+import { useCustomerRequirement } from './composables'
+import { formRules, contractTypeOptions, statusOptions } from './utils/constants'
 
-// ==================== 类型定义 ====================
-interface ContractReview {
-  id: number
-  contractNo: string
-  projectName: string
-  customerName: string
-  contactPerson?: string
-  contactPhone?: string
-  contactEmail?: string
-  contractType: 'ROUTINE' | 'SPECIAL' | 'REFERRAL' | 'RESEARCH'
-  amount: number
-  submitDate: string
-  startDate?: string
-  endDate?: string
-  reviewer?: string
-  status: 'PENDING' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
-  testRequirements?: string
-  reviewComments?: string
-  remarks?: string
-}
+const {
+  loading,
+  submitLoading,
+  dialogVisible,
+  detailVisible,
+  dialogTitle,
+  formRef,
+  currentRow,
+  isEdit,
+  statistics,
+  searchForm,
+  pagination,
+  formData,
+  contractList,
+  statusLabels,
+  contractTypeLabels,
+  getStatusType,
+  getContractTypeType,
+  formatAmount,
+  handleSearch,
+  handleReset,
+  refreshData,
+  handleSizeChange,
+  handleCurrentChange,
+  openAddModal,
+  openEditModal,
+  handleSubmit,
+  viewDetail,
+  editFromDetail,
+  handleDelete,
+  exportData,
+  initData
+} = useCustomerRequirement()
 
-interface Statistics {
-  total: number
-  pending: number
-  approved: number
-  rejected: number
-}
-
-// ==================== 常量定义 ====================
-const statusLabels: Record<string, string> = {
-  'PENDING': '待评审',
-  'IN_REVIEW': '评审中',
-  'APPROVED': '已批准',
-  'REJECTED': '已拒绝',
-  'CANCELLED': '已取消'
-}
-
-const contractTypeLabels: Record<string, string> = {
-  'ROUTINE': '常规检测',
-  'SPECIAL': '特殊检测',
-  'REFERRAL': '外送检测',
-  'RESEARCH': '科研合作'
-}
-
-// ==================== 响应式数据 ====================
-const loading = ref(false)
-const submitLoading = ref(false)
-const dialogVisible = ref(false)
-const detailVisible = ref(false)
-const dialogTitle = ref('新增合同')
-const formRef = ref<FormInstance>()
-const currentRow = ref<ContractReview | null>(null)
-const isEdit = ref(false)
-
-// 统计数据
-const statistics = reactive<Statistics>({
-  total: 0,
-  pending: 0,
-  approved: 0,
-  rejected: 0
-})
-
-// 搜索表单
-const searchForm = reactive({
-  keyword: '',
-  status: '',
-  contractType: '',
-  dateRange: [] as string[]
-})
-
-// 分页
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0
-})
-
-// 表单数据
-const formData = reactive<Partial<ContractReview>>({
-  contractNo: '',
-  projectName: '',
-  customerName: '',
-  contactPerson: '',
-  contactPhone: '',
-  contactEmail: '',
-  contractType: 'ROUTINE',
-  amount: 0,
-  submitDate: '',
-  startDate: '',
-  endDate: '',
-  reviewer: '',
-  status: 'PENDING',
-  testRequirements: '',
-  reviewComments: '',
-  remarks: ''
-})
-
-// 表单校验规则
-const formRules: FormRules = {
-  contractNo: [
-    { required: true, message: '请输入合同编号', trigger: 'blur' },
-    { min: 3, max: 50, message: '长度在 3 到 50 个字符', trigger: 'blur' }
-  ],
-  projectName: [
-    { required: true, message: '请输入项目名称', trigger: 'blur' },
-    { min: 2, max: 200, message: '长度在 2 到 200 个字符', trigger: 'blur' }
-  ],
-  customerName: [
-    { required: true, message: '请输入客户名称', trigger: 'blur' }
-  ],
-  contractType: [
-    { required: true, message: '请选择合同类型', trigger: 'change' }
-  ],
-  amount: [
-    { required: true, message: '请输入合同金额', trigger: 'blur' }
-  ],
-  submitDate: [
-    { required: true, message: '请选择提交日期', trigger: 'change' }
-  ],
-  reviewer: [
-    { required: true, message: '请选择评审人', trigger: 'change' }
-  ],
-  status: [
-    { required: true, message: '请选择评审状态', trigger: 'change' }
-  ]
-}
-
-// 合同列表数据
-const contractList = ref<ContractReview[]>([])
-
-// ==================== Mock数据 ====================
-const generateMockData = (): ContractReview[] => {
-  const mockData: ContractReview[] = [
-    {
-      id: 1,
-      contractNo: 'CTR-2024-001',
-      projectName: '某三甲医院病理检测服务协议',
-      customerName: '上海市第一人民医院',
-      contactPerson: '张主任',
-      contactPhone: '13800138001',
-      contactEmail: 'zhang@hospital.com',
-      contractType: 'ROUTINE',
-      amount: 150000.00,
-      submitDate: '2024-03-15',
-      startDate: '2024-04-01',
-      endDate: '2025-03-31',
-      reviewer: '张主任',
-      status: 'APPROVED',
-      testRequirements: '常规组织病理检测、免疫组化检测、细胞学检测',
-      reviewComments: '客户资质齐全，检测能力满足要求，同意签订',
-      remarks: '年度框架协议'
-    },
-    {
-      id: 2,
-      contractNo: 'CTR-2024-002',
-      projectName: '肿瘤基因检测合作',
-      customerName: '华大基因研究院',
-      contactPerson: '李经理',
-      contactPhone: '13900139002',
-      contactEmail: 'li@genomics.cn',
-      contractType: 'RESEARCH',
-      amount: 280000.00,
-      submitDate: '2024-03-18',
-      startDate: '2024-04-15',
-      endDate: '2025-04-14',
-      reviewer: '王质量主管',
-      status: 'IN_REVIEW',
-      testRequirements: 'NGS基因检测、数据分析、报告解读',
-      reviewComments: '正在评估技术能力和设备配置',
-      remarks: '需技术主管进一步评估'
-    },
-    {
-      id: 3,
-      contractNo: 'CTR-2024-003',
-      projectName: '疑难病例外送检测',
-      customerName: '北京协和医院',
-      contactPerson: '王教授',
-      contactPhone: '13700137003',
-      contractType: 'REFERRAL',
-      amount: 85000.00,
-      submitDate: '2024-03-20',
-      reviewer: '张主任',
-      status: 'PENDING',
-      testRequirements: '特殊染色、分子病理检测',
-      remarks: ''
-    },
-    {
-      id: 4,
-      contractNo: 'CTR-2024-004',
-      projectName: '皮肤淋巴瘤FISH检测',
-      customerName: '中国医学科学院皮肤病医院',
-      contactPerson: '陈主任',
-      contactPhone: '13600136004',
-      contactEmail: 'chen@derma.cn',
-      contractType: 'SPECIAL',
-      amount: 120000.00,
-      submitDate: '2024-03-22',
-      startDate: '2024-05-01',
-      endDate: '2024-12-31',
-      reviewer: '赵技术主管',
-      status: 'REJECTED',
-      testRequirements: 'FISH检测、基因重排分析',
-      reviewComments: '当前设备不支持该项检测，建议转送其他机构',
-      remarks: '设备能力不足'
-    },
-    {
-      id: 5,
-      contractNo: 'CTR-2024-005',
-      projectName: '妇科细胞学筛查项目',
-      customerName: '广州市妇幼保健院',
-      contactPerson: '刘科长',
-      contactPhone: '13500135005',
-      contractType: 'ROUTINE',
-      amount: 95000.00,
-      submitDate: '2024-03-25',
-      startDate: '2024-04-20',
-      endDate: '2024-10-19',
-      reviewer: '李副主任',
-      status: 'APPROVED',
-      testRequirements: 'TCT细胞学检测、HPV分型检测',
-      reviewComments: '常规项目，能力满足，同意',
-      remarks: ''
-    },
-    {
-      id: 6,
-      contractNo: 'CTR-2024-006',
-      projectName: '胃癌HER2检测',
-      customerName: '四川大学华西医院',
-      contactPerson: '周主任',
-      contactPhone: '13400134006',
-      contactEmail: 'zhou@scu.edu.cn',
-      contractType: 'SPECIAL',
-      amount: 68000.00,
-      submitDate: '2024-03-28',
-      startDate: '2024-04-10',
-      endDate: '2025-04-09',
-      reviewer: '赵技术主管',
-      status: 'APPROVED',
-      testRequirements: '免疫组化HER2检测、FISH验证',
-      reviewComments: '技术能力符合要求',
-      remarks: ''
-    },
-    {
-      id: 7,
-      contractNo: 'CTR-2024-007',
-      projectName: '淋巴瘤分型检测',
-      customerName: '浙江大学医学院附属第一医院',
-      contactPerson: '吴教授',
-      contactPhone: '13300133007',
-      contractType: 'SPECIAL',
-      amount: 175000.00,
-      submitDate: '2024-04-01',
-      reviewer: '王质量主管',
-      status: 'PENDING',
-      testRequirements: '流式细胞术、免疫组化、分子检测',
-      remarks: '等待客户补充样本要求说明'
-    },
-    {
-      id: 8,
-      contractNo: 'CTR-2024-008',
-      projectName: '前列腺癌基因检测',
-      customerName: '中山大学肿瘤防治中心',
-      contactPerson: '郑主任',
-      contactPhone: '13200132008',
-      contactEmail: 'zheng@sysucc.org.cn',
-      contractType: 'RESEARCH',
-      amount: 320000.00,
-      submitDate: '2024-04-05',
-      startDate: '2024-05-01',
-      endDate: '2026-04-30',
-      reviewer: '张主任',
-      status: 'IN_REVIEW',
-      testRequirements: '多基因panel检测、生物信息学分析',
-      reviewComments: '正在评估数据安全和伦理合规性',
-      remarks: '科研合作项目，需伦理委员会审批'
-    },
-    {
-      id: 9,
-      contractNo: 'CTR-2024-009',
-      projectName: '甲状腺细针穿刺细胞学',
-      customerName: '山东大学齐鲁医院',
-      contactPerson: '孙主任',
-      contactPhone: '13100131009',
-      contractType: 'ROUTINE',
-      amount: 56000.00,
-      submitDate: '2024-04-08',
-      startDate: '2024-04-15',
-      endDate: '2024-12-31',
-      reviewer: '李副主任',
-      status: 'APPROVED',
-      testRequirements: '细胞学涂片、液基细胞学',
-      reviewComments: '常规项目，同意签订',
-      remarks: ''
-    },
-    {
-      id: 10,
-      contractNo: 'CTR-2024-010',
-      projectName: '肺腺癌ALK检测',
-      customerName: '复旦大学附属肿瘤医院',
-      contactPerson: '钱教授',
-      contactPhone: '13000130010',
-      contactEmail: 'qian@fudan.edu.cn',
-      contractType: 'SPECIAL',
-      amount: 145000.00,
-      submitDate: '2024-04-10',
-      startDate: '2024-05-01',
-      endDate: '2025-04-30',
-      reviewer: '赵技术主管',
-      status: 'APPROVED',
-      testRequirements: 'Ventana ALK(D5F3)检测、FISH验证',
-      reviewComments: '技术能力满足，同意',
-      remarks: ''
-    },
-    {
-      id: 11,
-      contractNo: 'CTR-2024-011',
-      projectName: '结直肠癌MSI检测',
-      customerName: '南京医科大学第一附属医院',
-      contactPerson: '冯主任',
-      contactPhone: '12900129011',
-      contractType: 'SPECIAL',
-      amount: 78000.00,
-      submitDate: '2024-04-12',
-      reviewer: '王质量主管',
-      status: 'PENDING',
-      testRequirements: '免疫组化MMR蛋白检测、PCR-MSI检测',
-      remarks: '等待质控方案确认'
-    },
-    {
-      id: 12,
-      contractNo: 'CTR-2024-012',
-      projectName: '乳腺癌21基因检测',
-      customerName: '天津医科大学肿瘤医院',
-      contactPerson: '卫主任',
-      contactPhone: '12800128012',
-      contactEmail: 'wei@tjmuch.com',
-      contractType: 'REFERRAL',
-      amount: 210000.00,
-      submitDate: '2024-04-15',
-      reviewer: '张主任',
-      status: 'CANCELLED',
-      testRequirements: 'Oncotype DX检测',
-      reviewComments: '客户取消委托',
-      remarks: '客户已通知取消'
-    }
-  ]
-  return mockData
-}
-
-// ==================== 方法 ====================
-// 初始化数据
-const initData = () => {
-  const allData = generateMockData()
-  contractList.value = allData.slice((pagination.current - 1) * pagination.size, pagination.current * pagination.size)
-  pagination.total = allData.length
-  updateStatistics(allData)
-}
-
-// 更新统计数据
-const updateStatistics = (data: ContractReview[]) => {
-  statistics.total = data.length
-  statistics.pending = data.filter(item => item.status === 'PENDING').length
-  statistics.approved = data.filter(item => item.status === 'APPROVED').length
-  statistics.rejected = data.filter(item => item.status === 'REJECTED').length
-}
-
-// 获取状态类型
-const getStatusType = (status: string): string => {
-  const typeMap: Record<string, string> = {
-    'PENDING': 'warning',
-    'IN_REVIEW': 'primary',
-    'APPROVED': 'success',
-    'REJECTED': 'danger',
-    'CANCELLED': 'info'
-  }
-  return typeMap[status] || 'info'
-}
-
-// 获取合同类型类型
-const getContractTypeType = (type: string): string => {
-  const typeMap: Record<string, string> = {
-    'ROUTINE': 'success',
-    'SPECIAL': 'warning',
-    'REFERRAL': 'primary',
-    'RESEARCH': 'danger'
-  }
-  return typeMap[type] || 'info'
-}
-
-// 格式化金额
-const formatAmount = (amount: number): string => {
-  return amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-// 搜索
-const handleSearch = () => {
-  pagination.current = 1
-  filterData()
-}
-
-// 重置
-const handleReset = () => {
-  searchForm.keyword = ''
-  searchForm.status = ''
-  searchForm.contractType = ''
-  searchForm.dateRange = []
-  pagination.current = 1
-  initData()
-}
-
-// 筛选数据
-const filterData = () => {
-  let allData = generateMockData()
-  
-  if (searchForm.keyword) {
-    const keyword = searchForm.keyword.toLowerCase()
-    allData = allData.filter(item => 
-      item.contractNo.toLowerCase().includes(keyword) ||
-      item.projectName.toLowerCase().includes(keyword) ||
-      item.customerName.toLowerCase().includes(keyword)
-    )
-  }
-  
-  if (searchForm.status) {
-    allData = allData.filter(item => item.status === searchForm.status)
-  }
-  
-  if (searchForm.contractType) {
-    allData = allData.filter(item => item.contractType === searchForm.contractType)
-  }
-  
-  if (searchForm.dateRange && searchForm.dateRange.length === 2) {
-    allData = allData.filter(item => 
-      item.submitDate >= searchForm.dateRange[0] && 
-      item.submitDate <= searchForm.dateRange[1]
-    )
-  }
-  
-  pagination.total = allData.length
-  contractList.value = allData.slice((pagination.current - 1) * pagination.size, pagination.current * pagination.size)
-  updateStatistics(allData)
-}
-
-// 刷新数据
-const refreshData = () => {
-  loading.value = true
-  setTimeout(() => {
-    filterData()
-    loading.value = false
-    ElMessage.success('数据已刷新')
-  }, 500)
-}
-
-// 分页大小变化
-const handleSizeChange = (size: number) => {
-  pagination.size = size
-  filterData()
-}
-
-// 页码变化
-const handleCurrentChange = (page: number) => {
-  pagination.current = page
-  filterData()
-}
-
-// 打开新增弹窗
-const openAddModal = () => {
-  isEdit.value = false
-  dialogTitle.value = '新增合同评审'
-  resetForm()
-  dialogVisible.value = true
-}
-
-// 打开编辑弹窗
-const openEditModal = (row: ContractReview) => {
-  isEdit.value = true
-  dialogTitle.value = '编辑合同评审'
-  Object.assign(formData, row)
-  dialogVisible.value = true
-}
-
-// 重置表单
-const resetForm = () => {
-  Object.assign(formData, {
-    contractNo: '',
-    projectName: '',
-    customerName: '',
-    contactPerson: '',
-    contactPhone: '',
-    contactEmail: '',
-    contractType: 'ROUTINE',
-    amount: 0,
-    submitDate: '',
-    startDate: '',
-    endDate: '',
-    reviewer: '',
-    status: 'PENDING',
-    testRequirements: '',
-    reviewComments: '',
-    remarks: ''
-  })
-}
-
-// 提交表单
-const handleSubmit = async () => {
-  if (!formRef.value) return
-  
-  await formRef.value.validate((valid) => {
-    if (valid) {
-      submitLoading.value = true
-      setTimeout(() => {
-        if (isEdit.value && formData.id) {
-          const index = contractList.value.findIndex(item => item.id === formData.id)
-          if (index > -1) {
-            contractList.value[index] = { ...contractList.value[index], ...formData } as ContractReview
-          }
-          ElMessage.success('修改成功')
-        } else {
-          const newContract: ContractReview = {
-            id: Date.now(),
-            ...formData as ContractReview
-          }
-          contractList.value.unshift(newContract)
-          pagination.total++
-          statistics.total++
-          if (newContract.status === 'PENDING') statistics.pending++
-          else if (newContract.status === 'APPROVED') statistics.approved++
-          else if (newContract.status === 'REJECTED') statistics.rejected++
-          ElMessage.success('新增成功')
-        }
-        submitLoading.value = false
-        dialogVisible.value = false
-      }, 500)
-    }
-  })
-}
-
-// 查看详情
-const viewDetail = (row: ContractReview) => {
-  currentRow.value = row
-  detailVisible.value = true
-}
-
-// 从详情编辑
-const editFromDetail = () => {
-  if (currentRow.value) {
-    detailVisible.value = false
-    openEditModal(currentRow.value)
-  }
-}
-
-// 删除
-const handleDelete = (row: ContractReview) => {
-  ElMessageBox.confirm(
-    `确定要删除合同 "${row.contractNo}" 吗？此操作不可恢复。`,
-    '确认删除',
-    {
-      confirmButtonText: '确定删除',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
-  ).then(() => {
-    const index = contractList.value.findIndex(item => item.id === row.id)
-    if (index > -1) {
-      contractList.value.splice(index, 1)
-      pagination.total--
-      statistics.total--
-      if (row.status === 'PENDING') statistics.pending--
-      else if (row.status === 'APPROVED') statistics.approved--
-      else if (row.status === 'REJECTED') statistics.rejected--
-      ElMessage.success('删除成功')
-    }
-  }).catch(() => {
-    // 取消删除
-  })
-}
-
-// 导出数据
-const exportData = (type: string) => {
-  ElMessage.success(`正在导出${type === 'excel' ? 'Excel' : 'PDF'}格式数据...`)
-}
-
-// ==================== 生命周期 ====================
 onMounted(() => {
   initData()
 })
@@ -1106,17 +549,17 @@ onMounted(() => {
 <style scoped lang="scss">
 .contract-review-management-page {
   min-height: 100vh;
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 
   // 页面头部 - 紫色渐变
   .page-header {
-    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
     color: white;
     padding: 1.5rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 6px -1px rgba(90, 103, 216, 0.3);
+    box-shadow: 0 4px 6px -1px rgba(var(--medical-blue-rgb), 0.3);
 
     .header-left {
       h3 {
@@ -1153,14 +596,14 @@ onMounted(() => {
       
       &:hover {
         background: rgba(255, 255, 255, 0.95);
-        color: #6b46c1;
+        color: var(--medical-blue);
         border-color: white;
       }
     }
 
     .btn-action {
       background: #ffffff;
-      color: #6b46c1;
+      color: var(--medical-blue);
       border: none;
       font-weight: 500;
       transition: all 0.3s ease;
@@ -1175,12 +618,12 @@ onMounted(() => {
 
   // CNAS条款提示
   .alert-clause {
-    background: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
-    border: 1px solid #c7b8f8;
+    background: linear-gradient(135deg, #e0f2fe 0%, #b3e5fc 100%);
+    border: 1px solid #7dd3fc;
     border-radius: 8px;
     
     :deep(.el-alert__title) {
-      color: #5a67d8;
+      color: var(--medical-blue);
       font-size: 0.95rem;
     }
   }
@@ -1237,13 +680,13 @@ onMounted(() => {
 
     // 主色调（紫色）
     &.stat-primary {
-      border-left-color: #5a67d8;
+      border-left-color: var(--medical-blue);
       .stat-icon {
-        background: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
-        color: #5a67d8;
+        background: linear-gradient(135deg, #e0f2fe 0%, #b3e5fc 100%);
+        color: var(--medical-blue);
       }
       .stat-value {
-        color: #5a67d8;
+        color: var(--medical-blue);
       }
     }
 
@@ -1289,7 +732,7 @@ onMounted(() => {
     border-radius: 12px;
     
     :deep(.el-card__header) {
-      background: #f8fafc;
+      background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
       border-bottom: 1px solid #e2e8f0;
       padding: 1rem 1.25rem;
     }
@@ -1308,7 +751,7 @@ onMounted(() => {
     border-radius: 12px;
     
     :deep(.el-card__header) {
-      background: #f8fafc;
+      background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
       border-bottom: 1px solid #e2e8f0;
       padding: 1rem 1.25rem;
     }
@@ -1332,7 +775,7 @@ onMounted(() => {
   // 现代表格样式
   .table-modern {
     :deep(th) {
-      background: #f1f5f9 !important;
+      background: #f0f9ff !important;
       color: #475569;
       font-weight: 600;
       padding: 12px 16px;
@@ -1340,6 +783,7 @@ onMounted(() => {
     
     :deep(td) {
       padding: 12px 16px;
+      white-space: nowrap;
     }
     
     :deep(.el-table__row) {
@@ -1347,6 +791,31 @@ onMounted(() => {
       
       &:hover {
         background-color: #f8fafc !important;
+      }
+    }
+    
+    // 防止表格内容换行
+    :deep(.el-table__cell) {
+      white-space: nowrap;
+      
+      .cell {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
+    
+    // 操作列按钮不换行
+    :deep(td:last-child .cell) {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      
+      .el-button {
+        white-space: nowrap;
+        flex-shrink: 0;
       }
     }
 
@@ -1372,7 +841,7 @@ onMounted(() => {
     overflow: hidden;
     
     .el-dialog__header {
-      background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+      background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
       margin: 0;
       padding: 1.25rem 1.5rem;
       
@@ -1411,7 +880,7 @@ onMounted(() => {
     align-items: center;
     gap: 6px;
     font-weight: 600;
-    color: #5a67d8;
+    color: var(--medical-blue);
     background: white;
     padding: 0 12px;
     

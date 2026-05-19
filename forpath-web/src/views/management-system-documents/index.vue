@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="management-system-documents">
     <!-- Purple Gradient Header -->
     <div class="page-header purple-gradient">
@@ -438,466 +438,84 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { onMounted } from 'vue'
 import {
   DocumentChecked, ArrowLeft, Plus, InfoFilled, Collection,
   Notebook, FolderOpened, Reading, Grid, Document, DocumentCopy,
   List, Link, FolderChecked, Files, EditPen, ArrowRight,
-  Edit, View
+  Edit
 } from '@element-plus/icons-vue'
+import { useManagementDocuments } from './composables/useManagementDocuments'
+import request from '@/utils/request'
 
-const router = useRouter()
+const {
+  statistics,
+  qualityManualDocs,
+  procedureDocs,
+  instructionDocs,
+  recordDocs,
+  completionRate,
+  dialogVisible,
+  detailDialogVisible,
+  isEditing,
+  currentDocument,
+  formRef,
+  formData,
+  formRules,
+  progressColors,
+  getStatusLabel,
+  getStatusType,
+  getLevelLabel,
+  getLevelType,
+  initMockData,
+  openAddDocumentModal,
+  addDocument,
+  editDocument,
+  viewDocument,
+  goToEditor,
+  saveDocument
+} = useManagementDocuments(saveToBackend)
 
-// Mock data storage key
-const MOCK_DATA_KEY = 'mockManagementSystemDocuments'
-
-// Statistics
-const statistics = reactive({
-  total: 0,
-  published: 0,
-  draft: 0,
-  revising: 0,
-  obsolete: 0
-})
-
-// Progress bar colors
-const progressColors = [
-  { color: '#f56c6c', percentage: 20 },
-  { color: '#e6a23c', percentage: 40 },
-  { color: '#5cb87a', percentage: 60 },
-  { color: '#1989fa', percentage: 80 },
-  { color: '#6f7ad3', percentage: 100 }
-]
-
-// Document list
-const documentList = ref<Document[]>([])
-
-// Computed document lists by level
-const qualityManualDocs = computed(() => documentList.value.filter(d => d.type === 'quality_manual'))
-const procedureDocs = computed(() => documentList.value.filter(d => d.type === 'procedure'))
-const instructionDocs = computed(() => documentList.value.filter(d => d.type === 'instruction'))
-const recordDocs = computed(() => documentList.value.filter(d => d.type === 'record'))
-
-// Completion rate
-const completionRate = computed(() => {
-  if (statistics.total === 0) return 0
-  return Math.round((statistics.published / statistics.total) * 100)
-})
-
-// Dialog control
-const dialogVisible = ref(false)
-const detailDialogVisible = ref(false)
-const isEditing = ref(false)
-const currentDocument = ref<Document | null>(null)
-const formRef = ref()
-
-// Form data
-const formData = reactive({
-  id: '',
-  code: '',
-  name: '',
-  type: 'quality_manual',
-  version: 'V1.0',
-  status: 'draft',
-  effectiveDate: '',
-  isoClause: '',
-  owner: '',
-  summary: ''
-})
-
-// Form rules
-const formRules = {
-  code: [{ required: true, message: '请输入文件编号', trigger: 'blur' }],
-  name: [{ required: true, message: '请输入文件名称', trigger: 'blur' }],
-  type: [{ required: true, message: '请选择文件层级', trigger: 'change' }],
-  status: [{ required: true, message: '请选择文件状态', trigger: 'change' }]
-}
-
-// Type definitions
-interface Document {
-  id: string
-  code: string
-  name: string
-  type: 'quality_manual' | 'procedure' | 'instruction' | 'record'
-  version: string
-  status: 'published' | 'draft' | 'revising' | 'obsolete'
-  effectiveDate: string
-  isoClause: string
-  owner: string
-  summary: string
-  createTime: string
-  updateTime: string
-}
-
-// Status mappings
-const getStatusLabel = (status: string) => {
-  const map: Record<string, string> = {
-    published: '已发布',
-    draft: '草稿',
-    revising: '修订中',
-    obsolete: '已作废'
-  }
-  return map[status] || status
-}
-
-const getStatusType = (status: string) => {
-  const map: Record<string, any> = {
-    published: 'success',
-    draft: 'warning',
-    revising: 'primary',
-    obsolete: 'danger'
-  }
-  return map[status] || 'info'
-}
-
-// Level mappings
-const getLevelLabel = (type: string) => {
-  const map: Record<string, string> = {
-    quality_manual: '质量手册',
-    procedure: '程序文件',
-    instruction: '作业指导书',
-    record: '记录表单'
-  }
-  return map[type] || type
-}
-
-const getLevelType = (type: string) => {
-  const map: Record<string, any> = {
-    quality_manual: 'primary',
-    procedure: 'success',
-    instruction: 'warning',
-    record: 'info'
-  }
-  return map[type] || 'info'
-}
-
-// Initialize mock data
-const initMockData = () => {
-  const stored = localStorage.getItem(MOCK_DATA_KEY)
-  if (stored) {
-    documentList.value = JSON.parse(stored)
-  } else {
-    // Default mock data
-    const now = new Date()
-    const formatDate = (date: Date) => date.toISOString().split('T')[0]
-    const formatDateTime = (date: Date) => date.toISOString().replace('T', ' ').substring(0, 19)
-    
-    documentList.value = [
-      {
-        id: 'DOC001',
-        code: 'QM-01',
-        name: '病理科质量手册',
-        type: 'quality_manual',
-        version: 'V3.2',
-        status: 'published',
-        effectiveDate: '2026-01-01',
-        isoClause: '4.0',
-        owner: '质量负责人',
-        summary: '病理科质量管理体系的纲领性文件，描述质量管理体系的整体架构和要求',
-        createTime: formatDateTime(new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC002',
-        code: 'QP-01',
-        name: '文件控制程序',
-        type: 'procedure',
-        version: 'V2.1',
-        status: 'published',
-        effectiveDate: '2025-12-01',
-        isoClause: '7.5',
-        owner: '文件管理员',
-        summary: '规范文件的编制、审批、发放、更新和废止流程',
-        createTime: formatDateTime(new Date(now.getTime() - 80 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC003',
-        code: 'QP-02',
-        name: '记录控制程序',
-        type: 'procedure',
-        version: 'V2.0',
-        status: 'published',
-        effectiveDate: '2025-12-01',
-        isoClause: '7.6',
-        owner: '质量管理员',
-        summary: '规范记录的标识、存储、保护、检索和处置',
-        createTime: formatDateTime(new Date(now.getTime() - 75 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC004',
-        code: 'QP-03',
-        name: '内部审核程序',
-        type: 'procedure',
-        version: 'V1.9',
-        status: 'revising',
-        effectiveDate: '2025-10-15',
-        isoClause: '8.8',
-        owner: '内审组长',
-        summary: '内部质量管理体系审核的组织和实施流程',
-        createTime: formatDateTime(new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC005',
-        code: 'QP-04',
-        name: '管理评审程序',
-        type: 'procedure',
-        version: 'V2.0',
-        status: 'published',
-        effectiveDate: '2025-11-01',
-        isoClause: '8.9',
-        owner: '质量负责人',
-        summary: '管理评审的组织、实施和跟踪流程',
-        createTime: formatDateTime(new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 10 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC006',
-        code: 'WI-01',
-        name: '常规组织切片作业指导书',
-        type: 'instruction',
-        version: 'V1.5',
-        status: 'published',
-        effectiveDate: '2025-11-01',
-        isoClause: '7.2',
-        owner: '技术负责人',
-        summary: '规范组织切片制作的标准操作流程',
-        createTime: formatDateTime(new Date(now.getTime() - 50 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 8 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC007',
-        code: 'WI-02',
-        name: 'HE染色操作规程',
-        type: 'instruction',
-        version: 'V2.0',
-        status: 'draft',
-        effectiveDate: '',
-        isoClause: '7.2',
-        owner: '染色技师',
-        summary: 'HE染色的标准操作步骤和质量控制要求',
-        createTime: formatDateTime(new Date(now.getTime() - 40 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC008',
-        code: 'WI-03',
-        name: '免疫组化检测规程',
-        type: 'instruction',
-        version: 'V1.0',
-        status: 'draft',
-        effectiveDate: '',
-        isoClause: '7.2',
-        owner: '免疫组化技师',
-        summary: '免疫组化检测的标准操作流程和判读标准',
-        createTime: formatDateTime(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC009',
-        code: 'QR-01',
-        name: '室内质控记录表',
-        type: 'record',
-        version: 'V1.0',
-        status: 'published',
-        effectiveDate: '2025-10-01',
-        isoClause: '7.3.7',
-        owner: '质控员',
-        summary: '每日室内质控数据记录表单',
-        createTime: formatDateTime(new Date(now.getTime() - 85 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 85 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC010',
-        code: 'QR-02',
-        name: '设备维护保养记录',
-        type: 'record',
-        version: 'V1.0',
-        status: 'published',
-        effectiveDate: '2025-10-01',
-        isoClause: '6.4',
-        owner: '设备管理员',
-        summary: '设备日常维护、保养、校准记录表单',
-        createTime: formatDateTime(new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 70 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC011',
-        code: 'QR-03',
-        name: '标本接收登记表',
-        type: 'record',
-        version: 'V2.0',
-        status: 'revising',
-        effectiveDate: '',
-        isoClause: '7.2',
-        owner: '标本接收员',
-        summary: '标本接收登记记录表单',
-        createTime: formatDateTime(new Date(now.getTime() - 20 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000))
-      },
-      {
-        id: 'DOC012',
-        code: 'QM-00',
-        name: '旧版质量手册',
-        type: 'quality_manual',
-        version: 'V2.0',
-        status: 'obsolete',
-        effectiveDate: '2025-12-31',
-        isoClause: '4.0',
-        owner: '质量负责人',
-        summary: '已废止的旧版质量手册，仅作参考保留',
-        createTime: formatDateTime(new Date(now.getTime() - 300 * 24 * 60 * 60 * 1000)),
-        updateTime: formatDateTime(new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000))
-      }
-    ]
-    localStorage.setItem(MOCK_DATA_KEY, JSON.stringify(documentList.value))
-  }
-  updateStatistics()
-}
-
-// Update statistics
-const updateStatistics = () => {
-  const list = documentList.value
-  statistics.total = list.length
-  statistics.published = list.filter(d => d.status === 'published').length
-  statistics.draft = list.filter(d => d.status === 'draft').length
-  statistics.revising = list.filter(d => d.status === 'revising').length
-  statistics.obsolete = list.filter(d => d.status === 'obsolete').length
-}
-
-// Open add document modal
-const openAddDocumentModal = () => {
-  isEditing.value = false
-  Object.assign(formData, {
-    id: '',
-    code: '',
-    name: '',
-    type: 'quality_manual',
-    version: 'V1.0',
-    status: 'draft',
-    effectiveDate: '',
-    isoClause: '',
-    owner: '',
-    summary: ''
-  })
-  dialogVisible.value = true
-}
-
-// Add document with type
-const addDocument = (type: string) => {
-  isEditing.value = false
-  Object.assign(formData, {
-    id: '',
-    code: '',
-    name: '',
-    type: type,
-    version: 'V1.0',
-    status: 'draft',
-    effectiveDate: '',
-    isoClause: '',
-    owner: '',
-    summary: ''
-  })
-  dialogVisible.value = true
-}
-
-// Edit document
-const editDocument = (doc: Document) => {
-  isEditing.value = true
-  currentDocument.value = doc
-  Object.assign(formData, { ...doc })
-  dialogVisible.value = true
-}
-
-// View document
-const viewDocument = (doc: Document) => {
-  currentDocument.value = doc
-  detailDialogVisible.value = true
-}
-
-// Go to editor
-const goToEditor = (doc: Document | null) => {
-  if (!doc) return
-  detailDialogVisible.value = false
-  router.push(`/document/editor?id=${doc.id}`)
-}
-
-// Save document
-const saveDocument = async () => {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
-  
-  const now = new Date()
-  const formatDateTime = (date: Date) => date.toISOString().replace('T', ' ').substring(0, 19)
-  
-  const stored = JSON.parse(localStorage.getItem(MOCK_DATA_KEY) || '[]')
-  
-  if (isEditing.value && currentDocument.value) {
-    const index = stored.findIndex((d: Document) => d.id === currentDocument.value?.id)
-    if (index !== -1) {
-      stored[index] = {
-        ...stored[index],
-        ...formData,
-        updateTime: formatDateTime(now)
-      }
-      ElMessage.success('文件更新成功')
+const loadData = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/management-system-documents')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      documentList.value = res.data
+    } else {
+      initMockData()
     }
-  } else {
-    const newId = 'DOC' + String(stored.length + 1).padStart(3, '0')
-    stored.unshift({
-      ...formData,
-      id: newId,
-      createTime: formatDateTime(now),
-      updateTime: formatDateTime(now)
-    })
-    ElMessage.success('文件创建成功')
+  } catch (e) {
+    initMockData()
   }
-  
-  localStorage.setItem(MOCK_DATA_KEY, JSON.stringify(stored))
-  documentList.value = stored
-  updateStatistics()
-  dialogVisible.value = false
 }
 
-// Delete document
-const deleteDocument = (doc: Document) => {
-  ElMessageBox.confirm(
-    `确定要删除文件 "${doc.name}" 吗？`,
-    '确认删除',
-    { type: 'warning' }
-  ).then(() => {
-    const stored = JSON.parse(localStorage.getItem(MOCK_DATA_KEY) || '[]')
-    const filtered = stored.filter((d: Document) => d.id !== doc.id)
-    localStorage.setItem(MOCK_DATA_KEY, JSON.stringify(filtered))
-    documentList.value = filtered
-    updateStatistics()
-    ElMessage.success('删除成功')
-  }).catch(() => {})
+async function saveToBackend() {
+  try {
+    await request.post('/internal/page-data/management-system-documents', documentList.value)
+  } catch (e) {
+    console.error('保存数据失败', e)
+  }
 }
 
 onMounted(() => {
-  initMockData()
+  loadData()
 })
 </script>
 
 <style scoped lang="scss">
-// Purple theme colors
-$primary-color: #6b46c1;
-$primary-light: #8b5cf6;
-$primary-dark: #5a67d8;
+// Medical Tech Blue theme colors
+$primary-color: var(--medical-blue);
+$primary-light: var(--medical-blue-light);
+$primary-dark: #005a8c;
 $success-color: #22c55e;
 $warning-color: #f59e0b;
 $info-color: #06b6d4;
 $danger-color: #ef4444;
-$bg-color: #f8fafc;
+$bg-color: #f0f5f9;
 
 .management-system-documents {
   min-height: 100vh;
-  background: $bg-color;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 }
 
 // Purple gradient header
@@ -909,7 +527,7 @@ $bg-color: #f8fafc;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
 
   &.purple-gradient {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   }
 
   .header-left {
@@ -954,18 +572,18 @@ $bg-color: #f8fafc;
         color: white;
 
         &:hover {
-          background: white;
-          color: $primary-dark;
+          background: rgba(255, 255, 255, 0.95);
+          color: var(--medical-blue);
         }
       }
 
       &.el-button--primary {
-        background: white;
-        border-color: white;
-        color: $primary-dark;
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+        border-color: transparent;
+        color: white;
 
         &:hover {
-          background: rgba(255, 255, 255, 0.9);
+          background: linear-gradient(135deg, #005a8c 0%, #0096c7 100%);
         }
       }
     }
@@ -1007,7 +625,7 @@ $bg-color: #f8fafc;
   border-left: 4px solid;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
   transition: all 0.3s ease;
-
+  
   &:hover {
     transform: translateY(-3px);
     box-shadow: 0 8px 20px rgba(0,0,0,0.12);

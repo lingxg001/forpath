@@ -1,7 +1,7 @@
 package com.forpath.service;
 
+import com.forpath.constants.FeatureConstants;
 import com.forpath.entity.Feature;
-import com.forpath.entity.LicenseFeature;
 import com.forpath.entity.Role;
 import com.forpath.entity.RoleFeature;
 import com.forpath.enums.LicenseType;
@@ -157,9 +157,21 @@ public class FeatureService {
         // 先删除原有权限
         roleFeatureRepository.deleteByRoleId(roleId);
         
-        // 添加新权限
+        // 添加新权限（内联实现，避免同类自调用导致事务注解失效）
         for (Long featureId : featureIds) {
-            assignRoleFeature(roleId, featureId);
+            if (!roleFeatureRepository.existsByRoleIdAndFeatureIdAndIsEnabledTrue(roleId, featureId)) {
+                RoleFeature roleFeature = new RoleFeature();
+                Role role = new Role();
+                role.setId(roleId);
+                roleFeature.setRole(role);
+                
+                Feature feature = new Feature();
+                feature.setId(featureId);
+                roleFeature.setFeature(feature);
+                roleFeature.setIsEnabled(true);
+                
+                roleFeatureRepository.save(roleFeature);
+            }
         }
     }
     
@@ -169,33 +181,33 @@ public class FeatureService {
     @Transactional
     public void initDefaultFeatures() {
         // 基础功能
-        createFeatureIfNotExists("DASHBOARD", "工作台", "basic", "首页仪表盘", "House", 1);
-        createFeatureIfNotExists("PERSONNEL_MANAGEMENT", "人员管理", "basic", "人员档案管理", "User", 2);
-        createFeatureIfNotExists("EQUIPMENT_MANAGEMENT", "设备管理", "basic", "设备台账管理", "Box", 3);
-        createFeatureIfNotExists("SPECIMEN_MANAGEMENT", "标本管理", "basic", "标本流程管理", "Folder", 4);
-        
+        createFeatureIfNotExists(FeatureConstants.DASHBOARD, "工作台", "basic", "首页仪表盘", "House", 1);
+        createFeatureIfNotExists(FeatureConstants.PERSONNEL_MANAGEMENT, "人员管理", "basic", "人员档案管理", "User", 2);
+        createFeatureIfNotExists(FeatureConstants.EQUIPMENT_MANAGEMENT, "设备管理", "basic", "设备台账管理", "Box", 3);
+        createFeatureIfNotExists(FeatureConstants.SPECIMEN_MANAGEMENT, "标本管理", "basic", "标本流程管理", "Folder", 4);
+
         // 质量管理功能
-        createFeatureIfNotExists("QUALITY_CONTROL", "质控管理", "quality", "质量控制管理", "Trend", 10);
-        createFeatureIfNotExists("NONCONFORMITY", "不符合项", "quality", "不符合项管理", "Warning", 11);
-        createFeatureIfNotExists("CORRECTIVE_ACTION", "纠正措施", "quality", "纠正措施管理", "CircleCheck", 12);
-        createFeatureIfNotExists("INTERNAL_AUDIT", "内部审核", "quality", "内部审核管理", "Search", 13);
-        
+        createFeatureIfNotExists(FeatureConstants.QUALITY_CONTROL, "质控管理", "quality", "质量控制管理", "Trend", 10);
+        createFeatureIfNotExists(FeatureConstants.NONCONFORMITY, "不符合项", "quality", "不符合项管理", "Warning", 11);
+        createFeatureIfNotExists(FeatureConstants.CORRECTIVE_ACTION, "纠正措施", "quality", "纠正措施管理", "CircleCheck", 12);
+        createFeatureIfNotExists(FeatureConstants.INTERNAL_AUDIT, "内部审核", "quality", "内部审核管理", "Search", 13);
+
         // 文档管理功能
-        createFeatureIfNotExists("DOCUMENT_MANAGEMENT", "文档管理", "document", "体系文件管理", "Document", 20);
-        createFeatureIfNotExists("DOCUMENT_HIERARCHY", "文件层级", "document", "文件体系构建", "FolderOpened", 21);
-        createFeatureIfNotExists("RECORD_CONTROL", "记录控制", "document", "记录管理", "Files", 22);
-        
+        createFeatureIfNotExists(FeatureConstants.DOCUMENT_MANAGEMENT, "文档管理", "document", "体系文件管理", "Document", 20);
+        createFeatureIfNotExists(FeatureConstants.DOCUMENT_HIERARCHY, "文件层级", "document", "文件体系构建", "FolderOpened", 21);
+        createFeatureIfNotExists(FeatureConstants.RECORD_CONTROL, "记录控制", "document", "记录管理", "Files", 22);
+
         // ISO15189 功能
-        createFeatureIfNotExists("ISO15189_WIZARD", "ISO15189向导", "iso", "ISO15189实施向导", "Guide", 30);
-        createFeatureIfNotExists("LEGAL_ENTITY", "法律实体", "iso", "法律实体管理", "OfficeBuilding", 31);
-        createFeatureIfNotExists("LAB_DIRECTOR", "实验室主任", "iso", "实验室主任管理", "UserFilled", 32);
-        createFeatureIfNotExists("QUALITY_RESPONSIBILITY", "质量职责", "iso", "质量职责管理", "DocumentChecked", 33);
-        createFeatureIfNotExists("COMMUNICATION", "沟通机制", "iso", "沟通机制管理", "ChatDotRound", 34);
-        
+        createFeatureIfNotExists(FeatureConstants.ISO15189_WIZARD, "ISO15189向导", "iso", "ISO15189实施向导", "Guide", 30);
+        createFeatureIfNotExists(FeatureConstants.LEGAL_ENTITY, "法律实体", "iso", "法律实体管理", "OfficeBuilding", 31);
+        createFeatureIfNotExists(FeatureConstants.LAB_DIRECTOR, "实验室主任", "iso", "实验室主任管理", "UserFilled", 32);
+        createFeatureIfNotExists(FeatureConstants.QUALITY_RESPONSIBILITY, "质量职责", "iso", "质量职责管理", "DocumentChecked", 33);
+        createFeatureIfNotExists(FeatureConstants.COMMUNICATION, "沟通机制", "iso", "沟通机制管理", "ChatDotRound", 34);
+
         // 高级功能（专业版及以上）
-        createFeatureIfNotExists("ADVANCED_ANALYTICS", "高级分析", "advanced", "数据高级分析", "DataAnalysis", 50);
-        createFeatureIfNotExists("REPORT_ADVANCED", "高级报表", "advanced", "自定义报表", "Document", 51);
-        createFeatureIfNotExists("INTEGRATION_API", "API集成", "advanced", "第三方系统集成", "Connection", 52);
+        createFeatureIfNotExists(FeatureConstants.ADVANCED_ANALYTICS, "高级分析", "advanced", "数据高级分析", "DataAnalysis", 50);
+        createFeatureIfNotExists(FeatureConstants.REPORT_ADVANCED, "高级报表", "advanced", "自定义报表", "Document", 51);
+        createFeatureIfNotExists(FeatureConstants.INTEGRATION_API, "API集成", "advanced", "第三方系统集成", "Connection", 52);
     }
     
     private void createFeatureIfNotExists(String code, String name, String group, String desc, String icon, int sort) {

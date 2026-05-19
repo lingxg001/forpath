@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="nonconforming-results-page">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -86,7 +86,7 @@
           <el-col :xs="24" :sm="12" :md="5">
             <el-input
               v-model="searchForm.keyword"
-              placeholder="搜索样本号/检验项目/责任人..."
+              placeholder="搜索样本号/检测项目/责任人..."
               clearable
               @keyup.enter="handleSearch"
             >
@@ -194,7 +194,7 @@
               </el-link>
             </template>
           </el-table-column>
-          <el-table-column prop="testItem" label="检验项目" min-width="180" show-overflow-tooltip />
+          <el-table-column prop="testItem" label="检测项目" min-width="180" show-overflow-tooltip />
           <el-table-column prop="reasonType" label="不符合原因" width="120" align="center">
             <template #default="{ row }">
               <el-tag size="small" :type="getReasonTypeType(row.reasonType)">
@@ -286,8 +286,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="检验项目" prop="testItem">
-              <el-input v-model="formData.testItem" placeholder="请输入检验项目名称" />
+            <el-form-item label="检测项目" prop="testItem">
+              <el-input v-model="formData.testItem" placeholder="请输入检测项目名称" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -434,7 +434,7 @@
         <!-- 基本信息展示 -->
         <el-descriptions :column="2" border class="mb-4">
           <el-descriptions-item label="样本号">{{ currentRow.specimenNo }}</el-descriptions-item>
-          <el-descriptions-item label="检验项目">{{ currentRow.testItem }}</el-descriptions-item>
+          <el-descriptions-item label="检测项目">{{ currentRow.testItem }}</el-descriptions-item>
           <el-descriptions-item label="不符合原因">
             <el-tag size="small" :type="getReasonTypeType(currentRow.reasonType)">
               {{ reasonTypeLabels[currentRow.reasonType] }}
@@ -494,7 +494,7 @@
           </el-form-item>
           <el-form-item label="责任部门">
             <el-select v-model="correctiveForm.responsibleDept" placeholder="请选择责任部门" style="width: 100%">
-              <el-option label="检验科" value="检验科" />
+              <el-option label="病理科" value="病理科" />
               <el-option label="质控科" value="质控科" />
               <el-option label="设备科" value="设备科" />
               <el-option label="试剂科" value="试剂科" />
@@ -538,7 +538,7 @@
     >
       <el-descriptions :column="2" border v-if="currentRow">
         <el-descriptions-item label="样本号" :span="1">{{ currentRow.specimenNo }}</el-descriptions-item>
-        <el-descriptions-item label="检验项目" :span="1">{{ currentRow.testItem }}</el-descriptions-item>
+        <el-descriptions-item label="检测项目" :span="1">{{ currentRow.testItem }}</el-descriptions-item>
         <el-descriptions-item label="不符合原因" :span="1">
           <el-tag size="small" :type="getReasonTypeType(currentRow.reasonType)">
             {{ reasonTypeLabels[currentRow.reasonType] || currentRow.reasonType }}
@@ -577,9 +577,6 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
 import {
   CircleClose,
   ArrowLeft,
@@ -602,718 +599,64 @@ import {
   Pointer,
   EditPen
 } from '@element-plus/icons-vue'
+import { useNonconformingResults } from './composables/useNonconformingResults'
 
-// ==================== 类型定义 ====================
-interface NonconformingResult {
-  id: number
-  specimenNo: string
-  testItem: string
-  reasonType: 'SPECIMEN' | 'RESULT' | 'EQUIPMENT' | 'REAGENT' | 'OPERATION' | 'OTHER'
-  discoveryDate: string
-  responsiblePerson: string
-  severity: 'MINOR' | 'MODERATE' | 'SERIOUS' | 'CRITICAL'
-  status: 'PENDING' | 'INVESTIGATING' | 'INVESTIGATED' | 'CLOSED'
-  description?: string
-  impactScope?: string
-  initialAction?: string
-  rootCause?: string
-  correctiveAction?: string
-  investigator?: string
-  investigationDate?: string
-  responsibleDept?: string
-  dueDate?: string
-  verificationResult?: 'PENDING' | 'EFFECTIVE' | 'INEFFECTIVE'
-  reporter?: string
-  remarks?: string
-  createTime?: string
-  updateTime?: string
-}
-
-interface Statistics {
-  total: number
-  pending: number
-  investigating: number
-  closed: number
-}
-
-// ==================== 常量定义 ====================
-const statusLabels: Record<string, string> = {
-  'PENDING': '待处理',
-  'INVESTIGATING': '调查中',
-  'INVESTIGATED': '已调查',
-  'CLOSED': '已关闭'
-}
-
-const reasonTypeLabels: Record<string, string> = {
-  'SPECIMEN': '样本不合格',
-  'RESULT': '结果异常',
-  'EQUIPMENT': '设备故障',
-  'REAGENT': '试剂问题',
-  'OPERATION': '操作失误',
-  'OTHER': '其他原因'
-}
-
-const severityLabels: Record<string, string> = {
-  'MINOR': '轻微',
-  'MODERATE': '一般',
-  'SERIOUS': '严重',
-  'CRITICAL': '重大'
-}
-
-// ==================== 响应式数据 ====================
-const loading = ref(false)
-const submitLoading = ref(false)
-const investigationLoading = ref(false)
-const dialogVisible = ref(false)
-const detailVisible = ref(false)
-const investigationVisible = ref(false)
-const dialogTitle = ref('登记不符合项')
-const formRef = ref<FormInstance>()
-const currentRow = ref<NonconformingResult | null>(null)
-const isEdit = ref(false)
-
-// 统计数据
-const statistics = reactive<Statistics>({
-  total: 0,
-  pending: 0,
-  investigating: 0,
-  closed: 0
-})
-
-// 搜索表单
-const searchForm = reactive({
-  keyword: '',
-  status: '',
-  reasonType: '',
-  dateRange: [] as string[]
-})
-
-// 分页
-const pagination = reactive({
-  current: 1,
-  size: 10,
-  total: 0
-})
-
-// 表单数据
-const formData = reactive<Partial<NonconformingResult>>({
-  specimenNo: '',
-  testItem: '',
-  reasonType: 'SPECIMEN',
-  discoveryDate: '',
-  responsiblePerson: '',
-  severity: 'MODERATE',
-  status: 'PENDING',
-  description: '',
-  impactScope: '',
-  initialAction: '',
-  reporter: '当前用户',
-  remarks: ''
-})
-
-// 调查表单
-const investigationForm = reactive({
-  rootCause: '',
-  investigator: '',
-  investigationDate: ''
-})
-
-// 纠正措施表单
-const correctiveForm = reactive({
-  correctiveAction: '',
-  responsibleDept: '',
-  dueDate: '',
-  verificationResult: 'PENDING'
-})
-
-// 表单校验规则
-const formRules: FormRules = {
-  specimenNo: [
-    { required: true, message: '请输入样本号', trigger: 'blur' },
-    { min: 3, max: 50, message: '长度在 3 到 50 个字符', trigger: 'blur' }
-  ],
-  testItem: [
-    { required: true, message: '请输入检验项目', trigger: 'blur' }
-  ],
-  reasonType: [
-    { required: true, message: '请选择不符合原因', trigger: 'change' }
-  ],
-  discoveryDate: [
-    { required: true, message: '请选择发现日期', trigger: 'change' }
-  ],
-  responsiblePerson: [
-    { required: true, message: '请选择责任人', trigger: 'change' }
-  ],
-  severity: [
-    { required: true, message: '请选择严重程度', trigger: 'change' }
-  ],
-  status: [
-    { required: true, message: '请选择处理状态', trigger: 'change' }
-  ],
-  description: [
-    { required: true, message: '请输入不符合描述', trigger: 'blur' }
-  ]
-}
-
-// 数据列表
-const nonconformingList = ref<NonconformingResult[]>([])
-const allData = ref<NonconformingResult[]>([])
-
-// ==================== Mock数据 ====================
-const generateMockData = (): NonconformingResult[] => {
-  return [
-    {
-      id: 1,
-      specimenNo: 'PATH-2024-0156',
-      testItem: '胃黏膜活检病理检查',
-      reasonType: 'SPECIMEN',
-      discoveryDate: '2024-03-15',
-      responsiblePerson: '张技师',
-      severity: 'MODERATE',
-      status: 'CLOSED',
-      description: '样本固定不及时，导致组织自溶，影响诊断',
-      impactScope: '需重新采集样本，延误诊断2天',
-      initialAction: '立即通知临床重新采样',
-      rootCause: '样本接收后未及时固定，固定液量不足',
-      correctiveAction: '加强样本接收培训，规定30分钟内必须固定',
-      investigator: '王质量主管',
-      investigationDate: '2024-03-16',
-      responsibleDept: '检验科',
-      dueDate: '2024-03-20',
-      verificationResult: 'EFFECTIVE',
-      reporter: '李医师',
-      remarks: '已对相关人员进行培训'
-    },
-    {
-      id: 2,
-      specimenNo: 'PATH-2024-0189',
-      testItem: '免疫组化检查（HER2）',
-      reasonType: 'REAGENT',
-      discoveryDate: '2024-03-18',
-      responsiblePerson: '李技师',
-      severity: 'SERIOUS',
-      status: 'INVESTIGATING',
-      description: '抗体效价下降，导致染色结果不稳定',
-      impactScope: '影响3例样本的检测结果，需重新检测',
-      initialAction: '暂停使用该批次抗体，更换新批次',
-      reporter: '赵医师',
-      remarks: '正在调查试剂储存条件'
-    },
-    {
-      id: 3,
-      specimenNo: 'PATH-2024-0201',
-      testItem: '术中快速冰冻病理诊断',
-      reasonType: 'OPERATION',
-      discoveryDate: '2024-03-20',
-      responsiblePerson: '王医师',
-      severity: 'CRITICAL',
-      status: 'PENDING',
-      description: '冰冻切片厚度不均匀，影响诊断准确性',
-      impactScope: '术中诊断延迟15分钟',
-      initialAction: '立即更换切片刀，重新制片',
-      reporter: '张主任',
-      remarks: '需进行切片技术培训'
-    },
-    {
-      id: 4,
-      specimenNo: 'PATH-2024-0215',
-      testItem: '宫颈液基细胞学检查（TCT）',
-      reasonType: 'EQUIPMENT',
-      discoveryDate: '2024-03-21',
-      responsiblePerson: '刘技师',
-      severity: 'MODERATE',
-      status: 'CLOSED',
-      description: '液基细胞制片机故障，导致细胞分布不均',
-      impactScope: '5例样本制片不合格，需重新制片',
-      initialAction: '启用备用设备，联系厂家维修',
-      rootCause: '设备滤网堵塞，未按时维护',
-      correctiveAction: '制定设备维护计划，每周清洁滤网',
-      investigator: '赵技术主管',
-      investigationDate: '2024-03-22',
-      responsibleDept: '设备科',
-      dueDate: '2024-03-25',
-      verificationResult: 'EFFECTIVE',
-      reporter: '孙医师',
-      remarks: '设备已维修，运行正常'
-    },
-    {
-      id: 5,
-      specimenNo: 'PATH-2024-0228',
-      testItem: '乳腺肿块切除标本病理检查',
-      reasonType: 'RESULT',
-      discoveryDate: '2024-03-22',
-      responsiblePerson: '赵医师',
-      severity: 'SERIOUS',
-      status: 'INVESTIGATED',
-      description: '免疫组化Ki-67指数判读误差较大',
-      impactScope: '影响治疗方案选择',
-      initialAction: '组织病理会诊，重新判读',
-      rootCause: '计数方法不统一，缺乏标准化流程',
-      correctiveAction: '制定Ki-67判读标准操作规程，双人复核',
-      investigator: '张主任',
-      investigationDate: '2024-03-23',
-      responsibleDept: '检验科',
-      dueDate: '2024-03-30',
-      verificationResult: 'PENDING',
-      reporter: '李副主任',
-      remarks: '等待验证结果'
-    },
-    {
-      id: 6,
-      specimenNo: 'PATH-2024-0235',
-      testItem: '骨髓活检病理检查',
-      reasonType: 'SPECIMEN',
-      discoveryDate: '2024-03-23',
-      responsiblePerson: '张技师',
-      severity: 'MINOR',
-      status: 'CLOSED',
-      description: '骨髓组织取材过小，难以完整评估',
-      impactScope: '建议临床重新取材',
-      initialAction: '与临床沟通，说明取材要求',
-      rootCause: '临床取材经验不足',
-      correctiveAction: '组织临床培训，提供取材指南',
-      investigator: '王质量主管',
-      investigationDate: '2024-03-24',
-      responsibleDept: '检验科',
-      dueDate: '2024-04-01',
-      verificationResult: 'EFFECTIVE',
-      reporter: '周医师',
-      remarks: '已向相关科室发送取材指南'
-    },
-    {
-      id: 7,
-      specimenNo: 'PATH-2024-0241',
-      testItem: '肺癌基因检测（EGFR）',
-      reasonType: 'RESULT',
-      discoveryDate: '2024-03-24',
-      responsiblePerson: '李技师',
-      severity: 'SERIOUS',
-      status: 'PENDING',
-      description: 'PCR扩增效率低，导致假阴性结果',
-      impactScope: '1例样本需重新检测',
-      initialAction: '重新提取DNA，优化扩增条件',
-      reporter: '吴医师',
-      remarks: '正在查找原因'
-    },
-    {
-      id: 8,
-      specimenNo: 'PATH-2024-0256',
-      testItem: '特殊染色（PAS）',
-      reasonType: 'REAGENT',
-      discoveryDate: '2024-03-25',
-      responsiblePerson: '刘技师',
-      severity: 'MINOR',
-      status: 'INVESTIGATING',
-      description: 'PAS染色过染，背景过深',
-      impactScope: '2例样本染色不清晰',
-      initialAction: '调整染色时间，重新配制染液',
-      reporter: '郑医师',
-      remarks: '怀疑染液浓度过高'
-    },
-    {
-      id: 9,
-      specimenNo: 'PATH-2024-0268',
-      testItem: '淋巴结活检病理检查',
-      reasonType: 'OPERATION',
-      discoveryDate: '2024-03-26',
-      responsiblePerson: '王医师',
-      severity: 'MODERATE',
-      status: 'CLOSED',
-      description: '切片标记错误，导致样本混淆',
-      impactScope: '2例样本标记需重新核对',
-      initialAction: '立即停止操作，核对所有样本',
-      rootCause: '工作量大，疲劳导致疏忽',
-      correctiveAction: '实行双人核对制度，限制连续工作时长',
-      investigator: '李副主任',
-      investigationDate: '2024-03-27',
-      responsibleDept: '检验科',
-      dueDate: '2024-04-05',
-      verificationResult: 'EFFECTIVE',
-      reporter: '陈医师',
-      remarks: '已实施双人核对制度'
-    },
-    {
-      id: 10,
-      specimenNo: 'PATH-2024-0280',
-      testItem: 'FISH检测（HER2）',
-      reasonType: 'EQUIPMENT',
-      discoveryDate: '2024-03-27',
-      responsiblePerson: '赵医师',
-      severity: 'SERIOUS',
-      status: 'PENDING',
-      description: '荧光显微镜光源不稳定，影响信号判读',
-      impactScope: '4例样本需重新观察',
-      initialAction: '联系设备科检修，使用备用显微镜',
-      reporter: '钱主任',
-      remarks: '设备已过保修期，考虑更换'
-    },
-    {
-      id: 11,
-      specimenNo: 'PATH-2024-0295',
-      testItem: '结直肠癌MSI检测',
-      reasonType: 'OTHER',
-      discoveryDate: '2024-03-28',
-      responsiblePerson: '孙技师',
-      severity: 'MODERATE',
-      status: 'INVESTIGATED',
-      description: '质控品结果异常，提示检测系统不稳定',
-      impactScope: '当批次检测需重新进行',
-      initialAction: '更换质控品，重新校准设备',
-      rootCause: '质控品储存温度异常',
-      correctiveAction: '加强质控品管理，每日记录温度',
-      investigator: '王质量主管',
-      investigationDate: '2024-03-29',
-      responsibleDept: '质控科',
-      dueDate: '2024-04-10',
-      verificationResult: 'PENDING',
-      reporter: '冯医师',
-      remarks: '质控管理已加强'
-    },
-    {
-      id: 12,
-      specimenNo: 'PATH-2024-0302',
-      testItem: '皮肤病变活检',
-      reasonType: 'SPECIMEN',
-      discoveryDate: '2024-03-29',
-      responsiblePerson: '周技师',
-      severity: 'MINOR',
-      status: 'PENDING',
-      description: '样本干燥，表皮与真皮分离',
-      impactScope: '局部组织结构观察受影响',
-      initialAction: '建议临床补充送检',
-      reporter: '吴医师',
-      remarks: '需加强样本保湿措施'
-    }
-  ]
-}
-
-// ==================== 方法 ====================
-// 初始化数据
-const initData = () => {
-  allData.value = generateMockData()
-  filterData()
-}
-
-// 更新统计数据
-const updateStatistics = (data: NonconformingResult[]) => {
-  statistics.total = data.length
-  statistics.pending = data.filter(item => item.status === 'PENDING').length
-  statistics.investigating = data.filter(item => item.status === 'INVESTIGATING' || item.status === 'INVESTIGATED').length
-  statistics.closed = data.filter(item => item.status === 'CLOSED').length
-}
-
-// 获取状态标签类型
-const getStatusType = (status: string): string => {
-  const typeMap: Record<string, string> = {
-    'PENDING': 'warning',
-    'INVESTIGATING': 'primary',
-    'INVESTIGATED': 'info',
-    'CLOSED': 'success'
-  }
-  return typeMap[status] || 'info'
-}
-
-// 获取原因类型标签类型
-const getReasonTypeType = (type: string): string => {
-  const typeMap: Record<string, string> = {
-    'SPECIMEN': 'warning',
-    'RESULT': 'danger',
-    'EQUIPMENT': 'primary',
-    'REAGENT': 'info',
-    'OPERATION': 'danger',
-    'OTHER': ''
-  }
-  return typeMap[type] || ''
-}
-
-// 获取严重程度标签类型
-const getSeverityType = (severity: string): string => {
-  const typeMap: Record<string, string> = {
-    'MINOR': 'info',
-    'MODERATE': 'warning',
-    'SERIOUS': 'danger',
-    'CRITICAL': 'danger'
-  }
-  return typeMap[severity] || 'info'
-}
-
-// 搜索
-const handleSearch = () => {
-  pagination.current = 1
-  filterData()
-}
-
-// 重置
-const handleReset = () => {
-  searchForm.keyword = ''
-  searchForm.status = ''
-  searchForm.reasonType = ''
-  searchForm.dateRange = []
-  pagination.current = 1
-  filterData()
-}
-
-// 筛选数据
-const filterData = () => {
-  loading.value = true
-  
-  setTimeout(() => {
-    let filtered = [...allData.value]
-    
-    if (searchForm.keyword) {
-      const keyword = searchForm.keyword.toLowerCase()
-      filtered = filtered.filter(item => 
-        item.specimenNo.toLowerCase().includes(keyword) ||
-        item.testItem.toLowerCase().includes(keyword) ||
-        item.responsiblePerson.toLowerCase().includes(keyword)
-      )
-    }
-    
-    if (searchForm.status) {
-      filtered = filtered.filter(item => item.status === searchForm.status)
-    }
-    
-    if (searchForm.reasonType) {
-      filtered = filtered.filter(item => item.reasonType === searchForm.reasonType)
-    }
-    
-    if (searchForm.dateRange && searchForm.dateRange.length === 2) {
-      filtered = filtered.filter(item => 
-        item.discoveryDate >= searchForm.dateRange[0] && 
-        item.discoveryDate <= searchForm.dateRange[1]
-      )
-    }
-    
-    // 排序：按发现日期倒序
-    filtered.sort((a, b) => new Date(b.discoveryDate).getTime() - new Date(a.discoveryDate).getTime())
-    
-    updateStatistics(filtered)
-    pagination.total = filtered.length
-    
-    const start = (pagination.current - 1) * pagination.size
-    const end = start + pagination.size
-    nonconformingList.value = filtered.slice(start, end)
-    
-    loading.value = false
-  }, 300)
-}
-
-// 刷新数据
-const refreshData = () => {
-  loading.value = true
-  setTimeout(() => {
-    filterData()
-    loading.value = false
-    ElMessage.success('数据已刷新')
-  }, 500)
-}
-
-// 分页大小变化
-const handleSizeChange = (size: number) => {
-  pagination.size = size
-  filterData()
-}
-
-// 页码变化
-const handleCurrentChange = (page: number) => {
-  pagination.current = page
-  filterData()
-}
-
-// 打开新增弹窗
-const openAddModal = () => {
-  isEdit.value = false
-  dialogTitle.value = '登记不符合项'
-  resetForm()
-  formData.discoveryDate = new Date().toISOString().split('T')[0]
-  dialogVisible.value = true
-}
-
-// 打开编辑弹窗
-const openEditModal = (row: NonconformingResult) => {
-  isEdit.value = true
-  dialogTitle.value = '编辑不符合项'
-  currentRow.value = row
-  Object.assign(formData, row)
-  dialogVisible.value = true
-}
-
-// 重置表单
-const resetForm = () => {
-  Object.assign(formData, {
-    specimenNo: '',
-    testItem: '',
-    reasonType: 'SPECIMEN',
-    discoveryDate: '',
-    responsiblePerson: '',
-    severity: 'MODERATE',
-    status: 'PENDING',
-    description: '',
-    impactScope: '',
-    initialAction: '',
-    reporter: '当前用户',
-    remarks: ''
-  })
-}
-
-// 提交表单
-const handleSubmit = async () => {
-  if (!formRef.value) return
-  
-  await formRef.value.validate((valid) => {
-    if (!valid) return
-    
-    submitLoading.value = true
-    
-    setTimeout(() => {
-      if (isEdit.value && currentRow.value) {
-        // 更新
-        const index = allData.value.findIndex(item => item.id === currentRow.value?.id)
-        if (index !== -1) {
-          allData.value[index] = {
-            ...allData.value[index],
-            ...formData,
-            updateTime: new Date().toISOString()
-          } as NonconformingResult
-        }
-        ElMessage.success('不符合项更新成功')
-      } else {
-        // 新增
-        const newId = allData.value.length > 0 ? Math.max(...allData.value.map(item => item.id)) + 1 : 1
-        allData.value.push({
-          ...formData,
-          id: newId,
-          createTime: new Date().toISOString(),
-          updateTime: new Date().toISOString()
-        } as NonconformingResult)
-        ElMessage.success('不符合项登记成功')
-      }
-      
-      dialogVisible.value = false
-      filterData()
-      submitLoading.value = false
-    }, 500)
-  })
-}
-
-// 删除
-const handleDelete = (row: NonconformingResult) => {
-  ElMessageBox.confirm('确定要删除该不符合项记录吗？此操作不可恢复！', '提示', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    allData.value = allData.value.filter(item => item.id !== row.id)
-    ElMessage.success('删除成功')
-    filterData()
-  }).catch(() => {})
-}
-
-// 查看详情
-const viewDetail = (row: NonconformingResult) => {
-  currentRow.value = row
-  detailVisible.value = true
-}
-
-// 从详情编辑
-const editFromDetail = () => {
-  detailVisible.value = false
-  if (currentRow.value) {
-    openEditModal(currentRow.value)
-  }
-}
-
-// 打开调查弹窗
-const openInvestigationModal = (row: NonconformingResult) => {
-  currentRow.value = row
-  investigationForm.rootCause = row.rootCause || ''
-  investigationForm.investigator = row.investigator || ''
-  investigationForm.investigationDate = row.investigationDate || ''
-  correctiveForm.correctiveAction = row.correctiveAction || ''
-  correctiveForm.responsibleDept = row.responsibleDept || ''
-  correctiveForm.dueDate = row.dueDate || ''
-  correctiveForm.verificationResult = row.verificationResult || 'PENDING'
-  investigationVisible.value = true
-}
-
-// 保存调查
-const handleSaveInvestigation = () => {
-  investigationLoading.value = true
-  
-  setTimeout(() => {
-    if (currentRow.value) {
-      const index = allData.value.findIndex(item => item.id === currentRow.value?.id)
-      if (index !== -1) {
-        allData.value[index] = {
-          ...allData.value[index],
-          rootCause: investigationForm.rootCause,
-          investigator: investigationForm.investigator,
-          investigationDate: investigationForm.investigationDate,
-          correctiveAction: correctiveForm.correctiveAction,
-          responsibleDept: correctiveForm.responsibleDept,
-          dueDate: correctiveForm.dueDate,
-          verificationResult: correctiveForm.verificationResult,
-          status: 'INVESTIGATED',
-          updateTime: new Date().toISOString()
-        }
-      }
-      ElMessage.success('调查信息保存成功')
-    }
-    
-    investigationVisible.value = false
-    filterData()
-    investigationLoading.value = false
-  }, 500)
-}
-
-// 关闭不符合项
-const handleCloseNonconforming = () => {
-  investigationLoading.value = true
-  
-  setTimeout(() => {
-    if (currentRow.value) {
-      const index = allData.value.findIndex(item => item.id === currentRow.value?.id)
-      if (index !== -1) {
-        allData.value[index] = {
-          ...allData.value[index],
-          rootCause: investigationForm.rootCause,
-          investigator: investigationForm.investigator,
-          investigationDate: investigationForm.investigationDate,
-          correctiveAction: correctiveForm.correctiveAction,
-          responsibleDept: correctiveForm.responsibleDept,
-          dueDate: correctiveForm.dueDate,
-          verificationResult: correctiveForm.verificationResult,
-          status: 'CLOSED',
-          updateTime: new Date().toISOString()
-        }
-      }
-      ElMessage.success('不符合项已关闭')
-    }
-    
-    investigationVisible.value = false
-    filterData()
-    investigationLoading.value = false
-  }, 500)
-}
-
-// 导出
-const exportData = (type: string) => {
-  ElMessage.info(`导出${type.toUpperCase()}功能开发中`)
-}
-
-// 初始化
-onMounted(() => {
-  initData()
-})
+const {
+  // 状态
+  loading,
+  submitLoading,
+  investigationLoading,
+  dialogVisible,
+  detailVisible,
+  investigationVisible,
+  dialogTitle,
+  formRef,
+  currentRow,
+  // 数据
+  nonconformingList,
+  statistics,
+  // 搜索与分页
+  searchForm,
+  pagination,
+  // 表单
+  formData,
+  investigationForm,
+  correctiveForm,
+  // 常量
+  statusLabels,
+  reasonTypeLabels,
+  severityLabels,
+  formRules,
+  // 工具函数
+  getStatusType,
+  getReasonTypeType,
+  getSeverityType,
+  // 操作方法
+  handleSearch,
+  handleReset,
+  refreshData,
+  handleSizeChange,
+  handleCurrentChange,
+  openAddModal,
+  openEditModal,
+  handleSubmit,
+  handleDelete,
+  viewDetail,
+  editFromDetail,
+  openInvestigationModal,
+  handleSaveInvestigation,
+  handleCloseNonconforming,
+  exportData
+} = useNonconformingResults()
 </script>
 
 <style scoped lang="scss">
 .nonconforming-results-page {
   min-height: 100vh;
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 
   .page-header {
-    background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
     color: white;
     padding: 1.5rem 2rem;
     display: flex;
@@ -1347,14 +690,14 @@ onMounted(() => {
       color: white;
       &:hover {
         background: rgba(255,255,255,0.9);
-        color: #6b46c1;
+        color: var(--medical-blue);
       }
     }
 
     .btn-action {
       background: rgba(255,255,255,0.9);
       border-color: transparent;
-      color: #6b46c1;
+      color: var(--medical-blue);
       font-weight: 500;
       &:hover {
         background: #fff;
@@ -1416,7 +759,7 @@ onMounted(() => {
     }
 
     &.stat-primary {
-      .stat-icon { background: linear-gradient(135deg, #5a67d8, #6b46c1); }
+      .stat-icon { background: linear-gradient(135deg, var(--medical-blue), var(--medical-blue-light)); }
     }
     &.stat-warning {
       .stat-icon { background: linear-gradient(135deg, #f59e0b, #d97706); }
@@ -1439,7 +782,7 @@ onMounted(() => {
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
 
     :deep(.el-card__header) {
-      background: #f8fafc;
+      background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
       border-bottom: 1px solid #e2e8f0;
       padding: 0.75rem 1rem;
     }
@@ -1454,7 +797,7 @@ onMounted(() => {
 
     .el-icon {
       margin-right: 6px;
-      color: #5a67d8;
+      color: var(--medical-blue);
     }
   }
 
@@ -1462,10 +805,11 @@ onMounted(() => {
   .table-modern {
     :deep(.el-table__header) {
       th {
-        background: #f1f5f9;
+        background: #f0f9ff;
         color: #475569;
         font-weight: 600;
         font-size: 0.875rem;
+        white-space: nowrap;
       }
     }
 
@@ -1473,11 +817,33 @@ onMounted(() => {
       td {
         font-size: 0.875rem;
         color: #334155;
+        white-space: nowrap;
       }
 
       &:hover {
-        background: #f8fafc;
+        background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
       }
+
+      &.current-row {
+        background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%) !important;
+      }
+    }
+
+    :deep(.el-link) {
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    :deep(.el-tag) {
+      font-weight: 500;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    :deep(.cell) {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 
@@ -1494,7 +860,7 @@ onMounted(() => {
   .investigation-content {
     :deep(.el-divider__text) {
       font-weight: 600;
-      color: #5a67d8;
+      color: var(--medical-blue);
 
       .el-icon {
         margin-right: 4px;

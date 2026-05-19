@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="quality-responsibility-page">
     <!-- 渐变头部 -->
     <div class="page-header">
@@ -24,37 +24,37 @@
       <!-- 统计卡片 -->
       <el-row :gutter="16" class="stat-row">
         <el-col :span="4">
-          <div class="stat-card border-primary" @click="filterByType('')">
+          <div class="stat-card border-primary" @click="filterByType('', loadResponsibilities)">
             <div class="stat-value">{{ statTotal }}</div>
             <div class="stat-label">总职责数</div>
           </div>
         </el-col>
         <el-col :span="4">
-          <div class="stat-card border-info" @click="filterByType('MANAGEMENT')">
+          <div class="stat-card border-info" @click="filterByType('MANAGEMENT', loadResponsibilities)">
             <div class="stat-value">{{ statManagement }}</div>
             <div class="stat-label">管理职责</div>
           </div>
         </el-col>
         <el-col :span="4">
-          <div class="stat-card border-success" @click="filterByType('TECHNICAL')">
+          <div class="stat-card border-success" @click="filterByType('TECHNICAL', loadResponsibilities)">
             <div class="stat-value">{{ statTechnical }}</div>
             <div class="stat-label">技术职责</div>
           </div>
         </el-col>
         <el-col :span="4">
-          <div class="stat-card border-warning" @click="filterByType('QUALITY')">
+          <div class="stat-card border-warning" @click="filterByType('QUALITY', loadResponsibilities)">
             <div class="stat-value">{{ statQuality }}</div>
             <div class="stat-label">质量职责</div>
           </div>
         </el-col>
         <el-col :span="4">
-          <div class="stat-card border-danger" @click="filterByType('SAFETY')">
+          <div class="stat-card border-danger" @click="filterByType('SAFETY', loadResponsibilities)">
             <div class="stat-value">{{ statSafety }}</div>
             <div class="stat-label">安全职责</div>
           </div>
         </el-col>
         <el-col :span="4">
-          <div class="stat-card border-primary" @click="filterByStatus('PENDING')">
+          <div class="stat-card border-primary" @click="filterByStatus('PENDING', loadResponsibilities)">
             <div class="stat-value">{{ statUncovered }}</div>
             <div class="stat-label">待分配</div>
           </div>
@@ -105,7 +105,7 @@
             <el-button type="primary" @click="loadResponsibilities">
               <el-icon><Search /></el-icon> 查询
             </el-button>
-            <el-button @click="resetFilters">
+            <el-button @click="resetFilters(loadResponsibilities)">
               <el-icon><RefreshRight /></el-icon> 重置
             </el-button>
           </el-col>
@@ -399,343 +399,79 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import { onMounted } from 'vue'
 import {
   ArrowLeft, Plus, Grid, Search, RefreshRight,
-  View, Edit, Delete, Check, OfficeBuilding, User
+  View, Edit, Delete, Check, OfficeBuilding, User, DocumentChecked
 } from '@element-plus/icons-vue'
 
-// ========== 类型定义 ==========
-interface Responsibility {
-  id?: number
-  responsibilityName: string
-  responsibilityType: string
-  description?: string
-  departmentId?: number
-  departmentName?: string
-  personnelId?: number
-  personnelName?: string
-  basis?: string
-  executionFrequency?: string
-  kpiList?: string[]
-  relatedClauses?: string
-  status?: string
-  createTime?: string
-}
+// Composables
+import { useResponsibilityData, useResponsibilityStats, useResponsibilityForm } from './composables'
 
-interface MatrixRow {
-  responsibility: string
-  director: string
-  quality: string
-  technical: string
-  department: string
-  inspector: string
-}
+// Utils
+import { getTypeText, getTypeTagType, getStatusText, getStatusType, getFrequencyText } from './utils/helpers'
 
-// ========== 响应式数据 ==========
-const searchKeyword = ref('')
-const filterType = ref('')
-const filterDepartment = ref('')
-const filterStatus = ref('')
+// ===== 数据管理 =====
+const {
+  responsibilityList,
+  departmentOptions,
+  personnelOptions,
+  matrixData,
+  matrixVisible,
+  currentDetail,
+  detailVisible,
+  loadResponsibilities,
+  showMatrixDialog,
+  viewResponsibility,
+  initData
+} = useResponsibilityData()
 
-const responsibilityList = ref<Responsibility[]>([])
-const departmentOptions = ref<{ id: number; name: string }[]>([])
-const personnelOptions = ref<{ id: number; name: string }[]>([])
+// ===== 统计管理 =====
+const {
+  searchKeyword,
+  filterType,
+  filterDepartment,
+  filterStatus,
+  statTotal,
+  statManagement,
+  statTechnical,
+  statQuality,
+  statSafety,
+  statUncovered,
+  filterByType,
+  filterByStatus,
+  resetFilters
+} = useResponsibilityStats(() => responsibilityList.value)
 
-const dialogVisible = ref(false)
-const dialogTitle = ref('新增质量职责')
-const detailVisible = ref(false)
-const matrixVisible = ref(false)
-const saving = ref(false)
-const formRef = ref<FormInstance>()
+// ===== 表单管理 =====
+const {
+  dialogVisible,
+  dialogTitle,
+  saving,
+  formRef,
+  kpiInput,
+  formData,
+  formRules,
+  showResponsibilityModal,
+  editResponsibility,
+  addKpi,
+  removeKpi,
+  saveResponsibility,
+  deleteResponsibility
+} = useResponsibilityForm(
+  () => responsibilityList.value,
+  () => { loadResponsibilities() }
+)
 
-const kpiInput = ref('')
-const currentDetail = ref<Responsibility | null>(null)
-
-const formData = reactive<Responsibility>({
-  responsibilityName: '',
-  responsibilityType: 'MANAGEMENT',
-  description: '',
-  departmentId: undefined,
-  personnelId: undefined,
-  basis: '',
-  executionFrequency: 'CONTINUOUS',
-  kpiList: [],
-  relatedClauses: ''
-})
-
-const formRules: FormRules = {
-  responsibilityName: [{ required: true, message: '请输入职责名称', trigger: 'blur' }],
-  responsibilityType: [{ required: true, message: '请选择职责类型', trigger: 'change' }]
-}
-
-// RACI矩阵数据
-const matrixData = ref<MatrixRow[]>([
-  { responsibility: '质量方针制定', director: 'a', quality: 'r', technical: 'c', department: 'i', inspector: 'i' },
-  { responsibility: '方法验证审批', director: 'c', quality: 'c', technical: 'a', department: 'i', inspector: 'r' },
-  { responsibility: '内部审核', director: 'c', quality: 'a', technical: 'c', department: 'r', inspector: 'i' },
-  { responsibility: '设备校准管理', director: 'i', quality: 'c', technical: 'a', department: 'r', inspector: 'i' },
-  { responsibility: '不符合工作处理', director: 'c', quality: 'a', technical: 'c', department: 'r', inspector: 'c' },
-  { responsibility: '投诉调查处理', director: 'c', quality: 'r', technical: 'c', department: 'i', inspector: 'i' }
-])
-
-// ========== 计算属性 ==========
-const statTotal = computed(() => responsibilityList.value.length)
-const statManagement = computed(() => responsibilityList.value.filter(r => r.responsibilityType === 'MANAGEMENT').length)
-const statTechnical = computed(() => responsibilityList.value.filter(r => r.responsibilityType === 'TECHNICAL').length)
-const statQuality = computed(() => responsibilityList.value.filter(r => r.responsibilityType === 'QUALITY').length)
-const statSafety = computed(() => responsibilityList.value.filter(r => r.responsibilityType === 'SAFETY').length)
-const statUncovered = computed(() => responsibilityList.value.filter(r => r.status === 'PENDING').length)
-
-// ========== 方法 ==========
-const getTypeText = (type?: string) => {
-  if (!type) return '-'
-  const map: Record<string, string> = {
-    MANAGEMENT: '管理职责',
-    TECHNICAL: '技术职责',
-    QUALITY: '质量职责',
-    SAFETY: '安全职责',
-    ADMIN: '行政职责'
-  }
-  return map[type] || type
-}
-
-const getTypeTagType = (type?: string) => {
-  if (!type) return ''
-  const map: Record<string, any> = {
-    MANAGEMENT: 'primary',
-    TECHNICAL: 'success',
-    QUALITY: 'warning',
-    SAFETY: 'danger',
-    ADMIN: 'info'
-  }
-  return map[type] || ''
-}
-
-const getStatusText = (status?: string) => {
-  if (!status) return '-'
-  const map: Record<string, string> = {
-    ACTIVE: '生效中',
-    INACTIVE: '已停用',
-    PENDING: '待分配'
-  }
-  return map[status] || status
-}
-
-const getStatusType = (status?: string) => {
-  if (!status) return ''
-  const map: Record<string, any> = {
-    ACTIVE: 'success',
-    INACTIVE: 'info',
-    PENDING: 'warning'
-  }
-  return map[status] || ''
-}
-
-const getFrequencyText = (freq?: string) => {
-  if (!freq) return '-'
-  const map: Record<string, string> = {
-    DAILY: '每日',
-    WEEKLY: '每周',
-    MONTHLY: '每月',
-    QUARTERLY: '每季度',
-    ANNUALLY: '每年',
-    CONTINUOUS: '持续',
-    AS_NEEDED: '按需'
-  }
-  return map[freq] || freq
-}
-
-const loadResponsibilities = () => {
-  // 模拟数据
-  responsibilityList.value = [
-    {
-      id: 1,
-      responsibilityName: '质量负责人',
-      responsibilityType: 'QUALITY',
-      description: '负责实验室质量管理体系的建立、实施和持续改进',
-      departmentId: 1,
-      departmentName: '质量管理部',
-      personnelId: 1,
-      personnelName: '张三',
-      basis: 'CNAS-CL02:2023 5.3',
-      executionFrequency: 'CONTINUOUS',
-      kpiList: ['体系运行有效性', '不符合项关闭率', '内审完成率'],
-      relatedClauses: '5.3.1, 5.3.2',
-      status: 'ACTIVE'
-    },
-    {
-      id: 2,
-      responsibilityName: '技术负责人',
-      responsibilityType: 'TECHNICAL',
-      description: '负责实验室技术工作的整体管理，确保技术能力满足要求',
-      departmentId: 2,
-      departmentName: '检验科',
-      personnelId: 2,
-      personnelName: '李四',
-      basis: 'CNAS-CL02:2023 5.3',
-      executionFrequency: 'CONTINUOUS',
-      kpiList: ['方法验证完成率', '设备完好率', '技术人员培训率'],
-      relatedClauses: '5.3.3',
-      status: 'ACTIVE'
-    },
-    {
-      id: 3,
-      responsibilityName: '安全管理员',
-      responsibilityType: 'SAFETY',
-      description: '负责实验室安全管理和生物安全监督',
-      departmentId: 3,
-      departmentName: '实验室',
-      executionFrequency: 'DAILY',
-      kpiList: ['安全事故零发生', '安全培训覆盖率'],
-      status: 'PENDING'
-    },
-    {
-      id: 4,
-      responsibilityName: '设备管理员',
-      responsibilityType: 'MANAGEMENT',
-      description: '负责设备台账管理和校准计划执行',
-      departmentId: 2,
-      departmentName: '检验科',
-      personnelId: 3,
-      personnelName: '王五',
-      executionFrequency: 'MONTHLY',
-      kpiList: ['设备校准及时率', '设备完好率'],
-      status: 'ACTIVE'
-    }
-  ]
-}
-
-const loadDepartments = () => {
-  departmentOptions.value = [
-    { id: 1, name: '质量管理部' },
-    { id: 2, name: '检验科' },
-    { id: 3, name: '实验室' },
-    { id: 4, name: '行政部' }
-  ]
-}
-
-const loadPersonnel = () => {
-  personnelOptions.value = [
-    { id: 1, name: '张三' },
-    { id: 2, name: '李四' },
-    { id: 3, name: '王五' },
-    { id: 4, name: '赵六' }
-  ]
-}
-
-const resetFilters = () => {
-  searchKeyword.value = ''
-  filterType.value = ''
-  filterDepartment.value = ''
-  filterStatus.value = ''
-  loadResponsibilities()
-}
-
-const filterByType = (type: string) => {
-  filterType.value = type
-  loadResponsibilities()
-}
-
-const filterByStatus = (status: string) => {
-  filterStatus.value = status
-  loadResponsibilities()
-}
-
-const showResponsibilityModal = () => {
-  dialogTitle.value = '新增质量职责'
-  formData.id = undefined
-  formData.responsibilityName = ''
-  formData.responsibilityType = 'MANAGEMENT'
-  formData.description = ''
-  formData.departmentId = undefined
-  formData.personnelId = undefined
-  formData.basis = ''
-  formData.executionFrequency = 'CONTINUOUS'
-  formData.kpiList = []
-  formData.relatedClauses = ''
-  kpiInput.value = ''
-  dialogVisible.value = true
-}
-
-const editResponsibility = (item: Responsibility) => {
-  dialogTitle.value = '编辑质量职责'
-  Object.assign(formData, item)
-  kpiInput.value = ''
-  dialogVisible.value = true
-}
-
-const viewResponsibility = (item: Responsibility) => {
-  currentDetail.value = item
-  detailVisible.value = true
-}
-
-const deleteResponsibility = (item: Responsibility) => {
-  ElMessageBox.confirm(
-    `确定要删除职责"${item.responsibilityName}"吗？`,
-    '确认删除',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    }
-  ).then(() => {
-    const index = responsibilityList.value.findIndex(r => r.id === item.id)
-    if (index > -1) {
-      responsibilityList.value.splice(index, 1)
-      ElMessage.success('删除成功')
-      updateStats()
-    }
-  }).catch(() => {})
-}
-
-const showMatrixDialog = () => {
-  matrixVisible.value = true
-}
-
-const addKpi = () => {
-  if (!kpiInput.value.trim()) return
-  if (!formData.kpiList) formData.kpiList = []
-  if (!formData.kpiList.includes(kpiInput.value.trim())) {
-    formData.kpiList.push(kpiInput.value.trim())
-  }
-  kpiInput.value = ''
-}
-
-const removeKpi = (index: number) => {
-  formData.kpiList?.splice(index, 1)
-}
-
-const saveResponsibility = async () => {
-  if (!formRef.value) return
-  await formRef.value.validate((valid) => {
-    if (valid) {
-      saving.value = true
-      setTimeout(() => {
-        ElMessage.success(formData.id ? '更新成功' : '新增成功')
-        saving.value = false
-        dialogVisible.value = false
-        loadResponsibilities()
-      }, 500)
-    }
-  })
-}
-
-// ========== 生命周期 ==========
-onMounted(() => {
-  loadResponsibilities()
-  loadDepartments()
-  loadPersonnel()
-})
+// ===== 初始化 =====
+onMounted(initData)
 </script>
 
 <style scoped lang="scss">
 // 明亮医疗科技风格配色
-$primary: #0077b6;
-$primary-light: #00b4d8;
-$primary-accent: #48cae4;
+$primary: var(--medical-blue);
+$primary-light: var(--medical-blue-light);
+$primary-accent: var(--medical-blue-lighter);
 $bg-color: #f0f5f9;
 
 .quality-responsibility-page {
@@ -743,14 +479,14 @@ $bg-color: #f0f5f9;
   background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 
   .page-header {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 50%, #48cae4 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
     border-bottom: none;
     color: white;
     padding: 1.5rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 20px rgba(0, 119, 182, 0.3);
+    box-shadow: 0 4px 20px rgba(var(--medical-blue-rgb), 0.3);
     position: relative;
     overflow: hidden;
 
@@ -798,7 +534,7 @@ $bg-color: #f0f5f9;
   .btn-outline-light {
     background: rgba(255, 255, 255, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.9);
-    color: #0077b6;
+    color: var(--medical-blue);
     font-weight: 500;
 
     &:hover {
@@ -812,7 +548,7 @@ $bg-color: #f0f5f9;
   .btn-outline-info {
     background: rgba(255, 255, 255, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.9);
-    color: #0077b6;
+    color: var(--medical-blue);
     font-weight: 500;
 
     &:hover {
@@ -824,9 +560,9 @@ $bg-color: #f0f5f9;
   }
 
   .btn-primary-custom {
-    background: #004d7a;
+    background: var(--medical-blue-dark);
     color: white;
-    border: 1px solid #004d7a;
+    border: 1px solid var(--medical-blue-dark);
     font-weight: 600;
     box-shadow: 0 4px 12px rgba(0,0,0,0.2);
 
@@ -852,8 +588,8 @@ $bg-color: #f0f5f9;
     background: white;
     border-radius: 16px;
     padding: 1.5rem;
-    border: 1px solid rgba(0, 119, 182, 0.08);
-    box-shadow: 0 4px 12px rgba(0, 119, 182, 0.06);
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.06);
     transition: all 0.3s ease;
     cursor: pointer;
     position: relative;
@@ -866,17 +602,17 @@ $bg-color: #f0f5f9;
       left: 0;
       width: 100%;
       height: 4px;
-      background: linear-gradient(90deg, #0077b6 0%, #00b4d8 100%);
+      background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     }
 
     &:hover {
       transform: translateY(-4px);
-      box-shadow: 0 8px 24px rgba(0, 119, 182, 0.12);
-      border-color: rgba(0, 119, 182, 0.15);
+      box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.12);
+      border-color: rgba(var(--medical-blue-rgb), 0.15);
     }
 
     &.border-info::before {
-      background: linear-gradient(90deg, #00b4d8 0%, #48cae4 100%);
+      background: linear-gradient(90deg, var(--medical-blue-light) 0%, var(--medical-blue-lighter) 100%);
     }
 
     &.border-success::before {
@@ -895,7 +631,7 @@ $bg-color: #f0f5f9;
   .stat-value {
     font-size: 2.2rem;
     font-weight: 700;
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -913,8 +649,8 @@ $bg-color: #f0f5f9;
     padding: 1.25rem;
     border-radius: 16px;
     margin-bottom: 1.5rem;
-    border: 1px solid rgba(0, 119, 182, 0.08);
-    box-shadow: 0 4px 12px rgba(0, 119, 182, 0.04);
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.04);
   }
 
   .responsibility-cards {
@@ -924,23 +660,23 @@ $bg-color: #f0f5f9;
 
     .responsibility-card {
       border-radius: 16px;
-      border: 1px solid rgba(0, 119, 182, 0.08);
-      box-shadow: 0 4px 12px rgba(0, 119, 182, 0.05);
+      border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+      box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.05);
       transition: all 0.3s ease;
 
       &:hover {
         transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(0, 119, 182, 0.12);
-        border-color: rgba(0, 119, 182, 0.15);
+        box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.12);
+        border-color: rgba(var(--medical-blue-rgb), 0.15);
       }
 
       :deep(.el-card__header) {
         background: linear-gradient(135deg, #f8fafc 0%, #f0f5f9 100%);
-        border-bottom: 1px solid rgba(0, 119, 182, 0.1);
+        border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.1);
         border-radius: 16px 16px 0 0;
       }
 
-      &.type-MANAGEMENT { border-left: 4px solid #0077b6; }
+      &.type-MANAGEMENT { border-left: 4px solid var(--medical-blue); }
       &.type-TECHNICAL { border-left: 4px solid #00b894; }
       &.type-QUALITY { border-left: 4px solid #f59e0b; }
       &.type-SAFETY { border-left: 4px solid #ef4444; }
@@ -1008,8 +744,8 @@ $bg-color: #f0f5f9;
             // 查看按钮 - 蓝色实体按钮
             .btn-view {
               background: #ffffff !important;
-              border: 1px solid #0077b6 !important;
-              color: #0077b6 !important;
+              border: 1px solid var(--medical-blue) !important;
+              color: var(--medical-blue) !important;
               font-weight: 500;
               
               &:hover {
@@ -1019,8 +755,8 @@ $bg-color: #f0f5f9;
 
             // 编辑按钮 - 深蓝实体按钮
             .btn-edit {
-              background: #0077b6 !important;
-              border: 1px solid #0077b6 !important;
+              background: var(--medical-blue) !important;
+              border: 1px solid var(--medical-blue) !important;
               color: #ffffff !important;
               font-weight: 500;
               
@@ -1064,7 +800,7 @@ $bg-color: #f0f5f9;
   }
 
   :deep(.el-dialog__header) {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     color: white;
     padding: 16px 20px;
     margin-right: 0;
@@ -1094,18 +830,18 @@ $bg-color: #f0f5f9;
   }
 
   :deep(.el-button--primary) {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     border: none;
-    box-shadow: 0 2px 8px rgba(0, 119, 182, 0.3);
+    box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
 
     &:hover {
-      background: linear-gradient(135deg, #005a8d 0%, #0077b6 100%);
-      box-shadow: 0 4px 12px rgba(0, 119, 182, 0.4);
+      background: linear-gradient(135deg, #005a8d 0%, var(--medical-blue) 100%);
+      box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.4);
     }
   }
 
   :deep(.raci-r) {
-    color: #0077b6;
+    color: var(--medical-blue);
     font-weight: bold;
   }
 

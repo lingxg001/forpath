@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="external-service-management">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -350,7 +350,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 // 服务类型枚举
@@ -562,9 +562,11 @@ const loadStatistics = () => {
 }
 
 // 加载服务列表
+let loadTimer: ReturnType<typeof setTimeout> | null = null
+
 const loadServices = () => {
   loading.value = true
-  setTimeout(() => {
+  loadTimer = setTimeout(() => {
     let data = initMockData()
 
     // 筛选
@@ -723,6 +725,10 @@ const deleteService = async (id: number) => {
 onMounted(() => {
   loadStatistics()
   loadServices()
+})
+
+onUnmounted(() => {
+  if (loadTimer) clearTimeout(loadTimer)
 })
 </script>
 

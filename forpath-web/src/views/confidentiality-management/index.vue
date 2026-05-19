@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="confidentiality-management">
     <!-- 渐变头部 -->
     <div class="page-header">
@@ -7,8 +7,12 @@
         <p class="header-subtitle">CNAS-CL02:2023 人员保密要求管理</p>
       </div>
       <div class="header-right">
-        <el-button type="primary" @click="openAddModal" style="background-color: #667eea; border-color: #667eea;">
-          <el-icon><Plus /></el-icon> 新增协议
+        <el-button
+          @click="openAddModal"
+          style="background: #ffffff !important; border: 2px solid #ffffff !important; color: #000000 !important; font-weight: 700; box-shadow: 0 4px 15px rgba(0,0,0,0.4) !important; font-size: 14px; padding: 10px 20px;"
+        >
+          <el-icon style="margin-right: 6px; font-weight: bold; color: #000000 !important;"><Plus /></el-icon>
+          <span style="color: #000000 !important;">新增协议</span>
         </el-button>
       </div>
     </div>
@@ -96,7 +100,7 @@
                 @keyup.enter="loadAgreements"
               >
                 <template #append>
-                  <el-button @click="loadAgreements" style="background-color: #667eea; border-color: #667eea; color: white;">
+                  <el-button @click="loadAgreements">
                     <el-icon><Search /></el-icon> 查询
                   </el-button>
                 </template>
@@ -189,7 +193,7 @@
             style="width: 100%"
           >
             <el-option
-              v-for="type in agreementTypeOptions"
+              v-for="type in AGREEMENT_TYPE_OPTIONS"
               :key="type.value"
               :label="type.label"
               :value="type.value"
@@ -204,7 +208,7 @@
             style="width: 100%"
           >
             <el-option
-              v-for="type in validityTypeOptions"
+              v-for="type in VALIDITY_TYPE_OPTIONS"
               :key="type.value"
               :label="type.label"
               :value="type.value"
@@ -267,7 +271,7 @@
           {{ getAgreementTypeLabel(currentAgreement.agreementType) }}
         </el-descriptions-item>
         <el-descriptions-item label="有效期类型">
-          {{ getValidityTypeLabel(currentAgreement.validityType) }}
+          {{ getValidityTypeLabel(currentAgreement.validityType || '') }}
         </el-descriptions-item>
         <el-descriptions-item label="签署日期">
           {{ currentAgreement.signDate }}
@@ -289,395 +293,59 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import type { FormInstance } from 'element-plus'
-import { Lock, Plus, InfoFilled, List, Search, View } from '@element-plus/icons-vue'
+import { onMounted } from 'vue'
+import { Lock, Plus, InfoFilled, List, Search, View, Check, Clock, Calendar } from '@element-plus/icons-vue'
 
-// ==================== 类型定义 ====================
-interface Personnel {
-  id: number
-  name: string
-  position: string
-}
+// Composables
+import { useConfidentialityData, useConfidentialityForm, useConfidentialityDetail } from './composables'
 
-interface Agreement {
-  id: number
-  agreementNo: string
-  personnelId: number
-  personnelName: string
-  agreementType: string
-  validityType: string
-  signDate: string
-  expiryDate?: string
-  remarks?: string
-  status?: string
-}
+// Utils
+import {
+  AGREEMENT_TYPE_OPTIONS,
+  VALIDITY_TYPE_OPTIONS,
+  getAgreementTypeClass,
+  getAgreementTypeLabel,
+  getValidityTypeLabel,
+  getStatusType,
+  getStatusLabel
+} from './utils'
 
-interface Statistics {
-  totalAgreements: number
-  activeCount: number
-  pendingCount: number
-  expiringCount: number
-}
+// ===== 数据管理 =====
+const {
+  loading,
+  personnelList,
+  agreementList,
+  statistics,
+  searchKeyword,
+  loadPersonnel,
+  loadStatistics,
+  loadAgreements
+} = useConfidentialityData()
 
-// ==================== 常量定义 ====================
-const USE_MOCK = true
+// ===== 表单管理 =====
+const {
+  dialogVisible,
+  saving,
+  dialogTitle,
+  formRef,
+  formData,
+  formRules,
+  openAddModal,
+  saveAgreement
+} = useConfidentialityForm(
+  personnelList.value,
+  loadAgreements,
+  loadStatistics
+)
 
-// 人员列表
-const MOCK_PERSONNEL: Personnel[] = [
-  { id: 1, name: '张主任', position: '主任医师' },
-  { id: 2, name: '李副主任', position: '副主任医师' },
-  { id: 3, name: '王医生', position: '主治医师' },
-  { id: 4, name: '刘技师', position: '主管技师' },
-  { id: 5, name: '陈技师', position: '技师' },
-  { id: 6, name: '赵医生', position: '住院医师' },
-  { id: 7, name: '孙技师', position: '技师' },
-  { id: 8, name: '周质控', position: '质控员' }
-]
+// ===== 详情管理 =====
+const {
+  viewDialogVisible,
+  currentAgreement,
+  viewAgreement
+} = useConfidentialityDetail()
 
-// 协议类型选项
-const agreementTypeOptions = [
-  { label: '综合保密协议', value: 'COMPREHENSIVE' },
-  { label: '患者隐私保密协议', value: 'PATIENT_PRIVACY' },
-  { label: '数据安全保密协议', value: 'DATA_SECURITY' },
-  { label: '知识产权保护协议', value: 'IP_PROTECTION' },
-  { label: '员工保密协议', value: 'EMPLOYEE_CONFIDENTIALITY' }
-]
-
-// 有效期类型选项
-const validityTypeOptions = [
-  { label: '聘用期内有效', value: 'EMPLOYMENT_PERIOD' },
-  { label: '固定期限', value: 'FIXED_TERM' },
-  { label: '永久有效', value: 'PERMANENT' }
-]
-
-// ==================== 响应式数据 ====================
-const loading = ref(false)
-const saving = ref(false)
-const dialogVisible = ref(false)
-const viewDialogVisible = ref(false)
-const dialogTitle = ref('新增保密协议')
-const searchKeyword = ref('')
-const formRef = ref<FormInstance>()
-
-const personnelList = ref<Personnel[]>([])
-const agreementList = ref<Agreement[]>([])
-const currentAgreement = ref<Agreement | null>(null)
-
-// 统计数据
-const statistics = reactive<Statistics>({
-  totalAgreements: 0,
-  activeCount: 0,
-  pendingCount: 0,
-  expiringCount: 0
-})
-
-// 表单数据
-const formData = reactive<Partial<Agreement>>({
-  agreementNo: '',
-  personnelId: undefined,
-  agreementType: '',
-  validityType: '',
-  signDate: '',
-  expiryDate: '',
-  remarks: ''
-})
-
-// 表单校验规则
-const formRules = {
-  agreementNo: [{ required: true, message: '请输入协议编号', trigger: 'blur' }],
-  personnelId: [{ required: true, message: '请选择人员', trigger: 'change' }],
-  agreementType: [{ required: true, message: '请选择协议类型', trigger: 'change' }],
-  validityType: [{ required: true, message: '请选择有效期类型', trigger: 'change' }],
-  signDate: [{ required: true, message: '请选择签署日期', trigger: 'change' }]
-}
-
-// ==================== 方法定义 ====================
-// 获取协议类型样式类
-const getAgreementTypeClass = (type: string) => {
-  const classMap: Record<string, string> = {
-    'COMPREHENSIVE': 'agreement-type-comprehensive',
-    'PATIENT_PRIVACY': 'agreement-type-patient',
-    'DATA_SECURITY': 'agreement-type-data',
-    'IP_PROTECTION': 'agreement-type-ip',
-    'EMPLOYEE_CONFIDENTIALITY': 'agreement-type-employee'
-  }
-  return classMap[type] || ''
-}
-
-// 获取协议类型标签
-const getAgreementTypeLabel = (type: string) => {
-  const typeMap: Record<string, string> = {
-    'COMPREHENSIVE': '综合保密协议',
-    'PATIENT_PRIVACY': '患者隐私保密协议',
-    'DATA_SECURITY': '数据安全保密协议',
-    'IP_PROTECTION': '知识产权保护协议',
-    'EMPLOYEE_CONFIDENTIALITY': '员工保密协议'
-  }
-  return typeMap[type] || type
-}
-
-// 获取有效期类型标签
-const getValidityTypeLabel = (type: string) => {
-  const typeMap: Record<string, string> = {
-    'EMPLOYMENT_PERIOD': '聘用期内有效',
-    'FIXED_TERM': '固定期限',
-    'PERMANENT': '永久有效'
-  }
-  return typeMap[type] || type
-}
-
-// 获取状态类型（用于标签颜色）
-const getStatusType = (row: Agreement) => {
-  if (!row.expiryDate) return 'success'
-  const expiryDate = new Date(row.expiryDate)
-  const now = new Date()
-  const diffDays = (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-  
-  if (expiryDate < now) return 'danger'
-  if (diffDays <= 30) return 'warning'
-  return 'success'
-}
-
-// 获取状态标签
-const getStatusLabel = (row: Agreement) => {
-  if (!row.expiryDate) return '有效'
-  const expiryDate = new Date(row.expiryDate)
-  const now = new Date()
-  const diffDays = (expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-  
-  if (expiryDate < now) return '已过期'
-  if (diffDays <= 30) return '即将到期'
-  return '有效'
-}
-
-// 加载人员列表
-const loadPersonnel = async () => {
-  if (USE_MOCK) {
-    personnelList.value = MOCK_PERSONNEL
-    return
-  }
-
-  try {
-    const response = await fetch('http://localhost:8082/api/personnel?size=1000', {
-      credentials: 'include'
-    })
-    const result = await response.json()
-    if (result.success) {
-      personnelList.value = result.data.content
-    }
-  } catch (error) {
-    console.error('加载人员失败:', error)
-    ElMessage.error('加载人员列表失败')
-  }
-}
-
-// 加载统计数据
-const loadStatistics = () => {
-  if (USE_MOCK) {
-    const stored = localStorage.getItem('mockConfidentialityAgreements')
-    const agreements = stored ? JSON.parse(stored) : []
-    
-    statistics.totalAgreements = agreements.length
-    statistics.activeCount = agreements.filter((a: Agreement) => {
-      if (!a.expiryDate) return true
-      return new Date(a.expiryDate) > new Date()
-    }).length
-    statistics.pendingCount = 0
-    statistics.expiringCount = agreements.filter((a: Agreement) => {
-      if (!a.expiryDate) return false
-      const expiry = new Date(a.expiryDate)
-      const now = new Date()
-      const diffDays = (expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
-      return diffDays > 0 && diffDays <= 30
-    }).length
-    return
-  }
-
-  // 非MOCK模式下从API获取统计数据
-  statistics.totalAgreements = 0
-  statistics.activeCount = 0
-  statistics.pendingCount = 0
-  statistics.expiringCount = 0
-}
-
-// 加载协议列表
-const loadAgreements = async () => {
-  loading.value = true
-  
-  if (USE_MOCK) {
-    let stored = localStorage.getItem('mockConfidentialityAgreements')
-    
-    // 初始化默认数据
-    if (!stored) {
-      const defaultAgreements = [
-        {
-          id: 1,
-          agreementNo: 'CONF-2026-001',
-          personnelId: 1,
-          personnelName: '张三',
-          position: '技师',
-          department: '技术组',
-          agreementType: 'EMPLOYEE',
-          signDate: '2025-01-15',
-          expiryDate: '2027-01-15',
-          status: 'ACTIVE',
-          remarks: '正式员工保密协议'
-        },
-        {
-          id: 2,
-          agreementNo: 'CONF-2026-002',
-          personnelId: 2,
-          personnelName: '李四',
-          position: '医师',
-          department: '诊断组',
-          agreementType: 'EMPLOYEE',
-          signDate: '2025-02-20',
-          expiryDate: '2027-02-20',
-          status: 'ACTIVE',
-          remarks: '正式员工保密协议'
-        },
-        {
-          id: 3,
-          agreementNo: 'CONF-2026-003',
-          personnelId: 4,
-          personnelName: '实习生赵六',
-          position: '实习生',
-          department: '技术组',
-          agreementType: 'TRAINEE',
-          signDate: '2025-03-01',
-          expiryDate: '2025-12-31',
-          status: 'ACTIVE',
-          remarks: '实习生保密协议'
-        }
-      ]
-      localStorage.setItem('mockConfidentialityAgreements', JSON.stringify(defaultAgreements))
-      stored = JSON.stringify(defaultAgreements)
-    }
-    
-    let agreements = JSON.parse(stored)
-    
-    if (searchKeyword.value) {
-      agreements = agreements.filter((a: Agreement) => 
-        a.personnelName?.includes(searchKeyword.value)
-      )
-    }
-    
-    agreementList.value = agreements
-    loading.value = false
-    return
-  }
-
-  try {
-    const response = await fetch('http://localhost:8082/api/personnel-qualification/confidentiality', {
-      credentials: 'include'
-    })
-    const result = await response.json()
-    if (result.success) {
-      agreementList.value = result.data.content || []
-    }
-  } catch (error) {
-    console.error('加载协议失败:', error)
-    ElMessage.error('加载协议列表失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-// 打开新增弹窗
-const openAddModal = () => {
-  dialogTitle.value = '新增保密协议'
-  dialogVisible.value = true
-  
-  // 重置表单
-  formData.agreementNo = ''
-  formData.personnelId = undefined
-  formData.agreementType = ''
-  formData.validityType = ''
-  formData.signDate = new Date().toISOString().split('T')[0]
-  formData.expiryDate = ''
-  formData.remarks = ''
-}
-
-// 保存协议
-const saveAgreement = async () => {
-  if (!formRef.value) return
-  
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
-    
-    saving.value = true
-    
-    if (USE_MOCK) {
-      const stored = localStorage.getItem('mockConfidentialityAgreements')
-      const agreements = stored ? JSON.parse(stored) : []
-      
-      const personnel = personnelList.value.find(p => p.id === formData.personnelId)
-      
-      agreements.push({
-        id: agreements.length + 1,
-        agreementNo: formData.agreementNo,
-        personnelId: formData.personnelId,
-        personnelName: personnel?.name || '未知',
-        agreementType: formData.agreementType,
-        validityType: formData.validityType,
-        signDate: formData.signDate,
-        expiryDate: formData.expiryDate,
-        remarks: formData.remarks
-      })
-      
-      localStorage.setItem('mockConfidentialityAgreements', JSON.stringify(agreements))
-      dialogVisible.value = false
-      loadAgreements()
-      loadStatistics()
-      ElMessage.success('保存成功')
-      saving.value = false
-      return
-    }
-    
-    try {
-      const data = {
-        agreementNo: formData.agreementNo,
-        personnel: { id: formData.personnelId },
-        agreementType: formData.agreementType,
-        validityType: formData.validityType,
-        signDate: formData.signDate,
-        expiryDate: formData.expiryDate,
-        remarks: formData.remarks
-      }
-      
-      const response = await fetch('http://localhost:8082/api/personnel-qualification/confidentiality', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(data)
-      })
-      
-      if (response.ok) {
-        dialogVisible.value = false
-        loadAgreements()
-        loadStatistics()
-        ElMessage.success('保存成功')
-      } else {
-        ElMessage.error('保存失败')
-      }
-    } catch (error) {
-      console.error('保存失败:', error)
-      ElMessage.error('保存失败: ' + (error as Error).message)
-    } finally {
-      saving.value = false
-    }
-  })
-}
-
-// 查看协议详情
-const viewAgreement = (row: Agreement) => {
-  currentAgreement.value = row
-  viewDialogVisible.value = true
-}
-
-// ==================== 生命周期钩子 ====================
+// ===== 初始化 =====
 onMounted(() => {
   loadPersonnel()
   loadAgreements()
@@ -686,38 +354,97 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-// 天蓝色主题配色
-$primary: #667eea;
-$primary-dark: #6b46c1;
-$bg-color: #f8fafc;
+// 明亮新医疗科技风格配色
+$primary: var(--medical-blue);
+$primary-dark: #005a8d;
+$primary-light: var(--medical-blue-light);
+$bg-color: #f0f5f9;
 
 .confidentiality-management {
   min-height: 100vh;
-  background-color: $bg-color;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 }
 
 // 渐变头部
 .page-header {
-  background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  box-shadow: 0 4px 20px rgba(var(--medical-blue-rgb), 0.3);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   .header-left {
+    position: relative;
+    z-index: 1;
+
     h3 {
       margin: 0 0 0.5rem 0;
-      font-size: 1.5rem;
+      font-size: 1.6rem;
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      font-weight: 600;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.1);
     }
 
     .header-subtitle {
       margin: 0;
-      opacity: 0.75;
-      font-size: 0.875rem;
+      opacity: 0.95;
+      font-size: 0.9rem;
+      font-weight: 400;
+      letter-spacing: 0.3px;
+    }
+  }
+
+  .header-right {
+    position: relative;
+    z-index: 1;
+
+    :deep(.el-button.el-button--primary.btn-add) {
+      background: #ffffff !important;
+      border: 2px solid #ffffff !important;
+      color: #005a8d !important;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 20px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25) !important;
+      text-shadow: none;
+
+      &:hover,
+      &:focus {
+        background: #f0f9ff !important;
+        border-color: #ffffff !important;
+        color: #004c75 !important;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.3) !important;
+      }
+
+      &:active {
+        background: #e0f2fe !important;
+        transform: translateY(0);
+      }
+
+      .el-icon {
+        margin-right: 6px;
+        font-size: 16px;
+        font-weight: bold;
+      }
     }
   }
 }
@@ -734,20 +461,58 @@ $bg-color: #f8fafc;
 
 .stat-card {
   background: white;
-  border-radius: 12px;
+  border-radius: 16px;
   padding: 1.5rem;
-  border: 1px solid #e8ecf1;
-  transition: all 0.25s ease;
-  
-  &:hover {
-    border-color: $primary;
-    box-shadow: 0 8px 24px rgba(14, 165, 233, 0.15);
-    transform: translateY(-2px);
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.06);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   }
-  
-  &.border-success .stat-value { color: #22c55e; }
-  &.border-warning .stat-value { color: #f59e0b; }
-  &.border-danger .stat-value { color: #ef4444; }
+
+  &:hover {
+    border-color: rgba(var(--medical-blue-rgb), 0.15);
+    box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.12);
+    transform: translateY(-4px);
+  }
+
+  &.border-success::before {
+    background: linear-gradient(90deg, #00b894 0%, #00d4aa 100%);
+  }
+  &.border-warning::before {
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+  }
+  &.border-danger::before {
+    background: linear-gradient(90deg, #ef4444 0%, #f87171 100%);
+  }
+
+  &.border-success .stat-value {
+    background: linear-gradient(135deg, #00b894 0%, #00d4aa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  &.border-warning .stat-value {
+    background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  &.border-danger .stat-value {
+    background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
 
   .stat-content {
     display: flex;
@@ -756,24 +521,29 @@ $bg-color: #f8fafc;
 
     .stat-info {
       .stat-value {
-        font-size: 2rem;
+        font-size: 2.2rem;
         font-weight: 700;
-        color: $primary;
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
       }
 
       .stat-label {
-        color: #6c757d;
-        font-size: 0.875rem;
+        color: #64748b;
+        font-size: 0.9rem;
         margin-top: 0.25rem;
+        font-weight: 500;
       }
     }
 
     .stat-icon {
       font-size: 2.5rem;
       color: #64748b;
+      opacity: 0.8;
 
       &.success {
-        color: #22c55e;
+        color: #10b981;
       }
 
       &.warning {
@@ -790,23 +560,52 @@ $bg-color: #f8fafc;
 // CNAS条款提示条
 .cnas-alert {
   margin-bottom: 1.5rem;
+  border-radius: 12px;
+  overflow: hidden;
+
+  :deep(.el-alert) {
+    background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.08) 0%, rgba(var(--medical-blue-light-rgb), 0.08) 100%);
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.15);
+    padding: 1rem 1.25rem;
+
+    .el-alert__icon {
+      color: var(--medical-blue-light);
+      font-size: 1.2rem;
+    }
+  }
 
   .cnas-title {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    font-weight: 500;
+    font-weight: 600;
+    color: var(--medical-blue);
+
+    .el-icon {
+      color: var(--medical-blue-light);
+    }
   }
 
   .cnas-content {
     line-height: 1.6;
-    color: #606266;
+    color: #4a5568;
     margin-top: 0.5rem;
   }
 }
 
 // 协议列表卡片
 .agreement-list-card {
+  background: white;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 16px rgba(var(--medical-blue-rgb), 0.05);
+
+  :deep(.el-card__header) {
+    background: linear-gradient(135deg, #f8fafc 0%, #f0f5f9 100%);
+    border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.1);
+    padding: 1rem 1.25rem;
+  }
+
   .card-header {
     display: flex;
     justify-content: space-between;
@@ -818,10 +617,33 @@ $bg-color: #f8fafc;
       gap: 0.5rem;
       font-weight: 600;
       font-size: 1rem;
+      color: var(--medical-blue);
+
+      .el-icon {
+        color: var(--medical-blue-light);
+      }
     }
 
     .header-search {
       width: 300px;
+
+      :deep(.el-input__wrapper) {
+        box-shadow: 0 0 0 1px rgba(var(--medical-blue-rgb), 0.2) inset;
+
+        &.is-focus {
+          box-shadow: 0 0 0 1px var(--medical-blue) inset, 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
+        }
+      }
+
+      :deep(.el-button) {
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+        border: none;
+        color: white;
+
+        &:hover {
+          background: linear-gradient(135deg, #005a8d 0%, var(--medical-blue) 100%);
+        }
+      }
     }
   }
 }
@@ -856,6 +678,102 @@ $bg-color: #f8fafc;
 .status-expired {
   color: #ef4444;
   font-weight: 600;
+}
+
+// Element Plus 按钮主题色覆盖 - 医疗科技蓝
+:deep(.el-button--primary:not(.el-button--plain)) {
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  border: none;
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
+
+  &:hover,
+  &:focus {
+    background: linear-gradient(135deg, #005a8d 0%, var(--medical-blue) 100%);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.4);
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    background: linear-gradient(135deg, #004c75 0%, #005a8d 100%);
+    transform: translateY(0);
+  }
+}
+
+:deep(.el-button--primary.is-plain) {
+  color: var(--medical-blue);
+  background: rgba(var(--medical-blue-light-rgb), 0.1);
+  border: 1px solid var(--medical-blue-light);
+
+  &:hover,
+  &:focus {
+    color: #fff;
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    border-color: transparent;
+  }
+}
+
+// 弹窗样式
+:deep(.el-dialog) {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(var(--medical-blue-rgb), 0.2);
+}
+
+:deep(.el-dialog__header) {
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  margin-right: 0;
+  padding: 1rem 1.5rem;
+
+  .el-dialog__title {
+    font-weight: 600;
+    color: white;
+    font-size: 1.1rem;
+  }
+
+  .el-dialog__headerbtn .el-dialog__close {
+    color: white;
+
+    &:hover {
+      color: #f0f9ff;
+      transform: rotate(90deg);
+      transition: all 0.3s ease;
+    }
+  }
+}
+
+:deep(.el-dialog__body) {
+  padding: 1.5rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #f0f5f9 100%);
+}
+
+:deep(.el-dialog__footer) {
+  border-top: 1px solid rgba(var(--medical-blue-rgb), 0.1);
+  padding: 1rem 1.5rem;
+  background: white;
+}
+
+// 表单输入框样式
+:deep(.el-input__wrapper) {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(var(--medical-blue-rgb), 0.2) inset;
+
+  &:hover {
+    box-shadow: 0 0 0 1px rgba(var(--medical-blue-light-rgb), 0.5) inset;
+  }
+
+  &.is-focus {
+    box-shadow: 0 0 0 1px var(--medical-blue) inset, 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
+  }
+}
+
+// 分页样式
+:deep(.el-pagination.is-background .el-pager li:not(.is-disabled).is-active) {
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
+}
+
+:deep(.el-pagination.is-background .el-pager li:not(.is-disabled):hover) {
+  color: var(--medical-blue);
 }
 
 // 响应式适配

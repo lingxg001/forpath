@@ -2,8 +2,8 @@
   <div class="processing-tracking-page">
     <div class="page-header">
       <div>
-        <h3><el-icon class="me-2"><View /></el-icon>7.3 检验过程跟踪</h3>
-        <p>CNAS-CL02:2023 Clause 7.3 - 检验过程实时监控</p>
+        <h3><el-icon class="me-2"><View /></el-icon>7.3 检测过程跟踪</h3>
+        <p>CNAS-CL02:2023 Clause 7.3 - 检测过程实时监控</p>
       </div>
       <el-button @click="$router.back()">
         <el-icon><ArrowLeft /></el-icon> 返回
@@ -25,7 +25,7 @@
       <el-card>
         <template #header>
           <div class="card-header">
-            <span>检验过程实时跟踪</span>
+            <span>检测过程实时跟踪</span>
             <div>
               <el-input
                 v-model="searchKey"
@@ -43,7 +43,7 @@
         <el-table :data="trackingList" stripe>
           <el-table-column prop="specimenNo" label="标本号" width="140" />
           <el-table-column prop="patient" label="患者" width="100" />
-          <el-table-column prop="testItem" label="检验项目" min-width="150" />
+          <el-table-column prop="testItem" label="检测项目" min-width="150" />
           <el-table-column prop="currentStep" label="当前步骤" width="120">
             <template #default="{ row }">
               <el-tag :type="getStepType(row.currentStep)">{{ row.currentStep }}</el-tag>

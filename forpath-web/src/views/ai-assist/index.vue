@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="ai-assist-page">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -71,7 +71,7 @@
               <div v-if="generatedReport" class="report-preview">
                 <el-divider />
                 <h4>报告预览</h4>
-                <div class="report-content" v-html="generatedReport"></div>
+                <div class="report-content" v-html="purifiedReport"></div>
                 <div class="report-actions">
                   <el-button size="small" @click="downloadReport">
                     <el-icon><Download /></el-icon> 下载报告
@@ -142,7 +142,7 @@
           <el-row :gutter="20">
             <el-col :span="16">
               <div class="anomaly-chart">
-                <div ref="chartRef" class="chart-container"></div>
+                <div class="chart-container"></div>
               </div>
             </el-col>
             <el-col :span="8">
@@ -150,19 +150,19 @@
                 <h4>检测统计</h4>
                 <div class="stat-item">
                   <span class="stat-label">本月异常数</span>
-                  <span class="stat-value text-danger">3</span>
+                  <span class="stat-value text-danger">{{ anomalyStats.monthAnomaly }}</span>
                 </div>
                 <div class="stat-item">
                   <span class="stat-label">待处理</span>
-                  <span class="stat-value text-warning">1</span>
+                  <span class="stat-value text-warning">{{ anomalyStats.pending }}</span>
                 </div>
                 <div class="stat-item">
                   <span class="stat-label">已解决</span>
-                  <span class="stat-value text-success">2</span>
+                  <span class="stat-value text-success">{{ anomalyStats.resolved }}</span>
                 </div>
                 <div class="stat-item">
                   <span class="stat-label">AI准确率</span>
-                  <span class="stat-value">96.5%</span>
+                  <span class="stat-value">{{ anomalyStats.accuracy }}</span>
                 </div>
               </div>
             </el-col>
@@ -174,97 +174,38 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-import { ElMessage } from 'element-plus';
 import {
   MagicStick, Document, TrendCharts, Warning, CircleCheck,
   InfoFilled, Refresh, Download, DocumentChecked, Aim,
   Check, Lock
-} from '@element-plus/icons-vue';
-import { useUserStore } from '@/stores/user';
-import UpgradeTip from '@/components/UpgradeTip.vue';
+} from '@element-plus/icons-vue'
+import UpgradeTip from '@/components/UpgradeTip.vue'
+import DOMPurify from 'dompurify'
+import { computed } from 'vue'
+import { useAiAssist } from './composables'
 
-const userStore = useUserStore();
+// 使用 composable
+const {
+  hasAiFeature,
+  reportForm,
+  generating,
+  generatedReport,
+  generateReport,
+  downloadReport,
+  saveReport,
+  suggestions,
+  viewDetail,
+  refreshSuggestions,
+  anomalyStats
+} = useAiAssist()
 
-const hasAiFeature = computed(() => userStore.hasFeature('AI_ASSIST'));
-
-// 报告生成
-const reportForm = ref({
-  type: 'iqc',
-  dateRange: []
-});
-const generatings = ref(false);
-const generatedReport = ref('');
-
-const generateReport = () => {
-  generatings.value = true;
-  // 模拟AI生成报告
-  setTimeout(() => {
-    generatedReport.value = `
-      <h3>室内质控智能分析报告</h3>
-      <p><strong>分析时间：</strong>2024年1月1日 - 2024年1月31日</p>
-      <p><strong>样本总数：</strong>1,234 份</p>
-      <hr/>
-      <h4>📊 关键发现</h4>
-      <ul>
-        <li>Westgard 多规则违约率为 2.3%，低于警戒线 5%</li>
-        <li>Levey-Jennings 质控图显示趋势稳定</li>
-        <li>检测到 2 个潜在的系统误差</li>
-      </ul>
-      <h4>💡 AI建议</h4>
-      <ol>
-        <li>建议调整质控品的目标范围，缩小到 ±2SD</li>
-        <li>增加每日质控频率，尤其是早班</li>
-        <li>对于高值标本，建议采用更严格的规则</li>
-      </ol>
-    `;
-    generatings.value = false;
-    ElMessage.success('AI报告生成成功');
-  }, 2000);
-};
-
-const downloadReport = () => {
-  ElMessage.success('报告下载中...');
-};
-
-const saveReport = () => {
-  ElMessage.success('报告已保存');
-};
-
-// 质量建议
-const suggestions = ref([
-  {
-    type: 'warning',
-    title: '室内质控趋势异常',
-    description: 'AI检测到IQC质控图有上升趋势，建议检查试剂批号变化'
-  },
-  {
-    type: 'success',
-    title: '室间质评表现优秀',
-    description: '本月EQA结果全部合格，偏差在允许范围内'
-  },
-  {
-    type: 'info',
-    title: '危急值响应时间改善',
-    description: 'AI分析显示危急值通知时间平均缩短了15%'
-  }
-]);
-
-const viewDetail = (item: any) => {
-  ElMessage.info(`查看: ${item.title}`);
-};
-
-const refreshSuggestions = () => {
-  ElMessage.success('分析已刷新');
-};
-
-const chartRef = ref<HTMLElement | null>(null);
+const purifiedReport = computed(() => generatedReport.value ? DOMPurify.sanitize(generatedReport.value) : '')
 </script>
 
 <style scoped lang="scss">
 .ai-assist-page {
   padding: 24px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
   min-height: 100vh;
   animation: fadeIn 0.5s ease-out;
 }
@@ -280,9 +221,9 @@ const chartRef = ref<HTMLElement | null>(null);
   align-items: center;
   margin-bottom: 28px;
   padding: 24px 28px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+  box-shadow: 0 8px 32px rgba(var(--medical-blue-rgb), 0.3);
   position: relative;
   overflow: hidden;
 
@@ -311,9 +252,10 @@ const chartRef = ref<HTMLElement | null>(null);
       font-weight: 700;
 
       .el-icon {
-        color: #ffd700;
+        color: #ffffff;
         font-size: 36px;
         animation: sparkle 2s infinite;
+        filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
       }
     }
 
@@ -395,7 +337,7 @@ const chartRef = ref<HTMLElement | null>(null);
   backdrop-filter: blur(10px);
   
   &:hover {
-    box-shadow: 0 8px 32px rgba(102, 126, 234, 0.15);
+    box-shadow: 0 8px 32px rgba(var(--medical-blue-rgb), 0.15);
     transform: translateY(-2px);
   }
   
@@ -418,7 +360,7 @@ const chartRef = ref<HTMLElement | null>(null);
       gap: 10px;
       
       .el-icon {
-        color: #667eea;
+        color: var(--medical-blue);
         font-size: 20px;
       }
     }
@@ -441,17 +383,17 @@ const chartRef = ref<HTMLElement | null>(null);
     }
     
     .el-button--primary {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
       border: none;
       border-radius: 10px;
       padding: 12px 24px;
       font-weight: 500;
-      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.3);
       transition: all 0.3s ease;
       
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        box-shadow: 0 6px 20px rgba(var(--medical-blue-rgb), 0.4);
       }
     }
   }
@@ -569,12 +511,12 @@ const chartRef = ref<HTMLElement | null>(null);
     }
 
     &.info {
-      border-left-color: #0ea5e9;
-      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-left-color: var(--medical-blue);
+      background: linear-gradient(135deg, #f0f5f9 0%, #e8f4f8 100%);
 
       .suggestion-icon {
-        color: #0ea5e9;
-        background: rgba(14, 165, 233, 0.15);
+        color: var(--medical-blue);
+        background: rgba(var(--medical-blue-rgb), 0.15);
       }
     }
 
@@ -626,8 +568,8 @@ const chartRef = ref<HTMLElement | null>(null);
   transition: all 0.3s ease;
   
   &:hover {
-    color: #667eea;
-    background: rgba(102, 126, 234, 0.05);
+    color: var(--medical-blue);
+    background: rgba(var(--medical-blue-rgb), 0.05);
   }
 }
 
@@ -701,5 +643,37 @@ const chartRef = ref<HTMLElement | null>(null);
 
 .mt-4 {
   margin-top: 24px;
+}
+
+// Element Plus 组件样式覆盖 - 医疗科技蓝
+:deep(.el-input__wrapper) {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(var(--medical-blue-rgb), 0.2) inset;
+
+  &:hover {
+    box-shadow: 0 0 0 1px rgba(var(--medical-blue-light-rgb), 0.5) inset;
+  }
+
+  &.is-focus {
+    box-shadow: 0 0 0 1px var(--medical-blue) inset, 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
+  }
+}
+
+:deep(.el-select .el-input__wrapper) {
+  border-radius: 8px;
+}
+
+:deep(.el-tag--primary) {
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  border: none;
+  color: white;
+}
+
+:deep(.el-link.el-link--primary) {
+  color: var(--medical-blue);
+
+  &:hover {
+    color: var(--medical-blue-light);
+  }
 }
 </style>

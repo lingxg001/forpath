@@ -120,6 +120,9 @@ function main() {
     logSection('创建配置文件');
     fs.mkdirSync(`${config.outputDir}/config`, { recursive: true });
     
+    // 生成随机JWT密钥
+    const jwtSecret = require('crypto').randomBytes(32).toString('hex');
+
     const appConfig = `server:
   port: 8080
 
@@ -135,7 +138,7 @@ spring:
     show-sql: false
 
 jwt:
-  secret: change_me_in_production_please_change_this
+  secret: \${JWT_SECRET:${jwtSecret}}
   expiration: 86400000
 
 file:
@@ -153,7 +156,8 @@ logging:
     fs.writeFileSync(`${config.outputDir}/config/application-prod.yml`, appConfig);
     
     const envFile = `# Forpath 生产环境配置
-JWT_SECRET=change_me_in_production_please_change_this
+# 请务必修改以下 JWT_SECRET 为随机字符串
+JWT_SECRET=${jwtSecret}
 SERVER_PORT=8080
 `;
     fs.writeFileSync(`${config.outputDir}/config/.env`, envFile);
@@ -194,7 +198,7 @@ echo.
 echo ========================================
 echo   服务已启动
 echo   访问地址: http://localhost
-echo   默认账号: admin / admin123
+echo   默认账号请查看启动日志获取初始密码
 echo ========================================
 pause
 `;
@@ -222,7 +226,7 @@ echo $! > .frontend.pid
 echo ""
 echo "服务已启动"
 echo "访问地址: http://localhost:3000"
-echo "默认账号: admin / admin123"
+echo "默认账号: admin，初始密码请查看启动日志"
 `;
     fs.writeFileSync(`${config.outputDir}/start.sh`, unixScript);
     
@@ -256,7 +260,7 @@ ${config.description}
 
 ## 访问地址
 - 系统: http://localhost
-- 默认账号: admin / admin123
+- 默认账号: admin，初始密码请查看启动日志或配置 app.initializer.default-password
 
 ## 目录结构
 - frontend/ - 前端文件

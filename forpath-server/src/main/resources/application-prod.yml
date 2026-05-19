@@ -1,23 +1,48 @@
-﻿server:
+server:
   port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    mime-types: application/json,application/xml,text/html,text/plain,application/javascript,text/css
 
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/forpath?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    # 生产环境必须使用 MySQL
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DB:forpath}?useSSL=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: 
+    username: ${MYSQL_USER:forpath}
+    password: ${MYSQL_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.MySQL8Dialect
+        format_sql: false
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+  flyway:
+    enabled: false  # TODO: 生产环境稳定后启用 Flyway 迁移
+    # locations: classpath:db/migration
+    # baseline-on-migrate: true
+    # baseline-version: 0
+    # validate-on-migrate: true
+    # out-of-order: false
 
 jwt:
-  secret: change_me_in_production_please_change_this_key
-  expiration: 86400000
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION:86400000}
 
 file:
   upload:
@@ -27,6 +52,26 @@ file:
 logging:
   level:
     root: INFO
-    com.forpath: DEBUG
+    com.forpath: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
   file:
     name: ./logs/app.log
+    max-size: 100MB
+    max-history: 30
+
+frontend:
+  path: ./frontend
+
+management:
+  server:
+    port: 8081  # Actuator 独立端口，不暴露到公网
+  endpoints:
+    web:
+      base-path: /actuator
+      exposure:
+        include: health  # 生产环境仅暴露 health
+  endpoint:
+    health:
+      show-details: never

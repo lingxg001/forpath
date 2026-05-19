@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="reference-material-page">
     <!-- 渐变头部 -->
     <div class="page-header">
@@ -97,10 +97,10 @@
             </el-select>
           </el-col>
           <el-col :span="10">
-            <el-button type="primary" @click="loadMaterials">
+            <el-button type="primary" @click="handleSearch">
               <el-icon><Search /></el-icon> 查询
             </el-button>
-            <el-button @click="resetFilters">
+            <el-button @click="handleReset">
               <el-icon><RefreshRight /></el-icon> 重置
             </el-button>
           </el-col>
@@ -158,10 +158,10 @@
           </el-table-column>
           <el-table-column label="操作" width="150" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" @click="viewMaterial(row)">
+              <el-button link type="primary" @click="handleView(row)">
                 <el-icon><View /></el-icon> 查看
               </el-button>
-              <el-button link type="primary" @click="editMaterial(row)">
+              <el-button link type="primary" @click="handleEdit(row)">
                 <el-icon><Edit /></el-icon> 编辑
               </el-button>
             </template>
@@ -310,7 +310,7 @@
 
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveMaterial" :loading="saving">保存</el-button>
+        <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
       </template>
     </el-dialog>
 
@@ -356,378 +356,82 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import type { FormInstance, FormRules } from 'element-plus'
+import { onMounted } from 'vue'
 import {
   Box, ArrowLeft, Plus, Search, RefreshRight, List,
   Check, Clock, Warning, View, Edit
 } from '@element-plus/icons-vue'
+import { useReferenceMaterial } from './composables'
+import { formRules } from './utils/constants'
 
-const router = useRouter()
+const {
+  // 状态
+  loading,
+  saving,
+  dialogVisible,
+  detailVisible,
+  dialogTitle,
+  currentPage,
+  pageSize,
+  total,
+  materialList,
+  currentMaterial,
+  formRef,
+  searchForm,
+  formData,
+  // 计算属性
+  statTotal,
+  statActive,
+  statExpiring,
+  statExpired,
+  // 方法
+  loadData,
+  loadMaterials,
+  handleSearch,
+  handleReset,
+  showAddModal,
+  handleEdit,
+  handleView,
+  handleSave,
+  handleSizeChange,
+  handleCurrentChange,
+  getTypeText,
+  getTypeTagType,
+  getStatusText,
+  getStatusTagType,
+  getExpiryClass,
+  goBack
+} = useReferenceMaterial()
 
-// ========== 类型定义 ==========
-interface ReferenceMaterial {
-  id?: number
-  code: string
-  name: string
-  type: string
-  supplier?: string
-  batchNumber?: string
-  specification?: string
-  testItems: string
-  assignedValue: string
-  uncertainty: string
-  expiryDate: string
-  status: string
-  storageLocation?: string
-  traceabilityCertNo?: string
-  traceabilityInfo?: string
-  remarks?: string
-}
-
-// ========== 响应式数据 ==========
-const loading = ref(false)
-const saving = ref(false)
-const dialogVisible = ref(false)
-const detailVisible = ref(false)
-const dialogTitle = ref('新增参考物质')
-const currentPage = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
-const materialList = ref<ReferenceMaterial[]>([])
-const currentMaterial = ref<ReferenceMaterial | null>(null)
-const formRef = ref<FormInstance>()
-
-// 搜索表单
-const searchForm = reactive({
-  keyword: '',
-  type: '',
-  status: ''
-})
-
-// 表单数据
-const formData = reactive<ReferenceMaterial>({
-  code: '',
-  name: '',
-  type: '',
-  supplier: '',
-  batchNumber: '',
-  specification: '',
-  testItems: '',
-  assignedValue: '',
-  uncertainty: '',
-  expiryDate: '',
-  status: 'ACTIVE',
-  storageLocation: '',
-  traceabilityCertNo: '',
-  traceabilityInfo: '',
-  remarks: ''
-})
-
-// 表单验证规则
-const formRules: FormRules = {
-  code: [{ required: true, message: '请输入编号', trigger: 'blur' }],
-  name: [{ required: true, message: '请输入名称', trigger: 'blur' }],
-  type: [{ required: true, message: '请选择类型', trigger: 'change' }],
-  testItems: [{ required: true, message: '请输入检测项目', trigger: 'blur' }],
-  assignedValue: [{ required: true, message: '请输入赋值', trigger: 'blur' }],
-  uncertainty: [{ required: true, message: '请输入不确定度', trigger: 'blur' }],
-  expiryDate: [{ required: true, message: '请选择有效期', trigger: 'change' }],
-  status: [{ required: true, message: '请选择状态', trigger: 'change' }]
-}
-
-// Mock数据
-const USE_MOCK = true
-let mockMaterials: ReferenceMaterial[] = []
-
-// ========== 计算属性 ==========
-const statTotal = computed(() => materialList.value.length)
-const statActive = computed(() => materialList.value.filter(m => m.status === 'ACTIVE').length)
-const statExpiring = computed(() => materialList.value.filter(m => m.status === 'EXPIRING_SOON').length)
-const statExpired = computed(() => materialList.value.filter(m => m.status === 'EXPIRED').length)
-
-// ========== 方法 ==========
-const initMockData = () => {
-  const saved = localStorage.getItem('mockReferenceMaterials')
-  if (saved) {
-    mockMaterials = JSON.parse(saved)
-  } else {
-    mockMaterials = [
-      {
-        id: 1,
-        code: 'RM-2024-001',
-        name: '伯乐质控血清水平1',
-        type: 'QC',
-        supplier: '伯乐',
-        batchNumber: 'LOT202401',
-        specification: '10mL×6',
-        testItems: 'ALT, AST, TP, ALB',
-        assignedValue: '45.2 U/L',
-        uncertainty: '±1.5 U/L',
-        expiryDate: '2025-06-30',
-        status: 'ACTIVE',
-        storageLocation: '2-8°C冰箱 A3',
-        traceabilityCertNo: 'NIM-RM-2024-001'
-      },
-      {
-        id: 2,
-        code: 'RM-2024-002',
-        name: '朗道校准品',
-        type: 'CALIBRATION',
-        supplier: '朗道',
-        batchNumber: 'LOT202402',
-        testItems: 'GLU, CHOL, TG',
-        assignedValue: '5.2 mmol/L',
-        uncertainty: '±0.15 mmol/L',
-        expiryDate: '2024-12-31',
-        status: 'EXPIRING_SOON',
-        storageLocation: '-20°C冰箱 B1'
-      },
-      {
-        id: 3,
-        code: 'RM-2023-015',
-        name: '标准物质CRP',
-        type: 'STANDARD',
-        supplier: '国家标准物质中心',
-        batchNumber: 'GBW202301',
-        testItems: 'CRP',
-        assignedValue: '10.5 mg/L',
-        uncertainty: '±0.3 mg/L',
-        expiryDate: '2024-03-15',
-        status: 'EXPIRED',
-        storageLocation: '2-8°C冰箱 A1'
-      }
-    ]
-    localStorage.setItem('mockReferenceMaterials', JSON.stringify(mockMaterials))
-  }
-}
-
-const loadMaterials = async () => {
-  loading.value = true
-  try {
-    if (USE_MOCK) {
-      let filtered = [...mockMaterials]
-
-      if (searchForm.keyword) {
-        const keyword = searchForm.keyword.toLowerCase()
-        filtered = filtered.filter(m =>
-          m.code.toLowerCase().includes(keyword) ||
-          m.name.toLowerCase().includes(keyword) ||
-          m.testItems.toLowerCase().includes(keyword)
-        )
-      }
-
-      if (searchForm.type) {
-        filtered = filtered.filter(m => m.type === searchForm.type)
-      }
-
-      if (searchForm.status) {
-        filtered = filtered.filter(m => m.status === searchForm.status)
-      }
-
-      materialList.value = filtered
-      total.value = filtered.length
-      loading.value = false
-      return
-    }
-
-    // 真实API调用
-    const response = await fetch('/api/reference-materials', {
-      credentials: 'include'
-    })
-    const data = await response.json()
-    if (data.code === 0) {
-      materialList.value = data.data
-      total.value = data.total
-    }
-  } catch (error) {
-    console.error('加载数据失败:', error)
-  } finally {
-    loading.value = false
-  }
-}
-
-const resetFilters = () => {
-  searchForm.keyword = ''
-  searchForm.type = ''
-  searchForm.status = ''
-  loadMaterials()
-}
-
-const showAddModal = () => {
-  dialogTitle.value = '新增参考物质'
-  Object.assign(formData, {
-    id: undefined,
-    code: '',
-    name: '',
-    type: '',
-    supplier: '',
-    batchNumber: '',
-    specification: '',
-    testItems: '',
-    assignedValue: '',
-    uncertainty: '',
-    expiryDate: '',
-    status: 'ACTIVE',
-    storageLocation: '',
-    traceabilityCertNo: '',
-    traceabilityInfo: '',
-    remarks: ''
-  })
-  dialogVisible.value = true
-}
-
-const editMaterial = (row: ReferenceMaterial) => {
-  dialogTitle.value = '编辑参考物质'
-  Object.assign(formData, row)
-  dialogVisible.value = true
-}
-
-const viewMaterial = (row: ReferenceMaterial) => {
-  currentMaterial.value = row
-  detailVisible.value = true
-}
-
-const saveMaterial = async () => {
-  const valid = await formRef.value?.validate().catch(() => false)
-  if (!valid) return
-
-  saving.value = true
-  try {
-    if (USE_MOCK) {
-      if (formData.id) {
-        const index = mockMaterials.findIndex(m => m.id === formData.id)
-        if (index !== -1) {
-          mockMaterials[index] = { ...formData }
-        }
-      } else {
-        const newId = Date.now()
-        mockMaterials.push({ ...formData, id: newId })
-      }
-      localStorage.setItem('mockReferenceMaterials', JSON.stringify(mockMaterials))
-      ElMessage.success(formData.id ? '更新成功' : '新增成功')
-      dialogVisible.value = false
-      loadMaterials()
-      return
-    }
-
-    // 真实API调用
-    const url = formData.id ? `/api/reference-materials/${formData.id}` : '/api/reference-materials'
-    const method = formData.id ? 'PUT' : 'POST'
-    const response = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify(formData)
-    })
-    const data = await response.json()
-    if (data.code === 0) {
-      ElMessage.success(formData.id ? '更新成功' : '新增成功')
-      dialogVisible.value = false
-      loadMaterials()
-    } else {
-      ElMessage.error(data.message || '保存失败')
-    }
-  } catch (error) {
-    ElMessage.error('保存失败')
-  } finally {
-    saving.value = false
-  }
-}
-
-const handleSizeChange = (val: number) => {
-  pageSize.value = val
-  loadMaterials()
-}
-
-const handleCurrentChange = (val: number) => {
-  currentPage.value = val
-  loadMaterials()
-}
-
-const goBack = () => {
-  router.back()
-}
-
-// 类型文本映射
-const getTypeText = (type: string) => {
-  const map: Record<string, string> = {
-    STANDARD: '标准物质',
-    QC: '质控品',
-    CALIBRATION: '校准品',
-    REFERENCE: '参考物质'
-  }
-  return map[type] || type
-}
-
-const getTypeTagType = (type: string) => {
-  const map: Record<string, any> = {
-    STANDARD: 'success',
-    QC: 'primary',
-    CALIBRATION: 'warning',
-    REFERENCE: 'info'
-  }
-  return map[type] || ''
-}
-
-// 状态文本映射
-const getStatusText = (status: string) => {
-  const map: Record<string, string> = {
-    ACTIVE: '在用',
-    INACTIVE: '停用',
-    EXPIRING_SOON: '即将过期',
-    EXPIRED: '已过期'
-  }
-  return map[status] || status
-}
-
-const getStatusTagType = (status: string) => {
-  const map: Record<string, any> = {
-    ACTIVE: 'success',
-    INACTIVE: 'info',
-    EXPIRING_SOON: 'warning',
-    EXPIRED: 'danger'
-  }
-  return map[status] || ''
-}
-
-// 有效期样式
-const getExpiryClass = (expiryDate: string) => {
-  if (!expiryDate) return ''
-  const expiry = new Date(expiryDate)
-  const now = new Date()
-  const warningDate = new Date()
-  warningDate.setDate(warningDate.getDate() + 90)
-
-  if (expiry < now) return 'expiry-expired'
-  if (expiry < warningDate) return 'expiry-warning'
-  return 'expiry-ok'
-}
-
-// ========== 生命周期 ==========
 onMounted(() => {
-  initMockData()
-  loadMaterials()
+  loadData()
 })
 </script>
 
 <style scoped lang="scss">
-// 紫色主题配色（与Tomcat一致）
-$primary-color: #667eea;
-$primary-dark: #6b46c1;
-$primary-light: #ede9fe;
-$bg-color: #f8fafc;
+// 医疗科技蓝色主题配色
+$primary-color: var(--medical-blue);
+$primary-dark: var(--medical-blue-light);
+$primary-light: #e8f4f8;
+$bg-color: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 
 .reference-material-page {
   min-height: 100vh;
   background: $bg-color;
+  
+  // 输入框聚焦蓝色边框
+  :deep(.el-input__wrapper.is-focus) {
+    box-shadow: 0 0 0 1px var(--medical-blue) inset;
+  }
+  
+  :deep(.el-select .el-input.is-focus .el-input__wrapper) {
+    box-shadow: 0 0 0 1px var(--medical-blue) inset;
+  }
 }
 
 // 渐变头部
 .page-header {
-  background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
@@ -767,14 +471,14 @@ $bg-color: #f8fafc;
 
       &:hover {
         background: rgba(255, 255, 255, 0.9);
-        color: $primary-dark;
+        color: var(--medical-blue);
       }
     }
 
     .btn-primary-custom {
       background: white;
       border-color: white;
-      color: $primary-dark;
+      color: var(--medical-blue);
 
       &:hover {
         background: rgba(255, 255, 255, 0.9);
@@ -799,6 +503,18 @@ $bg-color: #f8fafc;
   padding: 1.25rem;
   border-left: 4px solid $primary-color;
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  position: relative;
+  overflow: hidden;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  }
 
   &.border-success {
     border-left-color: #22c55e;
@@ -821,7 +537,10 @@ $bg-color: #f8fafc;
       .stat-value {
         font-size: 2rem;
         font-weight: 700;
-        color: #1e293b;
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
         margin-bottom: 0.25rem;
       }
 
@@ -841,7 +560,7 @@ $bg-color: #f8fafc;
       font-size: 24px;
 
       &.bg-primary {
-        background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+        background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
         color: white;
       }
 
@@ -958,5 +677,31 @@ $bg-color: #f8fafc;
 :deep(.el-dialog__footer) {
   border-top: 1px solid #e9ecef;
   padding: 1rem 1.25rem;
+}
+
+// 表格样式 - 防止换行
+:deep(.el-table) {
+  .el-table__cell {
+    white-space: nowrap;
+
+    .cell {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  // 操作列按钮不换行
+  td:last-child .cell {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+
+    .el-button {
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+  }
 }
 </style>

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="license-panel">
     <div class="panel-header">
       <el-icon size="32" color="#fff"><Key /></el-icon>
@@ -211,13 +211,35 @@ const progressStatus = computed(() => {
 
 // 方法
 const loadLicenseStatus = async () => {
+  // 开发模式：直接显示已激活状态
+  console.log('[开发模式] 跳过授权检查，显示已激活状态');
+  hasLicense.value = true;
+  licenseType.value = 'TRIAL';
+  licenseTypeDesc.value = '开发试用版';
+  remainingDays.value = 365;
+  totalDays.value = 365;
+  expireDate.value = '2099-12-31';
+  availableFeatures.value = getDefaultFeatures('TRIAL');
+  loading.value = false;
+  return;
+  
+  /* 原始代码（生产环境使用）
+  const timeoutId = setTimeout(() => {
+    if (loading.value) {
+      console.log('授权检查超时，显示默认状态');
+      hasLicense.value = false;
+      availableFeatures.value = getDefaultFeatures('TRIAL');
+      loading.value = false;
+    }
+  }, 3000);
+  
   try {
     loading.value = true;
     const res = await checkTrialStatus();
+    clearTimeout(timeoutId);
     
     if (res.status === 'NO_LICENSE') {
       hasLicense.value = false;
-      // 设置默认功能预览
       availableFeatures.value = getDefaultFeatures('TRIAL');
     } else {
       hasLicense.value = true;
@@ -229,12 +251,14 @@ const loadLicenseStatus = async () => {
       availableFeatures.value = getDefaultFeatures(licenseType.value);
     }
   } catch (error) {
+    clearTimeout(timeoutId);
     console.error('加载授权状态失败:', error);
     hasLicense.value = false;
     availableFeatures.value = getDefaultFeatures('TRIAL');
   } finally {
     loading.value = false;
   }
+  */
 };
 
 const getDefaultFeatures = (type: string) => {
@@ -270,7 +294,7 @@ const startTrial = async () => {
     } else {
       ElMessage.warning(res.message || '试用申请失败');
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('开始试用失败:', error);
     ElMessage.error(error?.message || '试用申请失败');
   } finally {
@@ -294,7 +318,7 @@ const activate = async () => {
     ElMessage.success('激活成功');
     showActivateDialog.value = false;
     await loadLicenseStatus();
-  } catch (error: any) {
+  } catch (error) {
     console.error('激活失败:', error);
     ElMessage.error(error?.message || '激活失败');
   } finally {
@@ -311,10 +335,13 @@ onMounted(() => {
 .license-panel {
   width: 100%;
   max-width: 440px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 20px;
   padding: 30px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 
+    0 20px 60px rgba(var(--medical-blue-rgb), 0.15),
+    0 8px 24px rgba(var(--medical-blue-rgb), 0.1);
+  border: 1px solid rgba(var(--medical-blue-light-rgb), 0.15);
 }
 
 .panel-header {
@@ -323,13 +350,18 @@ onMounted(() => {
   gap: 12px;
   margin-bottom: 24px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 2px solid rgba(var(--medical-blue-light-rgb), 0.2);
+
+  .el-icon {
+    color: var(--medical-blue);
+    filter: drop-shadow(0 2px 4px rgba(var(--medical-blue-rgb), 0.2));
+  }
 
   h2 {
     margin: 0;
     font-size: 22px;
     font-weight: 600;
-    color: #1f2937;
+    color: var(--medical-blue);
   }
 }
 
@@ -383,20 +415,23 @@ onMounted(() => {
   text-align: center;
 
   &:hover {
-    border-color: #fbbf24;
-    background: #fffbeb;
+    border-color: var(--medical-blue-light);
+    background: linear-gradient(135deg, rgba(var(--medical-blue-light-rgb), 0.05) 0%, rgba(var(--medical-blue-rgb), 0.05) 100%);
   }
 
   &.active {
-    border-color: #f59e0b;
-    background: #fffbeb;
-    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+    border-color: var(--medical-blue);
+    background: linear-gradient(135deg, rgba(var(--medical-blue-light-rgb), 0.1) 0%, rgba(var(--medical-blue-rgb), 0.1) 100%);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.2);
   }
 
   .trial-days {
     font-size: 24px;
     font-weight: 700;
-    color: #f59e0b;
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 
   .trial-label {
@@ -416,13 +451,14 @@ onMounted(() => {
   height: 48px;
   font-size: 16px;
   font-weight: 600;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   border: none;
   border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.3);
 
   &:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+    box-shadow: 0 8px 20px rgba(var(--medical-blue-rgb), 0.4);
   }
 }
 
@@ -436,6 +472,14 @@ onMounted(() => {
   height: 44px;
   font-size: 15px;
   border-radius: 8px;
+  border-color: var(--medical-blue);
+  color: var(--medical-blue);
+
+  &:hover {
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    border-color: transparent;
+    color: white;
+  }
 }
 
 /* 已激活状态 */

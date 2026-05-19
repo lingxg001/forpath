@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="qc-page">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -232,23 +232,19 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="质控频率">
-              <el-select v-model="planForm.frequency" placeholder="请选择" style="width: 100%">
-                <el-option label="每日" value="DAILY" />
-                <el-option label="每周" value="WEEKLY" />
-                <el-option label="每月" value="MONTHLY" />
-              </el-select>
+              <el-input v-model="planForm.frequency" placeholder="请输入质控频率" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="靶值">
-              <el-input-number v-model="planForm.targetValue" :precision="6" :step="0.01" style="width: 100%" />
+              <el-input-number v-model="planForm.targetValue" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="标准差(SD)">
-              <el-input-number v-model="planForm.sd" :precision="6" :step="0.01" style="width: 100%" />
+              <el-input-number v-model="planForm.sd" :precision="2" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -258,199 +254,107 @@
         <el-button type="primary" @click="savePlan" :loading="planSubmitLoading">保存</el-button>
       </template>
     </el-dialog>
+    
+    <!-- 录入质控结果弹窗 -->
+    <el-dialog v-model="resultModalVisible" title="录入质控结果" width="600px">
+      <el-form ref="resultFormRef" :model="resultForm" :rules="resultFormRules" label-width="100px">
+        <el-form-item label="日期" prop="date">
+          <el-date-picker v-model="resultForm.date" type="date" placeholder="选择日期" value-format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="质控计划" prop="qcPlanId">
+          <el-select v-model="resultForm.qcPlanId" placeholder="选择质控计划" style="width: 100%">
+            <el-option v-for="plan in planOptions" :key="plan.id" :label="plan.batchNo + ' - ' + plan.testItem" :value="plan.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="结果值" prop="result">
+          <el-input-number v-model="resultForm.result" :precision="2" :step="0.1" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="操作者" prop="operator">
+          <el-input v-model="resultForm.operator" placeholder="请输入操作者姓名" />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="resultForm.remarks" type="textarea" :rows="3" placeholder="请输入备注（可选）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resultModalVisible = false">取消</el-button>
+        <el-button type="primary" @click="submitResult" :loading="resultSubmitLoading">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { TrendCharts, Plus, List, Search, Document, CircleCheck, Warning, CircleClose, DocumentAdd, ArrowLeft } from '@element-plus/icons-vue'
-import * as echarts from 'echarts'
+import {
+  TrendCharts,
+  Plus,
+  List,
+  Search,
+  Document,
+  CircleCheck,
+  Warning,
+  CircleClose,
+  DocumentAdd,
+  ArrowLeft
+} from '@element-plus/icons-vue'
+import { useQCManagement } from './composables/useQCManagement'
 
-// ==================== 类型定义 ====================
-interface QCPlan {
-  id?: number
-  batchNo: string
-  testItem: string
-  methodology?: string
-  level?: string
-  targetValue?: number
-  sd?: number
-  frequency?: string
-  status?: string
-}
-
-interface QCResult {
-  id?: number
-  date: string
-  testItem: string
-  batchNo: string
-  result: number
-  targetValue?: number
-  sd?: number
-  cv?: number
-  status?: string
-  operator?: string
-}
-
-// ==================== 路由 ====================
-const router = useRouter()
-
-// 返回向导
-const goBack = () => {
-  router.push('/iso15189-wizard')
-}
-
-// ==================== 响应式状态 ====================
-const activeTab = ref('plan')
-const planLoading = ref(false)
-const resultLoading = ref(false)
-const planSubmitLoading = ref(false)
-
-// 统计数据
-const statistics = reactive({
-  totalPlans: 12,
-  inControlCount: 8,
-  warningCount: 2,
-  outOfControlCount: 2
-})
-
-// 列表数据
-const planList = ref<QCPlan[]>([])
-const resultList = ref<QCResult[]>([])
-const planOptions = ref<QCPlan[]>([])
-
-// 枚举
-const planStatuses = ref<Record<string, string>>({ ACTIVE: '活动', PAUSED: '暂停', EXPIRED: '已过期' })
-const controlLevels = ref<Record<string, string>>({ LEVEL_1: '水平1', LEVEL_2: '水平2', LEVEL_3: '水平3' })
-const resultStatuses = ref<Record<string, string>>({ IN_CONTROL: '在控', WARNING: '警告', OUT_OF_CONTROL: '失控' })
-
-// 筛选
-const planFilters = reactive({ keyword: '', status: '', level: '' })
-const resultFilters = reactive({ qcPlanId: '', status: '', date: '' })
-const chartFilters = reactive({ planId: '', startDate: '', endDate: '' })
-
-// 弹窗
-const planModalVisible = ref(false)
-const planFormRef = ref<FormInstance>()
-const chartRef = ref<HTMLDivElement>()
-
-const planForm = reactive({
-  id: undefined,
-  batchNo: '',
-  testItem: '',
-  methodology: '',
-  frequency: '',
-  targetValue: undefined,
-  sd: undefined
-})
-
-const planFormRules: FormRules = {
-  batchNo: [{ required: true, message: '请输入计划编号', trigger: 'blur' }],
-  testItem: [{ required: true, message: '请输入检测项目名称', trigger: 'blur' }]
-}
-
-// 方法
-const getStatusType = (status: string) => {
-  const types: Record<string, any> = { ACTIVE: 'success', PAUSED: 'warning', EXPIRED: 'info' }
-  return types[status] || 'info'
-}
-
-const getControlStatusClass = (status: string) => {
-  const classes: Record<string, string> = {
-    IN_CONTROL: 'status-in-control',
-    WARNING: 'status-warning',
-    OUT_OF_CONTROL: 'status-out'
-  }
-  return classes[status] || ''
-}
-
-const loadPlans = () => {
-  planLoading.value = true
-  setTimeout(() => {
-    planList.value = [
-      { id: 1, batchNo: 'QC-2026-001', testItem: 'HE染色质控', methodology: '手工染色', level: 'LEVEL_2', targetValue: 95.0, sd: 2.5, frequency: '每日', status: 'ACTIVE' },
-      { id: 2, batchNo: 'QC-2026-002', testItem: '免疫组化质控', methodology: '自动染色', level: 'LEVEL_1', targetValue: 92.5, sd: 3.0, frequency: '每日', status: 'ACTIVE' },
-      { id: 3, batchNo: 'QC-2026-003', testItem: '特殊染色质控', methodology: '手工染色', level: 'LEVEL_2', targetValue: 88.0, sd: 4.0, frequency: '每周', status: 'PAUSED' },
-      { id: 4, batchNo: 'QC-2025-012', testItem: 'PCR检测质控', methodology: '实时荧光定量', level: 'LEVEL_3', targetValue: 98.0, sd: 1.5, frequency: '每日', status: 'EXPIRED' }
-    ]
-    // 同步更新计划选项（用于下拉选择）
-    planOptions.value = [...planList.value]
-    planLoading.value = false
-  }, 300)
-}
-
-const loadResults = () => {
-  resultLoading.value = true
-  setTimeout(() => {
-    resultList.value = [
-      { id: 1, date: '2026-03-19', testItem: 'HE染色质控', batchNo: 'QC-2026-001', result: 94.5, targetValue: 95.0, sd: 2.5, cv: 2.6, status: 'IN_CONTROL', operator: '张三' },
-      { id: 2, date: '2026-03-19', testItem: '免疫组化质控', batchNo: 'QC-2026-002', result: 91.2, targetValue: 92.5, sd: 3.0, cv: 3.2, status: 'WARNING', operator: '李四' },
-      { id: 3, date: '2026-03-18', testItem: 'HE染色质控', batchNo: 'QC-2026-001', result: 96.2, targetValue: 95.0, sd: 2.5, cv: 2.6, status: 'IN_CONTROL', operator: '张三' },
-      { id: 4, date: '2026-03-18', testItem: '免疫组化质控', batchNo: 'QC-2026-002', result: 89.5, targetValue: 92.5, sd: 3.0, cv: 3.2, status: 'OUT_OF_CONTROL', operator: '王五' }
-    ]
-    resultLoading.value = false
-  }, 300)
-}
-const loadQCChart = () => {
-  if (!chartRef.value) return
-  const chart = echarts.init(chartRef.value)
-  chart.setOption({
-    xAxis: { type: 'category', data: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'] },
-    yAxis: { type: 'value' },
-    series: [{
-      data: [820, 932, 901, 934, 1290, 1330, 1320, 1200, 1100, 1050],
-      type: 'line',
-      smooth: true
-    }]
-  })
-}
-
-const openPlanModal = () => {
-  planForm.id = undefined
-  planForm.batchNo = ''
-  planForm.testItem = ''
-  planModalVisible.value = true
-}
-
-const editPlan = (row: any) => {
-  planForm.id = row.id
-  planForm.batchNo = row.batchNo
-  planForm.testItem = row.testItem
-  planModalVisible.value = true
-}
-
-const savePlan = async () => {
-  if (!planFormRef.value) return
-  await planFormRef.value.validate(async (valid) => {
-    if (!valid) return
-    planSubmitLoading.value = true
-    setTimeout(() => {
-      planSubmitLoading.value = false
-      planModalVisible.value = false
-      ElMessage.success('保存成功')
-    }, 500)
-  })
-}
-
-const openResultModal = () => {}
-
-onMounted(() => {
-  loadPlans()
-  loadResults()
-})
+const {
+  // 路由
+  goBack,
+  // 状态
+  activeTab,
+  planLoading,
+  resultLoading,
+  planSubmitLoading,
+  // 数据
+  statistics,
+  planList,
+  resultList,
+  planOptions,
+  // 筛选
+  planFilters,
+  resultFilters,
+  chartFilters,
+  // 弹窗和表单
+  planModalVisible,
+  planFormRef,
+  chartRef,
+  planForm,
+  resultModalVisible,
+  resultFormRef,
+  resultSubmitLoading,
+  resultForm,
+  // 常量
+  planStatuses,
+  controlLevels,
+  resultStatuses,
+  planFormRules,
+  resultFormRules,
+  // 工具函数
+  getStatusType,
+  getControlStatusClass,
+  // 操作方法
+  loadPlans,
+  loadResults,
+  loadQCChart,
+  openPlanModal,
+  editPlan,
+  savePlan,
+  openResultModal,
+  submitResult
+} = useQCManagement()
 </script>
 
 <style scoped lang="scss">
 .qc-page {
   min-height: 100vh;
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f0f5f9 0%, #e8f4f8 100%);
 }
 
 // 页面头部
 .page-header {
-  background: linear-gradient(135deg, #667eea 0%, #6b46c1 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
@@ -475,11 +379,11 @@ onMounted(() => {
   .el-button {
     background: white;
     border: none;
-    color: #667eea;
+    color: var(--medical-blue);
     
     &:hover {
       background: #f0f9ff;
-      color: #6b46c1;
+      color: var(--medical-blue-light);
     }
     
     &.is-plain {
@@ -489,53 +393,84 @@ onMounted(() => {
       
       &:hover {
         background: white;
-        color: #667eea;
+        color: var(--medical-blue);
       }
     }
   }
 }
 
-.p-4 {
-  padding: 1.5rem;
-}
-
 // 统计卡片
 .stat-card {
   background: white;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 1.25rem;
-  border-left: 4px solid;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  transition: all 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border-left: 4px solid transparent;
+  transition: all 0.3s;
   
   &:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
   }
   
-  &.border-primary { border-left-color: #667eea; }
-  &.border-success { border-left-color: #22c55e; }
+  &.border-primary { border-left-color: var(--medical-blue); }
+  &.border-success { border-left-color: #10b981; }
   &.border-warning { border-left-color: #f59e0b; }
   &.border-danger { border-left-color: #ef4444; }
+  
+  .stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.2;
+  }
+  
+  .stat-icon {
+    font-size: 2rem;
+  }
 }
 
-.stat-value {
-  font-size: 2rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin-bottom: 0.25rem;
+// Tab样式
+.qc-tabs {
+  :deep(.el-tabs__header) {
+    margin-bottom: 0;
+  }
+  
+  :deep(.el-tabs__content) {
+    padding: 0;
+  }
 }
 
-.stat-label {
-  color: #64748b;
-  font-size: 0.875rem;
+.tab-content {
+  padding: 1.25rem;
+  background: white;
+  border-radius: 0 0 8px 8px;
 }
 
-.stat-icon {
-  font-size: 2.5rem;
-  opacity: 0.8;
+// 图表容器
+.chart-container {
+  height: 400px;
+  background: white;
+  border-radius: 8px;
 }
 
+// 控制状态样式
+.status-in-control {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.status-warning {
+  color: #f59e0b;
+  font-weight: 600;
+}
+
+.status-out {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+// 工具类
 .d-flex {
   display: flex;
 }
@@ -549,15 +484,15 @@ onMounted(() => {
 }
 
 .text-muted {
-  color: #64748b;
+  color: #6b7280;
 }
 
 .text-primary {
-  color: #667eea;
+  color: var(--medical-blue);
 }
 
 .text-success {
-  color: #22c55e;
+  color: #10b981;
 }
 
 .text-warning {
@@ -585,50 +520,14 @@ onMounted(() => {
 }
 
 .mb-4 {
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
 }
 
-// Tab样式
-.qc-tabs {
-  :deep(.el-tabs__header) {
-    margin-bottom: 0;
-  }
-  
-  :deep(.el-tabs__item) {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 20px;
-    height: 44px;
-    font-weight: 500;
-  }
+.opacity-75 {
+  opacity: 0.75;
 }
 
-.tab-content {
-  background: white;
+.p-4 {
   padding: 1.5rem;
-  border: 1px solid #e4e7ed;
-  border-top: none;
-  border-radius: 0 0 4px 4px;
-}
-
-.chart-container {
-  height: 300px;
-}
-
-// 状态样式
-.status-in-control {
-  color: #22c55e;
-  font-weight: 600;
-}
-
-.status-warning {
-  color: #f59e0b;
-  font-weight: 600;
-}
-
-.status-out {
-  color: #ef4444;
-  font-weight: 600;
 }
 </style>

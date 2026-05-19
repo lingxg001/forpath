@@ -1,10 +1,9 @@
 package com.forpath.interceptor;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forpath.annotation.RequireLicense;
 import com.forpath.dto.LicenseCheckResult;
-import com.forpath.dto.Result;
 import com.forpath.service.LicenseService;
+import com.forpath.utils.ResponseUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,6 @@ import java.lang.reflect.Method;
 public class LicenseCheckInterceptor implements HandlerInterceptor {
     
     private final LicenseService licenseService;
-    private final ObjectMapper objectMapper;
     
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -53,14 +51,14 @@ public class LicenseCheckInterceptor implements HandlerInterceptor {
         
         if (!checkResult.isValid()) {
             log.warn("授权检查失败: {}", checkResult.getMessage());
-            writeErrorResponse(response, 403, checkResult.getMessage());
+            ResponseUtil.writeError(response, 403, checkResult.getMessage());
             return false;
         }
         
         // 检查是否即将过期
         if (checkResult.isWarning() && !requireLicense.allowExpiring()) {
             log.warn("授权即将过期，但接口不允许访问: {}", checkResult.getMessage());
-            writeErrorResponse(response, 403, "授权即将过期，请及时续期");
+            ResponseUtil.writeError(response, 403, "授权即将过期，请及时续期");
             return false;
         }
         
@@ -70,10 +68,5 @@ public class LicenseCheckInterceptor implements HandlerInterceptor {
         return true;
     }
     
-    private void writeErrorResponse(HttpServletResponse response, int status, String message) throws Exception {
-        response.setStatus(status);
-        response.setContentType("application/json;charset=UTF-8");
-        Result<?> result = Result.error(status, message);
-        response.getWriter().write(objectMapper.writeValueAsString(result));
-    }
+
 }

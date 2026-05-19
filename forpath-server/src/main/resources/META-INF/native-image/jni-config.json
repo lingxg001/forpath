@@ -67,9 +67,5 @@
     "name": "java.util.UUID",
     "methods": [{"name": "randomUUID"}, {"name": "toString"}]
   },
-  {
-    "name": "com.forpath.security.NativeProtection",
-    "allDeclaredMethods": true,
-    "allDeclaredFields": true
-  }
+
 ]

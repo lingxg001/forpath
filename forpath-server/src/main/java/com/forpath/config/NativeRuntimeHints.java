@@ -26,8 +26,16 @@ public class NativeRuntimeHints implements RuntimeHintsRegistrar {
         registerEntity(hints, License.class);
         registerEntity(hints, LicenseFeature.class);
         registerEntity(hints, RoleFeature.class);
-        registerEntity(hints, UserTrial.class);
         registerEntity(hints, BaseEntity.class);
+        registerEntity(hints, DocumentHierarchy.class);
+        registerEntity(hints, Nonconformity.class);
+        registerEntity(hints, CorrectiveAction.class);
+        registerEntity(hints, Complaint.class);
+        registerEntity(hints, InternalAudit.class);
+        registerEntity(hints, ManagementReview.class);
+        registerEntity(hints, RiskAssessment.class);
+        registerEntity(hints, TrainingRecord.class);
+        registerEntity(hints, PageData.class);
         
         // Register DTO classes
         registerDto(hints, LoginRequest.class);

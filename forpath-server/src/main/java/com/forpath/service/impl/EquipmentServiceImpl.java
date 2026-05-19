@@ -34,8 +34,21 @@ public class EquipmentServiceImpl implements EquipmentService {
     @Transactional
     public Equipment update(Long id, Equipment equipment) {
         Equipment exist = getById(id);
-        equipment.setId(id);
-        return equipmentRepository.save(equipment);
+        if (equipment.getName() != null) exist.setName(equipment.getName());
+        if (equipment.getEquipmentCode() != null) exist.setEquipmentCode(equipment.getEquipmentCode());
+        if (equipment.getModel() != null) exist.setModel(equipment.getModel());
+        if (equipment.getManufacturer() != null) exist.setManufacturer(equipment.getManufacturer());
+        if (equipment.getSerialNumber() != null) exist.setSerialNumber(equipment.getSerialNumber());
+        if (equipment.getStatus() != null) exist.setStatus(equipment.getStatus());
+        if (equipment.getPurchaseDate() != null) exist.setPurchaseDate(equipment.getPurchaseDate());
+        if (equipment.getWarrantyExpiryDate() != null) exist.setWarrantyExpiryDate(equipment.getWarrantyExpiryDate());
+        if (equipment.getPrice() != null) exist.setPrice(equipment.getPrice());
+        if (equipment.getLocation() != null) exist.setLocation(equipment.getLocation());
+        if (equipment.getDescription() != null) exist.setDescription(equipment.getDescription());
+        if (equipment.getNextCalibrationDate() != null) exist.setNextCalibrationDate(equipment.getNextCalibrationDate());
+        if (equipment.getNextMaintenanceDate() != null) exist.setNextMaintenanceDate(equipment.getNextMaintenanceDate());
+        if (equipment.getResponsiblePerson() != null) exist.setResponsiblePerson(equipment.getResponsiblePerson());
+        return equipmentRepository.save(exist);
     }
 
     @Override
@@ -45,12 +58,14 @@ public class EquipmentServiceImpl implements EquipmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Equipment getById(Long id) {
         return equipmentRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("设备不存在"));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PageResult<Equipment> getPage(int pageNum, int pageSize, String keyword, EquipmentStatus status) {
         Specification<Equipment> spec = (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -78,16 +93,21 @@ public class EquipmentServiceImpl implements EquipmentService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Equipment> getAll() {
+        // 注：此方法适用于数据量较小的场景（如 < 1000 条）
+        // 若设备数量持续增长，建议前端改用 getPage 分页查询
         return equipmentRepository.findAll();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Equipment> getCalibrationAlert(LocalDate date) {
         return equipmentRepository.findByNextCalibrationDateBefore(date);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<Equipment> getMaintenanceAlert(LocalDate date) {
         return equipmentRepository.findByNextMaintenanceDateBefore(date);
     }

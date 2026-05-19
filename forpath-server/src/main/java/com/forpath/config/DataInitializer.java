@@ -9,6 +9,8 @@ import com.forpath.repository.SpecimenRepository;
 import com.forpath.repository.UserRepository;
 import com.forpath.service.QualityMetricService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
@@ -26,23 +29,56 @@ public class DataInitializer implements CommandLineRunner {
     private final QualityMetricService qualityMetricService;
     private final SpecimenRepository specimenRepository;
 
+    @Value("${app.initializer.default-password:}")
+    private String defaultPassword;
+
+    @Value("${app.initializer.enable-demo-data:true}")
+    private boolean enableDemoData;
+
     @Override
     @Transactional
     public void run(String... args) {
-        if (userRepository.count() > 0) {
-            return;
+        // 初始化角色
+        Role adminRole = initRoles();
+        
+        // 初始化用户
+        initUsers(adminRole);
+        
+        // 初始化质控指标
+        initQualityMetrics();
+        
+        // 初始化标本数据（演示数据，生产环境可关闭）
+        if (enableDemoData) {
+            initSpecimens();
         }
 
-        // 创建默认角色
+        log.info("数据初始化检查完成");
+    }
+    
+    private Role initRoles() {
+        if (roleRepository.count() > 0) {
+            return roleRepository.findByRoleCode("ADMIN")
+                    .orElseThrow(() -> new RuntimeException("ADMIN角色不存在"));
+        }
         Role adminRole = createRole("ADMIN", "系统管理员", "系统超级管理员，拥有所有权限");
         createRole("DIRECTOR", "科主任", "病理科主任");
         createRole("DOCTOR", "医师", "病理医师");
         createRole("TECHNICIAN", "技师", "病理技师");
-
-        // 创建默认用户
+        log.info("默认角色初始化完成");
+        return adminRole;
+    }
+    
+    private void initUsers(Role adminRole) {
+        if (userRepository.count() > 0) {
+            return;
+        }
         User admin = new User();
         admin.setUsername("admin");
-        admin.setPassword(passwordEncoder.encode("admin123"));
+        String initPassword = defaultPassword;
+        if (initPassword == null || initPassword.isEmpty()) {
+            initPassword = java.util.UUID.randomUUID().toString().substring(0, 12);
+        }
+        admin.setPassword(passwordEncoder.encode(initPassword));
         admin.setRealName("系统管理员");
         admin.setEmail("admin@forpath.com");
         admin.setStatus(UserStatus.ACTIVE);
@@ -50,14 +86,20 @@ public class DataInitializer implements CommandLineRunner {
         admin.setPosition("系统管理员");
         admin.getRoles().add(adminRole);
         userRepository.save(admin);
-
-        // 初始化质控指标
+        log.info("默认用户初始化完成，账号：admin（密码已配置，请通过环境变量 INIT_DEFAULT_PASSWORD 查看或修改）");
+    }
+    
+    private void initQualityMetrics() {
+        // QualityMetricService 内部已实现幂等性检查
         qualityMetricService.initializeMetrics();
-
-        // 初始化标本数据
+    }
+    
+    private void initSpecimens() {
+        if (specimenRepository.count() > 0) {
+            return;
+        }
         initializeSpecimens();
-
-        System.out.println("初始化数据完成，默认账号：admin / admin123");
+        log.info("演示标本数据初始化完成");
     }
 
     private Role createRole(String code, String name, String desc) {

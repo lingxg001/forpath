@@ -1,5 +1,8 @@
 package com.forpath.security;
 
+import com.forpath.entity.User;
+import com.forpath.enums.UserStatus;
+import com.forpath.repository.UserRepository;
 import com.forpath.utils.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,6 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, 
@@ -33,6 +37,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             if (StringUtils.hasText(jwt) && jwtUtil.validateToken(jwt)) {
                 String username = jwtUtil.getUsernameFromToken(jwt);
+                
+                // 实时校验用户状态
+                User user = userRepository.findByUsername(username).orElse(null);
+                if (user == null || user.getStatus() != UserStatus.ACTIVE) {
+                    logger.warn("用户 [" + username + "] 已禁用或不存在，拒绝认证");
+                    filterChain.doFilter(request, response);
+                    return;
+                }
+                
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                 
                 UsernamePasswordAuthenticationToken authentication = 

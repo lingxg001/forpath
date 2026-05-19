@@ -136,7 +136,6 @@ public class SpecimenServiceImpl implements SpecimenService {
     public String generateSpecimenNo() {
         String datePrefix = "SP" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         // 查询当天最大编号
-        String pattern = datePrefix + "%";
         // 简化为时间戳+随机数
         return datePrefix + String.format("%03d", (int)(Math.random() * 1000));
     }

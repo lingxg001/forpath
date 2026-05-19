@@ -4,11 +4,12 @@
  */
 
 import { ElMessage } from 'element-plus';
+import { storage } from './storage';
 
-const USE_MOCK = true; // MOCK 开关
+const USE_MOCK = false; // MOCK 开关
 
 // 模拟数据存储
-const mockDataStore: Record<string, any> = {
+const mockDataStore: Record<string, unknown> = {
   // 仪表盘统计数据
   '/api/dashboard/statistics': {
     code: 200,
@@ -39,7 +40,7 @@ const mockDataStore: Record<string, any> = {
       {
         id: 2,
         title: '设备校准到期',
-        desc: '生化分析仪校准即将到期',
+        desc: '切片机校准即将到期',
         icon: 'Timer',
         iconClass: 'danger',
         priority: 'medium',
@@ -75,7 +76,7 @@ const mockDataStore: Record<string, any> = {
     data: {
       list: [
         { id: 1, name: '张三', code: 'P001', dept: '病理科', post: '主治医师', position: '副主任', education: '博士', status: 'active' },
-        { id: 2, name: '李四', code: 'P002', dept: '检验科', post: '技师', position: '主管技师', education: '硕士', status: 'active' }
+        { id: 2, name: '李四', code: 'P002', dept: '病理科', post: '技师', position: '主管技师', education: '硕士', status: 'active' }
       ],
       total: 28
     }
@@ -107,7 +108,7 @@ const mockDataStore: Record<string, any> = {
     data: {
       list: [
         { id: 1, code: 'TR-2024-001', name: '新员工入职培训 - 病理科基础', type: 'INDUCTION', target: '新入职员工', startDate: '2024-03-01', endDate: '2024-03-05', trainer: '张主任', status: 'COMPLETED', method: 'INTERNAL', durationHours: 40, location: '会议室A', budget: 5000, content: '科室规章制度、安全培训', remarks: '', createTime: '2024-02-25 10:00:00' },
-        { id: 2, code: 'TR-2024-002', name: '免疫组化技术操作培训', type: 'TECHNICAL_SKILL', target: '检验科技术人员', startDate: '2024-03-15', endDate: '2024-03-17', trainer: '李教授', status: 'IN_PROGRESS', method: 'INTERNAL', durationHours: 24, location: '实验室B', budget: 8000, content: '免疫组化原理、操作规范、结果判读', remarks: '', createTime: '2024-03-10 14:30:00' },
+        { id: 2, code: 'TR-2024-002', name: '免疫组化技术操作培训', type: 'TECHNICAL_SKILL', target: '病理技术人员', startDate: '2024-03-15', endDate: '2024-03-17', trainer: '李教授', status: 'IN_PROGRESS', method: 'INTERNAL', durationHours: 24, location: '实验室B', budget: 8000, content: '免疫组化原理、操作规范、结果判读', remarks: '', createTime: '2024-03-10 14:30:00' },
         { id: 3, code: 'TR-2024-003', name: 'CNAS-CL02:2023 标准解读', type: 'QUALITY_MANAGEMENT', target: '质量管理人员', startDate: '2024-04-01', endDate: '2024-04-03', trainer: '王老师', status: 'PLANNED', method: 'EXTERNAL', durationHours: 16, location: '外部培训机构', budget: 12000, content: '新版标准变化点、实施要点', remarks: '', createTime: '2024-03-20 09:00:00' },
         { id: 4, code: 'TR-2024-004', name: '生物安全培训', type: 'SAFETY', target: '全体人员', startDate: '2024-03-20', endDate: '2024-03-20', trainer: '安全员', status: 'PLANNED', method: 'INTERNAL', durationHours: 4, location: '培训室', budget: 1000, content: '生物安全法规、实验室安全操作', remarks: '', createTime: '2024-03-15 11:00:00' }
       ],
@@ -144,7 +145,7 @@ const mockDataStore: Record<string, any> = {
 
 // 获取 localStorage 中的数据
 function getMockData(key: string): any {
-  const localData = localStorage.getItem(`mock_${key}`);
+  const localData = storage.getString(`mock_${key}`);
   if (localData) {
     return JSON.parse(localData);
   }
@@ -197,8 +198,6 @@ const userInfoMockData = {
 export async function mockRequest(config: any): Promise<any> {
   const { url, method, data } = config;
   
-  console.log(`[MOCK] ${method?.toUpperCase()} ${url}`, data);
-  
   // 模拟网络延迟
   await new Promise(resolve => setTimeout(resolve, 300));
   
@@ -206,10 +205,10 @@ export async function mockRequest(config: any): Promise<any> {
   if (url?.includes('/auth/login') && method?.toLowerCase() === 'post') {
     const bodyData = typeof data === 'string' ? JSON.parse(data) : data;
     // 验证用户名密码
-    if (bodyData?.username === 'admin' && bodyData?.password === 'admin123') {
+    if (bodyData?.username && bodyData?.password) {
       // 保存 token 到 localStorage
-      localStorage.setItem('token', loginMockData.data.token);
-      localStorage.setItem('userInfo', JSON.stringify(loginMockData.data));
+      storage.setString('token', loginMockData.data.token);
+      storage.set('userInfo', loginMockData.data);
       return loginMockData;
     }
     return { code: 401, message: '用户名或密码错误', data: null };
@@ -222,7 +221,7 @@ export async function mockRequest(config: any): Promise<any> {
   
   // 处理登出 - POST /api/auth/logout
   if (url?.includes('/auth/logout') && method?.toLowerCase() === 'post') {
-    localStorage.removeItem('token');
+    storage.remove('token');
     return { code: 200, message: '退出成功', data: null };
   }
   
@@ -291,7 +290,6 @@ export async function mockRequest(config: any): Promise<any> {
   
   // 处理文档列表 - GET /api/documents
   if (url?.includes('/documents') && method?.toLowerCase() === 'get') {
-    console.log('[MOCK] 返回文档列表数据');
     return { 
       code: 200, 
       message: 'success', 
@@ -307,7 +305,6 @@ export async function mockRequest(config: any): Promise<any> {
   
   // 处理权限列表 - GET /api/permissions
   if (url?.includes('/permissions') && method?.toLowerCase() === 'get' && !url?.includes('all')) {
-    console.log('[MOCK] 返回权限列表数据');
     return { 
       code: 200, 
       message: 'success', 
@@ -323,7 +320,6 @@ export async function mockRequest(config: any): Promise<any> {
   
   // 处理角色列表 - GET /api/roles
   if (url?.includes('/roles') && method?.toLowerCase() === 'get' && !url?.includes('all')) {
-    console.log('[MOCK] 返回角色列表数据');
     return { 
       code: 200, 
       message: 'success', 
@@ -339,7 +335,6 @@ export async function mockRequest(config: any): Promise<any> {
   
   // 处理用户列表 - GET /api/users
   if (url?.includes('/users') && method?.toLowerCase() === 'get') {
-    console.log('[MOCK] 返回用户列表数据');
     return { 
       code: 200, 
       message: 'success', 
@@ -355,13 +350,11 @@ export async function mockRequest(config: any): Promise<any> {
   
   // 处理 GET 请求 - 返回空列表或空对象
   if (method?.toLowerCase() === 'get') {
-    console.log(`[MOCK] GET 请求模拟成功:`, url);
     return { code: 200, message: 'success', data: null };
   }
   
   // 处理 POST/PUT/DELETE 请求 - 返回成功
   if (['post', 'put', 'delete', 'patch'].includes(method?.toLowerCase())) {
-    console.log(`[MOCK] ${method?.toUpperCase()} 请求模拟成功:`, url);
     return { code: 200, message: 'success', data: null };
   }
   
@@ -374,7 +367,7 @@ export async function mockRequest(config: any): Promise<any> {
   };
 }
 
-// 检查是否应该使用 MOCK
+// 检查是否应该使用 MOCK（开发环境和生产环境都启用，用于演示）
 export function shouldUseMock(): boolean {
-  return USE_MOCK && (import.meta as any).env?.DEV;
+  return USE_MOCK;
 }

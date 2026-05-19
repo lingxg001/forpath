@@ -8,8 +8,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 功能权限控制器
@@ -45,15 +51,33 @@ public class FeatureController {
      */
     @GetMapping("/my-features")
     public Result<List<String>> getMyFeatures() {
-        // 从 SecurityContext 获取用户角色
-        // 简化实现，实际应从 Token 或 SecurityContext 获取
-        List<String> featureCodes = List.of(
-            "DASHBOARD",
-            "PERSONNEL_MANAGEMENT",
-            "EQUIPMENT_MANAGEMENT",
-            "QUALITY_CONTROL",
-            "DOCUMENT_MANAGEMENT"
-        );
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return Result.success(List.of());
+        }
+        
+        // 从权限中提取角色ID
+        Set<Long> roleIds = authentication.getAuthorities().stream()
+                .map(grantedAuthority -> {
+                    String authority = grantedAuthority.getAuthority();
+                    if (authority.startsWith("ROLE_")) {
+                        try {
+                            return Long.parseLong(authority.substring(5));
+                        } catch (NumberFormatException e) {
+                            return null;
+                        }
+                    }
+                    return null;
+                })
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        
+        if (roleIds.isEmpty()) {
+            return Result.success(List.of());
+        }
+        
+        List<String> featureCodes = featureService.getUserFeatureCodes(roleIds);
         return Result.success(featureCodes);
     }
     

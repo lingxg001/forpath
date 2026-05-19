@@ -1,9 +1,8 @@
 package com.forpath.interceptor;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.forpath.annotation.RequireFeature;
-import com.forpath.dto.Result;
 import com.forpath.service.FeatureService;
+import com.forpath.utils.ResponseUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +27,6 @@ import java.util.stream.Collectors;
 public class FeaturePermissionInterceptor implements HandlerInterceptor {
     
     private final FeatureService featureService;
-    private final ObjectMapper objectMapper;
     
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
@@ -59,7 +57,7 @@ public class FeaturePermissionInterceptor implements HandlerInterceptor {
         
         if (roleIds == null || roleIds.isEmpty()) {
             log.warn("用户未登录，无权访问功能: {}", featureCode);
-            writeErrorResponse(response, 401, "请先登录");
+            ResponseUtil.writeError(response, 401, "请先登录");
             return false;
         }
         
@@ -68,7 +66,7 @@ public class FeaturePermissionInterceptor implements HandlerInterceptor {
         
         if (!hasPermission) {
             log.warn("用户无权访问功能: {}", featureCode);
-            writeErrorResponse(response, 403, requireFeature.message());
+            ResponseUtil.writeError(response, 403, requireFeature.message());
             return false;
         }
         
@@ -77,7 +75,7 @@ public class FeaturePermissionInterceptor implements HandlerInterceptor {
         
         if (!isAvailable) {
             log.warn("功能 {} 不在当前授权范围内", featureCode);
-            writeErrorResponse(response, 403, "当前授权版本不支持该功能，请升级授权");
+            ResponseUtil.writeError(response, 403, "当前授权版本不支持该功能，请升级授权");
             return false;
         }
         
@@ -112,10 +110,5 @@ public class FeaturePermissionInterceptor implements HandlerInterceptor {
                 .collect(Collectors.toSet());
     }
     
-    private void writeErrorResponse(HttpServletResponse response, int status, String message) throws Exception {
-        response.setStatus(status);
-        response.setContentType("application/json;charset=UTF-8");
-        Result<?> result = Result.error(status, message);
-        response.getWriter().write(objectMapper.writeValueAsString(result));
-    }
+
 }

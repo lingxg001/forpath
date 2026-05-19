@@ -1,5 +1,6 @@
 package com.forpath.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.forpath.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -12,13 +13,17 @@ import java.util.Set;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @Entity
-@Table(name = "sys_user")
+@Table(name = "sys_user", indexes = {
+    @Index(name = "idx_username", columnList = "username"),
+    @Index(name = "idx_user_status", columnList = "status")
+})
 public class User extends BaseEntity {
     
     @Column(unique = true, nullable = false, length = 50)
     private String username;
     
     @Column(nullable = false)
+    @JsonIgnore
     private String password;
     
     @Column(length = 50)

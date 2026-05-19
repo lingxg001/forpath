@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="login-page">
     <!-- 左侧：登录表单 -->
     <div class="login-left">
@@ -60,12 +60,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive } from 'vue';
+import { ref, reactive, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import type { FormInstance } from 'element-plus';
 import { User, Lock, FirstAidKit } from '@element-plus/icons-vue';
-import { login } from '@/api/auth';
+import { authApi } from '@/api/auth';
 import { useUserStore } from '@/stores/user';
 import LicensePanel from './components/LicensePanel.vue';
 
@@ -75,8 +75,8 @@ const formRef = ref<FormInstance>();
 const loading = ref(false);
 
 const loginForm = reactive({
-  username: 'admin',
-  password: 'admin123'
+  username: '',
+  password: ''
 });
 
 const rules = {
@@ -92,24 +92,21 @@ const handleLogin = async () => {
 
   loading.value = true;
   try {
-    const data = await login(loginForm);
-    console.log('[登录] 返回数据:', data);
+    const res = await authApi.login(loginForm);
+    console.log('[登录] 返回数据:', res);
+    // 后端返回格式: { code, message, data: { token, user } }
+    const data = res.data || res;
     if (data && data.token) {
       // 保存Token和用户信息
       userStore.setToken(data.token);
-      userStore.setUserInfo(data.userInfo || null);
-      
-      // 保存授权信息（如果有）
-      if (data.licenseInfo) {
-        userStore.setLicenseInfo(data.licenseInfo);
-      }
+      userStore.setUserInfo(data.user || null);
       
       console.log('[登录] token已设置:', userStore.token ? '成功' : '失败');
       console.log('[登录] 登录状态:', userStore.isLoggedIn);
       ElMessage.success('登录成功');
       
       // 延迟跳转，确保状态更新
-      setTimeout(() => {
+      const redirectTimer = setTimeout(() => {
         console.log('[登录] 准备跳转到首页');
         router.push('/').then(() => {
           console.log('[登录] 跳转成功');
@@ -118,11 +115,12 @@ const handleLogin = async () => {
           ElMessage.error('页面跳转失败: ' + (err?.message || '未知错误'));
         });
       }, 300);
+      onUnmounted(() => clearTimeout(redirectTimer));
     } else {
       console.error('[登录] 未获取到token:', data);
       ElMessage.error('登录失败：未获取到token');
     }
-  } catch (error: any) {
+  } catch (error) {
     console.error('登录错误:', error);
     ElMessage.error(error?.message || '登录失败');
   } finally {
@@ -135,7 +133,7 @@ const handleLogin = async () => {
 .login-page {
   min-height: 100vh;
   display: flex;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #f0f5f9 0%, #e8f4f8 100%);
 }
 
 .login-left {
@@ -156,7 +154,7 @@ const handleLogin = async () => {
 }
 
 .login-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 40px 30px;
   text-align: center;
@@ -205,8 +203,8 @@ const handleLogin = async () => {
 }
 
 .login-form :deep(.el-input__wrapper.is-focus) {
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+  border-color: var(--medical-blue);
+  box-shadow: 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
 }
 
 .login-form :deep(.el-input__inner) {
@@ -225,14 +223,14 @@ const handleLogin = async () => {
   font-weight: 600;
   border-radius: 8px;
   margin-top: 8px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   border: none;
   transition: all 0.2s;
 }
 
 .login-btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+  box-shadow: 0 8px 20px rgba(var(--medical-blue-rgb), 0.4);
 }
 
 .login-footer {
@@ -250,7 +248,7 @@ const handleLogin = async () => {
 /* 右侧授权面板 */
 .login-right {
   width: 480px;
-  background: rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.05) 0%, rgba(var(--medical-blue-light-rgb), 0.05) 100%);
   backdrop-filter: blur(10px);
   display: flex;
   align-items: center;

@@ -1,7 +1,6 @@
 package com.forpath.service;
 
 import com.forpath.dto.PageResult;
-import com.forpath.dto.Result;
 import com.forpath.entity.Specimen;
 import org.springframework.data.domain.Pageable;
 

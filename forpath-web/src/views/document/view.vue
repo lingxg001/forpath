@@ -108,16 +108,17 @@
         </el-empty>
       </div>
       
-      <div v-else class="document-body" v-html="documentData.content"></div>
+      <div v-else class="document-body" v-html="sanitizedContent"></div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, Edit, Printer, Document, Folder, User, Calendar } from '@element-plus/icons-vue'
+import DOMPurify from 'dompurify'
 // 路由
 const route = useRoute()
 const router = useRouter()
@@ -144,6 +145,13 @@ const documentData = reactive<DocumentData>({
   date: '',
   status: 'draft',
   content: ''
+})
+
+// 对文档内容进行 XSS 消毒
+const sanitizedContent = computed(() => {
+  const content = documentData.content
+  if (!content) return ''
+  return DOMPurify.sanitize(content)
 })
 
 // 模拟文档数据
@@ -265,7 +273,7 @@ const loadDocument = async () => {
   }
   
   // 模拟API调用延迟
-  setTimeout(() => {
+  loadTimer = setTimeout(() => {
     const doc = mockDocuments[id]
     if (doc) {
       Object.assign(documentData, doc)
@@ -283,6 +291,12 @@ const loadDocument = async () => {
     loading.value = false
   }, 500)
 }
+
+let loadTimer: ReturnType<typeof setTimeout> | null = null
+
+onUnmounted(() => {
+  if (loadTimer) clearTimeout(loadTimer)
+})
 
 // 编辑文档
 const editDocument = () => {

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="communication-management">
     <!-- 渐变头部 -->
     <div class="page-header">
@@ -13,7 +13,7 @@
         <el-button class="btn-outline-primary" @click="showMeetingDialog">
           <el-icon><Calendar /></el-icon> 会议安排
         </el-button>
-        <el-button type="primary" @click="showAddDialog">
+        <el-button type="primary" @click="showAddDialog" class="btn-primary-custom">
           <el-icon><Plus /></el-icon> 新增沟通
         </el-button>
       </div>
@@ -168,7 +168,7 @@
                   effect="plain"
                   size="small"
                 >
-                  {{ typeMap[row.communicationType]?.name || row.communicationType }}
+                  {{ TYPE_MAP[row.communicationType]?.name || row.communicationType }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -183,18 +183,18 @@
                   :class="'priority-' + row.priorityLevel"
                   size="small"
                 >
-                  {{ priorityMap[row.priorityLevel] || row.priorityLevel }}
+                  {{ PRIORITY_MAP[row.priorityLevel] || row.priorityLevel }}
                 </el-tag>
               </template>
             </el-table-column>
             <el-table-column label="沟通方式" width="100" align="center">
               <template #default="{ row }">
-                {{ methodMap[row.communicationMethod] || row.communicationMethod }}
+                {{ METHOD_MAP[row.communicationMethod] || row.communicationMethod }}
               </template>
             </el-table-column>
             <el-table-column label="目标对象" width="120" align="center">
               <template #default="{ row }">
-                {{ targetMap[row.targetType] || row.targetType }}
+                {{ TARGET_MAP[row.targetType] || row.targetType }}
               </template>
             </el-table-column>
             <el-table-column label="创建时间" width="120" align="center">
@@ -216,7 +216,7 @@
                   :class="'status-' + row.status"
                   size="small"
                 >
-                  {{ statusMap[row.status] || row.status }}
+                  {{ STATUS_MAP[row.status] || row.status }}
                 </el-tag>
               </template>
             </el-table-column>
@@ -482,21 +482,21 @@
       <el-descriptions :column="2" border v-if="currentRow">
         <el-descriptions-item label="主题" :span="2">{{ currentRow.subject }}</el-descriptions-item>
         <el-descriptions-item label="类型">
-          {{ typeMap[currentRow.communicationType]?.name || currentRow.communicationType }}
+          {{ TYPE_MAP[currentRow.communicationType]?.name || currentRow.communicationType }}
         </el-descriptions-item>
         <el-descriptions-item label="发起人">{{ currentRow.initiatorName }}</el-descriptions-item>
         <el-descriptions-item label="沟通方式">
-          {{ methodMap[currentRow.communicationMethod] || currentRow.communicationMethod }}
+          {{ METHOD_MAP[currentRow.communicationMethod] || currentRow.communicationMethod }}
         </el-descriptions-item>
         <el-descriptions-item label="目标对象">
-          {{ targetMap[currentRow.targetType] || currentRow.targetType }}
+          {{ TARGET_MAP[currentRow.targetType] || currentRow.targetType }}
         </el-descriptions-item>
         <el-descriptions-item label="优先级">
-          {{ priorityMap[currentRow.priorityLevel] || currentRow.priorityLevel }}
+          {{ PRIORITY_MAP[currentRow.priorityLevel] || currentRow.priorityLevel }}
         </el-descriptions-item>
         <el-descriptions-item label="状态">
           <el-tag :class="'status-' + currentRow.status" size="small">
-            {{ statusMap[currentRow.status] || currentRow.status }}
+            {{ STATUS_MAP[currentRow.status] || currentRow.status }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="需回复">
@@ -511,417 +511,108 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
-  ChatDotRound,
-  ArrowLeft,
-  Calendar,
-  Plus,
-  Search,
-  RefreshRight,
-  List,
-  ChatSquare,
-  Timer,
-  Warning,
-  CircleCheck,
-  View,
-  Check,
-  CircleCheckFilled,
-  ArrowRight
+  ChatDotRound, ArrowLeft, Calendar, Plus, Search, RefreshRight,
+  List, ChatSquare, Timer, Warning, CircleCheck, View, Check,
+  CircleCheckFilled, ArrowRight
 } from '@element-plus/icons-vue'
+
+// Composables
+import {
+  useCommunicationData,
+  useCommunicationForm,
+  useMeetingDialog,
+  useDetailDialog
+} from './composables'
+
+// API
+import { communicationApi } from './api/communication'
+
+// Utils
+import {
+  TYPE_MAP, METHOD_MAP, TARGET_MAP, PRIORITY_MAP, STATUS_MAP,
+  formatDate
+} from './utils'
+import request from '@/utils/request'
+
 const router = useRouter()
 
-// 数据映射
-const typeMap: Record<string, { name: string; class: string }> = {
-  INTERNAL: { name: '内部', class: 'type-INTERNAL' },
-  EXTERNAL: { name: '外部', class: 'type-EXTERNAL' },
-  REGULATORY: { name: '监管', class: 'type-REGULATORY' },
-  CUSTOMER: { name: '客户', class: 'type-CUSTOMER' },
-  EMERGENCY: { name: '紧急', class: 'type-EMERGENCY' }
-}
+// ===== 数据管理 =====
+const {
+  loading,
+  communicationList,
+  currentView,
+  filters,
+  pagination,
+  statistics,
+  personnelList,
+  calendarMonth,
+  calendarDays,
+  loadCommunications,
+  loadStatistics,
+  handleSizeChange,
+  handleCurrentChange,
+  resetFilters,
+  changeMonth,
+  goToToday,
+  handleStatClick,
+  initMockData,
+  initData
+} = useCommunicationData()
 
-const methodMap: Record<string, string> = {
-  MEETING: '会议',
-  EMAIL: '邮件',
-  PHONE: '电话',
-  MEMO: '备忘录',
-  REPORT: '报告',
-  NOTICE: '通知'
-}
-
-const targetMap: Record<string, string> = {
-  INTERNAL_STAFF: '内部员工',
-  DEPARTMENT: '部门',
-  MANAGEMENT: '管理层',
-  EXTERNAL_ORG: '外部机构',
-  CUSTOMER: '客户',
-  REGULATOR: '监管部门',
-  SUPPLIER: '供应商',
-  PATIENT: '患者',
-  GROUP: '小组'
-}
-
-const priorityMap: Record<string, string> = {
-  HIGH: '高',
-  MEDIUM: '中',
-  LOW: '低',
-  NORMAL: '中',
-  URGENT: '高'
-}
-
-const statusMap: Record<string, string> = {
-  PENDING: '待处理',
-  PROCESSING: '处理中',
-  COMPLETED: '已完成',
-  OVERDUE: '已逾期'
-}
-
-// 响应式数据
-const loading = ref(false)
-const dialogVisible = ref(false)
-const meetingDialogVisible = ref(false)
-const detailDialogVisible = ref(false)
-const currentView = ref('list')
-const currentRow = ref<any>(null)
-const formRef = ref()
-
-const statistics = reactive({
-  total: 0,
-  pending: 0,
-  overdue: 0,
-  completed: 0
-})
-
-const filters = reactive({
-  keyword: '',
-  type: '',
-  priority: '',
-  status: ''
-})
-
-const pagination = reactive({
-  currentPage: 1,
-  pageSize: 20,
-  total: 0
-})
-
-const form = reactive({
-  communicationType: 'INTERNAL',
-  priorityLevel: 'MEDIUM',
-  subject: '',
-  content: '',
-  communicationMethod: 'MEETING',
-  targetType: 'INTERNAL_STAFF',
-  targetName: '',
-  initiatorId: null as number | null,
-  requiresReply: false,
-  replyDeadline: '',
-  communicationDate: ''
-})
-
-const formRules = {
-  communicationType: [{ required: true, message: '请选择沟通类型', trigger: 'change' }],
-  priorityLevel: [{ required: true, message: '请选择优先级', trigger: 'change' }],
-  subject: [{ required: true, message: '请输入沟通主题', trigger: 'blur' }],
-  initiatorId: [{ required: true, message: '请选择发起人', trigger: 'change' }]
-}
-
-// 日历相关
-const currentMonth = ref(new Date())
-
-const calendarMonth = computed(() => {
-  const year = currentMonth.value.getFullYear()
-  const month = currentMonth.value.getMonth() + 1
-  return `${year}年${month}月`
-})
-
-const calendarDays = computed(() => {
-  const year = currentMonth.value.getFullYear()
-  const month = currentMonth.value.getMonth()
-  const firstDay = new Date(year, month, 1).getDay()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const today = new Date()
-
-  const days = []
-
-  // 填充月初空白
-  for (let i = 0; i < firstDay; i++) {
-    days.push({ date: '', isCurrentMonth: false, isToday: false, hasEvent: false })
-  }
-
-  // 填充日期
-  for (let day = 1; day <= daysInMonth; day++) {
-    const isToday = today.getDate() === day &&
-                   today.getMonth() === month &&
-                   today.getFullYear() === year
-    // 模拟每7天有会议
-    const hasEvent = day % 7 === 3
-    days.push({ date: day, isCurrentMonth: true, isToday, hasEvent })
-  }
-
-  return days
-})
-
-// 模拟数据
-const mockPersonnel = [
-  { id: 1, name: '张主任', position: '主任医师' },
-  { id: 2, name: '李副主任', position: '副主任医师' },
-  { id: 3, name: '王医生', position: '主治医师' },
-  { id: 4, name: '刘技师', position: '主管技师' },
-  { id: 5, name: '周质控', position: '质控员' }
-]
-
-const personnelList = ref(mockPersonnel)
-
-const meetingList = [
-  {
-    name: '管理评审会议',
-    description: '频率：每年一次 | 参与：管理层、质量负责人、技术负责人',
-    status: '已安排'
-  },
-  {
-    name: '内部审核会议',
-    description: '频率：每年一次 | 参与：审核组、被审核部门',
-    status: '已安排'
-  },
-  {
-    name: '质量改进会议',
-    description: '频率：每季度 | 参与：质量负责人、各部门代表',
-    status: '已安排'
-  },
-  {
-    name: '安全委员会会议',
-    description: '频率：每季度 | 参与：安全负责人、实验室人员',
-    status: '待安排'
-  }
-]
-
-const communicationList = ref<any[]>([])
-
-// 初始化模拟数据
-function initMockData() {
-  const saved = localStorage.getItem('mockCommunications')
-  if (saved) {
-    return JSON.parse(saved)
-  }
-
-  const defaultData = [
-    {
-      id: 1,
-      communicationType: 'INTERNAL',
-      communicationMethod: 'MEETING',
-      subject: '月度质量例会',
-      targetObject: '病理科全体成员',
-      targetType: 'DEPARTMENT',
-      initiatorName: '张主任',
-      content: '讨论本月质控指标及改进措施',
-      priorityLevel: 'NORMAL',
-      status: 'COMPLETED',
-      createdAt: '2024-03-15T09:00:00',
-      replyDeadline: '2024-03-15',
-      needReply: false
-    },
-    {
-      id: 2,
-      communicationType: 'EXTERNAL',
-      communicationMethod: 'EMAIL',
-      subject: '设备维修进度确认',
-      targetObject: '设备供应商',
-      targetType: 'SUPPLIER',
-      initiatorName: '李工程师',
-      content: '确认切片机维修完成时间及验收安排',
-      priorityLevel: 'HIGH',
-      status: 'PENDING',
-      createdAt: '2024-03-20T14:30:00',
-      replyDeadline: '2024-03-25',
-      needReply: true
-    },
-    {
-      id: 3,
-      communicationType: 'REGULATORY',
-      communicationMethod: 'REPORT',
-      subject: 'CNAS年度监督评审报告',
-      targetObject: '认可委评审组',
-      targetType: 'REGULATOR',
-      initiatorName: '王质控员',
-      content: '提交年度监督评审所需资料',
-      priorityLevel: 'URGENT',
-      status: 'PENDING',
-      createdAt: '2024-03-22T10:00:00',
-      replyDeadline: '2024-03-30',
-      needReply: true
-    },
-    {
-      id: 4,
-      communicationType: 'CUSTOMER',
-      communicationMethod: 'PHONE',
-      subject: '检验结果咨询',
-      targetObject: '患者家属',
-      targetType: 'PATIENT',
-      initiatorName: '刘医生',
-      content: '解答患者关于病理报告疑问',
-      priorityLevel: 'HIGH',
-      status: 'COMPLETED',
-      createdAt: '2024-03-18T16:20:00',
-      replyDeadline: '2024-03-18',
-      needReply: false
-    },
-    {
-      id: 5,
-      communicationType: 'INTERNAL',
-      communicationMethod: 'MEMO',
-      subject: '新设备操作规程培训',
-      targetObject: '技术员组',
-      targetType: 'GROUP',
-      initiatorName: '陈技师长',
-      content: '组织新脱水机操作培训',
-      priorityLevel: 'NORMAL',
-      status: 'COMPLETED',
-      createdAt: '2024-03-10T11:00:00',
-      replyDeadline: '2024-03-12',
-      needReply: true
+const loadData = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/communication-management')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      communicationList.value = res.data
+    } else {
+      initData()
     }
-  ]
-
-  localStorage.setItem('mockCommunications', JSON.stringify(defaultData))
-  return defaultData
-}
-
-// 方法
-function goBack() {
-  router.back()
-}
-
-function formatDate(dateStr: string) {
-  if (!dateStr) return '-'
-  const date = new Date(dateStr)
-  return date.toLocaleDateString('zh-CN')
-}
-
-function loadStatistics() {
-  const mockData = initMockData()
-  statistics.total = mockData.length
-  statistics.pending = mockData.filter((c: any) => c.status === 'PENDING').length
-  statistics.overdue = mockData.filter((c: any) => {
-    return c.status === 'PENDING' && c.replyDeadline && new Date(c.replyDeadline) < new Date()
-  }).length
-  statistics.completed = mockData.filter((c: any) => c.status === 'COMPLETED').length
-}
-
-function loadCommunications() {
-  loading.value = true
-
-  const mockData = initMockData()
-  let filtered = [...mockData]
-
-  if (filters.type) {
-    filtered = filtered.filter((c: any) => c.communicationType === filters.type)
+  } catch (e) {
+    initData()
   }
-  if (filters.priority) {
-    filtered = filtered.filter((c: any) => c.priorityLevel === filters.priority)
-  }
-  if (filters.status) {
-    filtered = filtered.filter((c: any) => c.status === filters.status)
-  }
-  if (filters.keyword) {
-    filtered = filtered.filter((c: any) =>
-      c.subject?.includes(filters.keyword) ||
-      c.content?.includes(filters.keyword)
-    )
-  }
-
-  // 分页
-  const start = (pagination.currentPage - 1) * pagination.pageSize
-  const end = start + pagination.pageSize
-  communicationList.value = filtered.slice(start, end)
-  pagination.total = filtered.length
-
-  setTimeout(() => {
-    loading.value = false
-  }, 300)
 }
 
-function resetFilters() {
-  filters.keyword = ''
-  filters.type = ''
-  filters.priority = ''
-  filters.status = ''
-  pagination.currentPage = 1
+const saveToBackend = async () => {
+  try {
+    await request.post('/internal/page-data/communication-management', communicationList.value)
+  } catch (e) {
+    console.error('保存数据失败', e)
+  }
+}
+
+// ===== 表单管理 =====
+const {
+  dialogVisible,
+  formRef,
+  form,
+  formRules,
+  showAddDialog,
+  saveCommunication
+} = useCommunicationForm(initMockData, () => {
   loadCommunications()
-}
+  loadStatistics()
+}, saveToBackend)
 
-function handleSizeChange(val: number) {
-  pagination.pageSize = val
-  loadCommunications()
-}
+// ===== 会议对话框 =====
+const {
+  meetingDialogVisible,
+  meetingList,
+  showMeetingDialog
+} = useMeetingDialog()
 
-function handleCurrentChange(val: number) {
-  pagination.currentPage = val
-  loadCommunications()
-}
+// ===== 详情对话框 =====
+const {
+  detailDialogVisible,
+  currentRow,
+  viewCommunication
+} = useDetailDialog()
 
-function showAddDialog() {
-  // 重置表单
-  Object.assign(form, {
-    communicationType: 'INTERNAL',
-    priorityLevel: 'MEDIUM',
-    subject: '',
-    content: '',
-    communicationMethod: 'MEETING',
-    targetType: 'INTERNAL_STAFF',
-    targetName: '',
-    initiatorId: null,
-    requiresReply: false,
-    replyDeadline: '',
-    communicationDate: new Date().toISOString().split('T')[0]
-  })
-  dialogVisible.value = true
-}
-
-function showMeetingDialog() {
-  meetingDialogVisible.value = true
-}
-
-function saveCommunication() {
-  formRef.value?.validate((valid: boolean) => {
-    if (!valid) return
-
-    const mockData = initMockData()
-    const newCommunication = {
-      id: Date.now(),
-      communicationType: form.communicationType,
-      priorityLevel: form.priorityLevel,
-      subject: form.subject,
-      content: form.content,
-      communicationMethod: form.communicationMethod,
-      targetType: form.targetType,
-      targetObject: form.targetName,
-      initiatorName: mockPersonnel.find(p => p.id === form.initiatorId)?.name || '未知',
-      requiresReply: form.requiresReply,
-      replyDeadline: form.replyDeadline,
-      communicationDate: form.communicationDate,
-      status: 'PENDING',
-      createdAt: new Date().toISOString()
-    }
-
-    mockData.push(newCommunication)
-    localStorage.setItem('mockCommunications', JSON.stringify(mockData))
-
-    dialogVisible.value = false
-    ElMessage.success('创建成功')
-    loadCommunications()
-    loadStatistics()
-  })
-}
-
-function viewCommunication(row: any) {
-  currentRow.value = row
-  detailDialogVisible.value = true
-}
-
-async function handleCommunication(row: any) {
+// ===== 处理沟通 =====
+const handleCommunication = async (row: any) => {
   try {
     await ElMessageBox.confirm('确认处理该沟通记录？', '提示', {
       confirmButtonText: '确认',
@@ -929,56 +620,42 @@ async function handleCommunication(row: any) {
       type: 'warning'
     })
 
-    const mockData = initMockData()
-    const index = mockData.findIndex((c: any) => c.id === row.id)
-    if (index !== -1) {
-      mockData[index].status = 'COMPLETED'
-      mockData[index].handlingDate = new Date().toISOString().split('T')[0]
-      mockData[index].handlingResult = '已处理'
-      localStorage.setItem('mockCommunications', JSON.stringify(mockData))
+    // 使用 API 更新沟通记录状态
+    const res: any = await communicationApi.update(row.id, {
+      status: 'COMPLETED',
+      handlingDate: new Date().toISOString().split('T')[0],
+      handlingResult: '已处理'
+    })
+    
+    if (res.code === 200) {
       ElMessage.success('处理成功')
       loadCommunications()
       loadStatistics()
+      await saveToBackend()
+    } else {
+      ElMessage.error(res.message || '处理失败')
     }
   } catch {
     // 取消操作
   }
 }
 
-function changeMonth(delta: number) {
-  const newDate = new Date(currentMonth.value)
-  newDate.setMonth(newDate.getMonth() + delta)
-  currentMonth.value = newDate
+// ===== 导航 =====
+const goBack = () => {
+  router.back()
 }
 
-function goToToday() {
-  currentMonth.value = new Date()
-}
-
-function handleStatClick(type: string) {
-  if (type === 'pending') {
-    filters.status = 'PENDING'
-  } else if (type === 'overdue') {
-    filters.status = 'PENDING'
-  } else if (type === 'completed') {
-    filters.status = 'COMPLETED'
-  } else {
-    filters.status = ''
-  }
-  loadCommunications()
-}
-
+// ===== 初始化 =====
 onMounted(() => {
-  loadStatistics()
-  loadCommunications()
+  loadData()
 })
 </script>
 
 <style scoped lang="scss">
 // 明亮医疗科技风格配色
-$medical-primary: #0077b6;
-$medical-secondary: #00b4d8;
-$medical-accent: #48cae4;
+$medical-primary: var(--medical-blue);
+$medical-secondary: var(--medical-blue-light);
+$medical-accent: var(--medical-blue-lighter);
 $medical-light: #e6f4f9;
 $medical-bg: #f0f5f9;
 
@@ -988,17 +665,16 @@ $medical-bg: #f0f5f9;
 
   // 渐变头部 - 医疗科技蓝
   .page-header {
-    background: linear-gradient(135deg, #0077b6 0%, #00b4d8 50%, #48cae4 100%);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
     color: white;
     padding: 1.5rem 2rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 16px rgba(0, 119, 182, 0.25);
+    box-shadow: 0 4px 16px rgba(var(--medical-blue-rgb), 0.25);
     position: relative;
     overflow: hidden;
 
-    // 装饰性光晕效果
     &::before {
       content: '';
       position: absolute;
@@ -1012,435 +688,481 @@ $medical-bg: #f0f5f9;
     }
 
     .header-title {
+      position: relative;
+      z-index: 1;
+
       h3 {
         margin: 0;
         font-weight: 600;
-        font-size: 1.5rem;
+        font-size: 1.6rem;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         text-shadow: 0 2px 4px rgba(0,0,0,0.1);
       }
 
       p {
-        margin: 0.25rem 0 0 0;
+        margin: 0.5rem 0 0 0;
         opacity: 0.95;
-        font-size: 0.9rem;
+        font-size: 0.95rem;
+        font-weight: 400;
+        letter-spacing: 0.3px;
       }
+    }
 
-      .header-icon {
-        font-size: 1.5rem;
-        color: #e6f4f9;
-      }
+    .header-icon {
+      font-size: 1.6rem;
+      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1));
     }
 
     .header-actions {
       display: flex;
-      gap: 8px;
-
-      .btn-outline-light {
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        color: #0077b6;
-        font-weight: 500;
-
-        &:hover {
-          background: white;
-          color: #005a8c;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-      }
-
-      .btn-outline-primary {
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.9);
-        color: #0077b6;
-        font-weight: 500;
-
-        &:hover {
-          background: white;
-          color: #005a8c;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-      }
-
-      .el-button--primary {
-        background: #004d7a;
-        border-color: #004d7a;
-        color: white;
-        font-weight: 600;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
-
-        &:hover {
-          background: #003d5c;
-          border-color: #003d5c;
-        }
-      }
+      gap: 12px;
+      position: relative;
+      z-index: 1;
     }
   }
 
-  // CNAS条款提示条
+  // 按钮样式
+  .btn-outline-light {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    color: var(--medical-blue);
+    font-weight: 500;
+
+    &:hover {
+      background: white;
+      color: #005a8c;
+      border-color: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+  }
+
+  .btn-outline-primary {
+    background: rgba(255, 255, 255, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    color: var(--medical-blue);
+    font-weight: 500;
+
+    &:hover {
+      background: white;
+      color: #005a8c;
+      border-color: white;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+  }
+
+  .btn-primary-custom {
+    background: var(--medical-blue-dark);
+    color: white;
+    border: 1px solid var(--medical-blue-dark);
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+
+    &:hover {
+      background: #003d5c;
+      border-color: #003d5c;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    }
+  }
+
+  // CNAS提示条
   .cnas-notice {
     padding: 16px 24px 0;
-    background-color: $medical-bg;
+
+    :deep(.el-alert) {
+      background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.08) 0%, rgba(var(--medical-blue-light-rgb), 0.08) 100%);
+      border: 1px solid rgba(var(--medical-blue-rgb), 0.15);
+      border-radius: 12px;
+
+      .el-alert__title {
+        font-weight: 600;
+        color: $medical-primary;
+      }
+
+      .el-alert__description {
+        margin-top: 8px;
+        color: #4a5568;
+      }
+    }
   }
 
   // 页面内容
   .page-content {
-    padding: 16px 24px;
+    padding: 1.5rem;
+    max-width: 1600px;
+    margin: 0 auto;
   }
 
-  // 统计卡片 - 添加顶部渐变条
+  // 统计卡片
   .stat-cards {
-    margin-bottom: 16px;
+    margin-bottom: 1.5rem;
+  }
 
-    .stat-card {
-      background: white;
-      border-radius: 16px;
-      padding: 1.5rem;
-      border: 1px solid rgba(0, 119, 182, 0.08);
-      cursor: pointer;
-      transition: all 0.25s ease;
-      position: relative;
-      overflow: hidden;
+  .stat-card {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.06);
+    transition: all 0.3s ease;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
 
-      // 顶部渐变条
-      &::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 4px;
-        background: linear-gradient(90deg, #0077b6 0%, #00b4d8 100%);
-      }
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    }
 
-      &:hover {
-        border-color: $medical-primary;
-        box-shadow: 0 8px 24px rgba(0, 119, 182, 0.15);
-        transform: translateY(-2px);
-      }
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.12);
+      border-color: rgba(var(--medical-blue-rgb), 0.15);
+    }
 
-      &.border-primary::before {
-        background: linear-gradient(90deg, #0077b6 0%, #00b4d8 100%);
-      }
+    &.border-primary::before {
+      background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    }
 
-      &.border-warning::before {
-        background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
-      }
+    &.border-warning::before {
+      background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
+    }
 
-      &.border-danger::before {
-        background: linear-gradient(90deg, #dc2626 0%, #ef4444 100%);
-      }
+    &.border-danger::before {
+      background: linear-gradient(90deg, #ef4444 0%, #f87171 100%);
+    }
 
-      &.border-success::before {
-        background: linear-gradient(90deg, #059669 0%, #10b981 100%);
-      }
-
-      .stat-card-content {
-        display: flex;
-        align-items: center;
-
-        .stat-icon {
-          width: 48px;
-          height: 48px;
-          border-radius: 12px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-right: 16px;
-          font-size: 24px;
-
-          &.bg-primary {
-            background-color: rgba(0, 119, 182, 0.1);
-            color: #0077b6;
-          }
-
-          &.bg-warning {
-            background-color: rgba(245, 158, 11, 0.1);
-            color: #f59e0b;
-          }
-
-          &.bg-danger {
-            background-color: rgba(220, 38, 38, 0.1);
-            color: #dc2626;
-          }
-
-          &.bg-success {
-            background-color: rgba(5, 150, 105, 0.1);
-            color: #059669;
-          }
-        }
-
-        .stat-info {
-          .stat-value {
-            font-size: 2rem;
-            font-weight: 700;
-            color: $medical-primary;
-          }
-
-          .stat-label {
-            color: #6c757d;
-            font-size: 0.875rem;
-            margin-top: 0.25rem;
-          }
-        }
-      }
+    &.border-success::before {
+      background: linear-gradient(90deg, #00b894 0%, #00d4aa 100%);
     }
   }
 
-  // 筛选栏 - 医疗科技风格
+  .stat-card-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+
+    &.bg-primary {
+      background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
+      color: $medical-primary;
+    }
+
+    &.bg-warning {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      color: #f59e0b;
+    }
+
+    &.bg-danger {
+      background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+      color: #ef4444;
+    }
+
+    &.bg-success {
+      background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+      color: #00b894;
+    }
+  }
+
+  .stat-info {
+    flex: 1;
+  }
+
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .stat-label {
+    color: #64748b;
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+    font-weight: 500;
+  }
+
+  // 筛选栏
   .filter-bar {
     background: white;
-    padding: 16px;
-    border-radius: 12px;
-    margin-bottom: 16px;
-    border: 1px solid rgba(0, 119, 182, 0.08);
-    box-shadow: 0 4px 12px rgba(0, 119, 182, 0.06);
+    padding: 1.25rem;
+    border-radius: 16px;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.04);
   }
 
   // 内容卡片
   .content-card {
-    background: white;
-    border-radius: 12px;
-    border: 1px solid #e8ecf1;
-    transition: all 0.25s ease;
-    overflow: hidden;
-    
-    &:hover {
-      border-color: $medical-primary;
-      box-shadow: 0 8px 24px rgba(0, 119, 182, 0.15);
-    }
+    border-radius: 16px;
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+    box-shadow: 0 4px 16px rgba(var(--medical-blue-rgb), 0.05);
 
     :deep(.el-card__header) {
-      background: #f8f9fa;
-      padding: 0;
-      border-bottom: 1px solid #e9ecef;
+      background: linear-gradient(135deg, #f8fafc 0%, #f0f5f9 100%);
+      padding: 12px 20px;
+      border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.1);
+      border-radius: 16px 16px 0 0;
     }
 
     .card-header {
-      padding: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
 
-      .view-tabs {
-        :deep(.el-tabs__header) {
-          margin: 0;
-          border: none;
+    .view-tabs {
+      :deep(.el-tabs__header) {
+        margin: 0;
+        border-bottom: none;
+      }
+
+      :deep(.el-tabs__item) {
+        border-radius: 8px;
+        margin-right: 8px;
+        transition: all 0.3s ease;
+
+        &.is-active {
+          background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+          color: white;
+          border-color: transparent;
         }
 
-        :deep(.el-tabs__nav) {
-          border: none;
+        &:hover:not(.is-active) {
+          color: $medical-primary;
+          background: rgba(var(--medical-blue-rgb), 0.05);
         }
+      }
 
-        :deep(.el-tabs__item) {
-          border: none;
-          height: 48px;
-          line-height: 48px;
-          padding: 0 20px;
-          color: #666;
-          font-weight: 500;
+      :deep(.el-tabs__nav) {
+        border: none;
+      }
+    }
+  }
 
-          &.is-active {
-            color: $medical-primary;
-            border-bottom: 2px solid $medical-primary;
-            background: white;
-          }
+  // 列表视图
+  .list-view {
+    .el-table {
+      :deep(thead th) {
+        background: #f8fafc;
+        font-weight: 600;
+        color: #475569;
+        border-bottom: 2px solid #e2e8f0;
+      }
 
-          &:hover {
-            color: $medical-primary;
-          }
-        }
+      :deep(tbody td) {
+        border-bottom: 1px solid #f1f5f9;
+      }
 
-        :deep(.el-tabs__nav-wrap::after) {
-          display: none;
-        }
+      :deep(.el-table__row:hover) {
+        background: #f8fafc;
+      }
+    }
+  }
+
+  // 类型标签样式
+  .type-INTERNAL {
+    background: rgba(var(--medical-blue-rgb), 0.1);
+    border-color: rgba(var(--medical-blue-rgb), 0.3);
+    color: var(--medical-blue);
+  }
+
+  .type-EXTERNAL {
+    background: rgba(0, 184, 148, 0.1);
+    border-color: rgba(0, 184, 148, 0.3);
+    color: #00b894;
+  }
+
+  .type-REGULATORY {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #f59e0b;
+  }
+
+  .type-CUSTOMER {
+    background: rgba(124, 58, 237, 0.1);
+    border-color: rgba(124, 58, 237, 0.3);
+    color: #7c3aed;
+  }
+
+  .type-EMERGENCY {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+  }
+
+  // 优先级标签
+  .priority-HIGH, .priority-URGENT {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+  }
+
+  .priority-MEDIUM, .priority-NORMAL {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #f59e0b;
+  }
+
+  .priority-LOW {
+    background: rgba(100, 116, 139, 0.1);
+    border-color: rgba(100, 116, 139, 0.3);
+    color: #64748b;
+  }
+
+  // 状态标签
+  .status-PENDING {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #f59e0b;
+  }
+
+  .status-PROCESSING {
+    background: rgba(var(--medical-blue-rgb), 0.1);
+    border-color: rgba(var(--medical-blue-rgb), 0.3);
+    color: var(--medical-blue);
+  }
+
+  .status-COMPLETED {
+    background: rgba(0, 184, 148, 0.1);
+    border-color: rgba(0, 184, 148, 0.3);
+    color: #00b894;
+  }
+
+  .status-OVERDUE {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.3);
+    color: #ef4444;
+  }
+
+  // 分页
+  .pagination-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 0;
+    border-top: 1px solid #f1f5f9;
+    margin-top: 1rem;
+
+    .pagination-info {
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+  }
+
+  // 日历视图
+  .calendar-view {
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+
+      h5 {
+        margin: 0;
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1e293b;
       }
     }
 
-    // 列表视图
-    .list-view {
-      padding: 16px;
+    .calendar-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
 
-      // 类型标签样式 - 医疗科技风格
-      :deep(.type-INTERNAL) {
-        background-color: rgba(0, 119, 182, 0.1);
-        color: #0077b6;
-        border: 1px solid rgba(0, 119, 182, 0.2);
-      }
-
-      :deep(.type-EXTERNAL) {
-        background-color: rgba(0, 180, 216, 0.1);
-        color: #00b4d8;
-        border: 1px solid rgba(0, 180, 216, 0.2);
-      }
-
-      :deep(.type-REGULATORY) {
-        background-color: rgba(123, 31, 162, 0.1);
-        color: #7b1fa2;
-        border: 1px solid rgba(123, 31, 162, 0.2);
-      }
-
-      :deep(.type-CUSTOMER) {
-        background-color: rgba(5, 150, 105, 0.1);
-        color: #059669;
-        border: 1px solid rgba(5, 150, 105, 0.2);
-      }
-
-      :deep(.type-EMERGENCY) {
-        background-color: rgba(220, 38, 38, 0.1);
-        color: #dc2626;
-        border: 1px solid rgba(220, 38, 38, 0.2);
-      }
-
-      // 优先级标签
-      :deep(.priority-HIGH) {
-        background: #fef2f2;
-        color: #dc2626;
-        border: 1px solid rgba(220, 38, 38, 0.2);
-      }
-
-      :deep(.priority-MEDIUM),
-      :deep(.priority-NORMAL) {
-        background: #fffbeb;
-        color: #d97706;
-        border: 1px solid rgba(217, 119, 6, 0.2);
-      }
-
-      :deep(.priority-LOW) {
-        background: #f0fdf4;
-        color: #16a34a;
-        border: 1px solid rgba(22, 163, 74, 0.2);
-      }
-
-      // 状态标签
-      :deep(.status-PENDING) {
-        background: #fef3c7;
-        color: #92400e;
-        border: 1px solid rgba(146, 64, 14, 0.2);
-      }
-
-      :deep(.status-PROCESSING) {
-        background: #dbeafe;
-        color: #1e40af;
-        border: 1px solid rgba(30, 64, 175, 0.2);
-      }
-
-      :deep(.status-COMPLETED) {
-        background: #d1fae5;
-        color: #065f46;
-        border: 1px solid rgba(6, 95, 70, 0.2);
-      }
-
-      :deep(.status-OVERDUE) {
-        background: #fee2e2;
-        color: #991b1b;
-        border: 1px solid rgba(153, 27, 27, 0.2);
-      }
-
-      .pagination-wrapper {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-top: 16px;
-        padding-top: 16px;
-        border-top: 1px solid #e9ecef;
-
-        .pagination-info {
-          color: #909399;
-          font-size: 14px;
-        }
-      }
-    }
-
-    // 日历视图
-    .calendar-view {
-      padding: 16px;
-
-      .calendar-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 16px;
-
-        h5 {
-          margin: 0;
-          font-size: 1.1rem;
-        }
-      }
-
-      .calendar-weekdays {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
+      .weekday {
         text-align: center;
-        font-weight: bold;
-        margin-bottom: 8px;
-
-        .weekday {
-          padding: 8px;
-        }
+        font-weight: 600;
+        color: #64748b;
+        padding: 8px;
+        font-size: 0.875rem;
       }
+    }
 
-      .calendar-grid {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 8px;
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
 
-        .calendar-day {
-          min-height: 100px;
-          border: 1px solid #e5e7eb;
-          border-radius: 4px;
-          padding: 8px;
-          background: white;
+      .calendar-day {
+        aspect-ratio: 1;
+        border-radius: 12px;
+        background: white;
+        border: 1px solid #e2e8f0;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s ease;
 
-          &:hover {
-            background: #f9fafb;
-          }
+        &:hover {
+          border-color: $medical-primary;
+          box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.1);
+        }
 
-          &.bg-light {
-            background: #f3f4f6;
-          }
+        &.bg-light {
+          background: #f8fafc;
+        }
 
-          &.is-today {
-            background: rgba(0, 119, 182, 0.1);
+        &.is-today {
+          border-color: $medical-primary;
+          background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+        }
 
-            .day-number {
-              color: $medical-primary;
-              font-weight: bold;
-            }
-          }
-
+        &.has-event {
           .day-number {
-            font-weight: 500;
-            margin-bottom: 4px;
+            color: $medical-primary;
+            font-weight: 600;
           }
+        }
 
-          .day-events {
-            margin-top: 4px;
+        .day-number {
+          font-size: 0.875rem;
+          color: #475569;
+        }
 
-            .meeting-dot {
-              width: 8px;
-              height: 8px;
-              border-radius: 50%;
-              display: inline-block;
-              margin-right: 4px;
+        .day-events {
+          margin-top: auto;
+          display: flex;
+          align-items: center;
+          gap: 4px;
 
-              &.bg-primary {
-                background: $medical-primary;
-              }
-            }
+          .meeting-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
           }
         }
       }
     }
   }
 
-  // 对话框样式 - 医疗科技风格
-  .communication-dialog,
-  .meeting-dialog {
+  // 对话框样式
+  .communication-dialog, .meeting-dialog {
     :deep(.el-dialog__header) {
-      margin: 0;
+      background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+      color: white;
       padding: 16px 20px;
-      background: linear-gradient(135deg, #0077b6 0%, #00b4d8 100%);
-      border-bottom: none;
+      margin-right: 0;
 
       .el-dialog__title {
         color: white;
@@ -1456,7 +1178,7 @@ $medical-bg: #f0f5f9;
         color: white;
 
         &:hover {
-          color: #e6f4f9;
+          color: #f0f0f0;
         }
       }
     }
@@ -1465,19 +1187,27 @@ $medical-bg: #f0f5f9;
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 16px;
-      font-weight: 600;
+      color: white;
 
       .dialog-icon {
-        color: white;
-        font-size: 20px;
+        font-size: 1.25rem;
       }
     }
+  }
 
-    .dialog-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
+  .communication-form {
+    :deep(.el-form-item__label) {
+      font-weight: 500;
+      color: #475569;
+    }
+
+    :deep(.el-input__wrapper),
+    :deep(.el-textarea__inner) {
+      box-shadow: 0 0 0 1px rgba(var(--medical-blue-rgb), 0.2) inset;
+
+      &:hover, &:focus {
+        box-shadow: 0 0 0 1px $medical-primary inset;
+      }
     }
   }
 
@@ -1487,19 +1217,27 @@ $medical-bg: #f0f5f9;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 16px;
-      border: 1px solid #e9ecef;
-      border-radius: 8px;
-      margin-bottom: 12px;
+      padding: 1rem;
+      border-bottom: 1px solid #f1f5f9;
+      transition: all 0.3s ease;
+
+      &:hover {
+        background: #f8fafc;
+        border-radius: 8px;
+      }
 
       &:last-child {
-        margin-bottom: 0;
+        border-bottom: none;
       }
 
       .meeting-info {
+        flex: 1;
+
         h6 {
           margin: 0 0 4px 0;
           font-size: 1rem;
+          font-weight: 600;
+          color: #1e293b;
         }
 
         p {
@@ -1510,25 +1248,17 @@ $medical-bg: #f0f5f9;
     }
   }
 
-  // 通用样式
+  // 文本警告色
   .text-warning {
     color: #f59e0b;
-  }
-
-  .text-muted {
-    color: #6c757d;
   }
 
   .text-primary {
     color: $medical-primary;
   }
 
-  // Element Plus 按钮主色覆盖 - 医疗科技蓝
-  :deep(.el-button--primary) {
-    --el-button-bg-color: #0077b6;
-    --el-button-border-color: #0077b6;
-    --el-button-hover-bg-color: #005a8c;
-    --el-button-hover-border-color: #005a8c;
+  .bg-primary {
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   }
 }
 </style>

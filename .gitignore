@@ -30,3 +30,22 @@ Thumbs.db
 # Backup
 *.bak
 *.backup
+forpath-web-backup_*
+
+# Old releases
+Forpath-v1.0.0*/
+Forpath-Runtime-v1.0.0*/
+release/
+forpath-production/
+forpath-v*.zip
+
+# Scan reports
+hardcode-scan-*
+create_fallback.py
+fix_routes.py
+
+# Temp
+*.tmp
+BIT*.tmp
+*.bak
+*.backup

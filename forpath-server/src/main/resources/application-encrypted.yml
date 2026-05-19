@@ -16,10 +16,10 @@ spring:
       ddl-auto: update
     show-sql: false
 
-# JWT配置（示例值，请使用实际加密值）
+# JWT配置（请使用实际加密值）
 jwt:
-  # 原始值: change_me_in_production_please_change_this_key
   # 加密命令: java -jar forpath-server.jar com.forpath.utils.EncryptorUtil your-key "文本"
+  # 注意：原始密钥请勿写入配置文件，通过环境变量或命令行传入
   secret: ENC(Es6r9KkLz3vQmXpYwTjUiOhBfDcVgNr5aZxQp2L8mJkH)
   expiration: 86400000
 

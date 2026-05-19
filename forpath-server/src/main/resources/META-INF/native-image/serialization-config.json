@@ -123,6 +123,33 @@
     "name": "com.forpath.entity.Feature"
   },
   {
+    "name": "com.forpath.entity.DocumentHierarchy"
+  },
+  {
+    "name": "com.forpath.entity.Nonconformity"
+  },
+  {
+    "name": "com.forpath.entity.CorrectiveAction"
+  },
+  {
+    "name": "com.forpath.entity.Complaint"
+  },
+  {
+    "name": "com.forpath.entity.InternalAudit"
+  },
+  {
+    "name": "com.forpath.entity.ManagementReview"
+  },
+  {
+    "name": "com.forpath.entity.RiskAssessment"
+  },
+  {
+    "name": "com.forpath.entity.TrainingRecord"
+  },
+  {
+    "name": "com.forpath.entity.PageData"
+  },
+  {
     "name": "org.springframework.security.core.userdetails.User"
   },
   {

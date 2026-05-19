@@ -6,20 +6,22 @@ spring:
     password: 
     driver-class-name: org.h2.Driver
   jpa:
-    hibernate:
-      # 首次运行用 create，之后改为 update 保留数据
-      ddl-auto: update
     show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.H2Dialect
-        format_sql: true
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-      settings:
-        web-allow-others: true
+  flyway:
+    enabled: false
+
+jwt:
+  secret: demo-secret-key-do-not-use-in-production
+  expiration: 86400000
+
+app:
+  initializer:
+    default-password: admin123
+    enable-demo-data: true
+
+jasypt:
+  encryptor:
+    password: demo-jasypt-key
 
 # 数据初始化配置
 sql:

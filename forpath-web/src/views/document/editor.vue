@@ -124,11 +124,11 @@ import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, Check, ArrowLeftBold, ArrowRight, Bottom, List, Grid } from '@element-plus/icons-vue'
+import DOMPurify from 'dompurify'
+import { getDocumentHierarchyById, updateDocumentHierarchy } from '@/views/document-hierarchy/api/document-hierarchy'
+
 const route = useRoute()
 const router = useRouter()
-
-// 常量
-const USE_MOCK = true
 
 // 状态
 const currentNodeId = ref<string | null>(null)
@@ -136,6 +136,7 @@ const nodeData = ref<any>(null)
 const docContent = ref('')
 const docContentRef = ref<HTMLTextAreaElement>()
 const activeStructure = ref(0)
+const loading = ref(false)
 
 // 文档结构项
 const docStructureItems = ['概述', '目的', '范围', '责任', '程序', '相关文件', '记录']
@@ -155,23 +156,36 @@ const nodeLevelText = computed(() => {
   return levels[level] || level || '--'
 })
 
+// 简单的 HTML 转义，防止 XSS
+function escapeHtml(text: string): string {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
 const previewHtml = computed(() => {
   if (!docContent.value.trim()) {
     return '<p class="empty-preview">暂无内容</p>'
   }
-  
-  // 简单的 Markdown 转换
-  let html = docContent.value
+
+  // 先转义原始 HTML，防止 XSS
+  let html = escapeHtml(docContent.value)
+    // 再将 Markdown 语法转换为 HTML
+    .replace(/&quot;(.*?)&quot;/g, '"$1"')
+    .replace(/&amp;(.{0,20}?);/g, (m) => {
+      // 保留已编码的实体，但恢复用于 Markdown 解析
+      return m;
+    })
     .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/<u>(.*?)<\/u>/g, '<u>$1</u>')
+    .replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, '<u>$1</u>')
     .replace(/^# (.*$)/gm, '<h1>$1</h1>')
     .replace(/^## (.*$)/gm, '<h2>$1</h2>')
     .replace(/^### (.*$)/gm, '<h3>$1</h3>')
     .replace(/^- (.*$)/gm, '<li>$1</li>')
     .replace(/\n\n/g, '<br><br>')
-  
-  return html
+
+  return DOMPurify.sanitize(html)
 })
 
 // 方法
@@ -246,68 +260,50 @@ const updatePreview = () => {
 }
 
 const saveDocument = async () => {
-  if (USE_MOCK) {
-    if (currentNodeId.value) {
-      localStorage.setItem(`doc_content_${currentNodeId.value}`, docContent.value)
-    }
-    ElMessage.success('文档保存成功（本地）')
-    return
-  }
-  
   if (!currentNodeId.value) {
     ElMessage.error('未指定节点ID')
     return
   }
   
+  loading.value = true
   try {
-    const response = await fetch(`http://localhost:8082/api/document-hierarchy/${currentNodeId.value}/content`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({ content: docContent.value })
-    })
+    const res: any = await updateDocumentHierarchy(currentNodeId.value, {
+      code: nodeData.value?.code || '',
+      name: nodeData.value?.name || '',
+      type: nodeData.value?.type || '',
+      description: docContent.value,
+      remarks: nodeData.value?.remarks || ''
+    } as any)
     
-    if (response.ok) {
+    if (res.code === 200) {
       ElMessage.success('文档保存成功')
     } else {
-      ElMessage.error('保存失败')
+      ElMessage.error(res.message || '保存失败')
     }
-  } catch (error: any) {
-    ElMessage.error('保存失败: ' + error.message)
+  } catch (error) {
+    ElMessage.error('保存失败: ' + (error as Error).message)
+  } finally {
+    loading.value = false
   }
-}
-
-// 查找节点
-const findNodeById = (nodes: any[], id: number): any => {
-  for (const node of nodes) {
-    if (node.id == id) return node
-    if (node.children) {
-      const found = findNodeById(node.children, id)
-      if (found) return found
-    }
-  }
-  return null
 }
 
 // 加载节点数据
 const loadNodeData = async (nodeId: string) => {
+  loading.value = true
   try {
-    // 从 localStorage 获取层级数据
-    const hierarchyData = JSON.parse(localStorage.getItem('mockHierarchyData') || '[]')
-    nodeData.value = findNodeById(hierarchyData, parseInt(nodeId))
-    
-    if (nodeData.value) {
-      // 加载已保存的文档内容
-      const savedContent = localStorage.getItem(`doc_content_${nodeId}`)
-      if (savedContent) {
-        docContent.value = savedContent
-      }
+    const res: any = await getDocumentHierarchyById(nodeId)
+    if (res.code === 200 && res.data) {
+      nodeData.value = res.data
+      // 从 description 字段加载文档内容
+      docContent.value = res.data.description || ''
     } else {
       ElMessage.error('未找到节点信息')
     }
   } catch (error) {
     console.error('加载节点数据失败:', error)
     ElMessage.error('加载节点数据失败')
+  } finally {
+    loading.value = false
   }
 }
 

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="personnel-management">
     <!-- 页面头部 -->
     <div class="page-header">
@@ -89,34 +89,32 @@
         </el-col>
         <el-col :span="4">
           <el-select v-model="filterForm.dept" placeholder="全部部门" clearable @change="applyFilter">
-            <el-option label="诊断科" value="诊断科" />
-            <el-option label="技术组" value="技术组" />
-            <el-option label="细胞室" value="细胞室" />
-            <el-option label="免疫组化" value="免疫组化" />
-            <el-option label="分子病理" value="分子病理" />
-            <el-option label="行政管理" value="行政管理" />
+            <el-option
+              v-for="opt in DEPT_OPTIONS"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
           </el-select>
         </el-col>
         <el-col :span="4">
           <el-select v-model="filterForm.position" placeholder="全部职称" clearable @change="applyFilter">
-            <el-option label="主任医师" value="主任医师" />
-            <el-option label="副主任医师" value="副主任医师" />
-            <el-option label="主治医师" value="主治医师" />
-            <el-option label="住院医师" value="住院医师" />
-            <el-option label="主任技师" value="主任技师" />
-            <el-option label="副主任技师" value="副主任技师" />
-            <el-option label="主管技师" value="主管技师" />
-            <el-option label="技师" value="技师" />
-            <el-option label="技士" value="技士" />
+            <el-option
+              v-for="opt in POSITION_OPTIONS"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
           </el-select>
         </el-col>
         <el-col :span="4">
           <el-select v-model="filterForm.status" placeholder="全部状态" clearable @change="applyFilter">
-            <el-option label="在职授权" value="active" />
-            <el-option label="培训中" value="training" />
-            <el-option label="即将到期" value="expiring" />
-            <el-option label="已过期" value="expired" />
-            <el-option label="已离职" value="inactive" />
+            <el-option
+              v-for="opt in STATUS_OPTIONS"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
           </el-select>
         </el-col>
         <el-col :span="6">
@@ -229,120 +227,134 @@
         <div class="form-section">
           <h6 class="section-title">基本信息</h6>
         </div>
-        
-        <!-- 第一行：身份信息 -->
-        <el-row :gutter="16">
-          <el-col :span="4">
+
+        <!-- 第一行：身份信息 - 均衡布局 -->
+        <el-row :gutter="24">
+          <el-col :span="8">
             <el-form-item label="姓名" required>
-              <el-input v-model="form.name" placeholder="" />
+              <el-input v-model="form.name" placeholder="请输入姓名" />
             </el-form-item>
           </el-col>
-          <el-col :span="4">
+          <el-col :span="8">
+            <el-form-item label="工号" required>
+              <el-input v-model="form.code" placeholder="请输入工号" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="8">
             <el-form-item label="性别" required>
-              <el-select v-model="form.gender" placeholder="请选择">
-                <el-option label="男" value="男" />
-                <el-option label="女" value="女" />
+              <el-select v-model="form.gender" placeholder="请选择" style="width: 100%">
+                <el-option
+                  v-for="opt in GENDER_OPTIONS"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+        </el-row>
+
+        <!-- 第二行：身份证信息 -->
+        <el-row :gutter="24">
+          <el-col :span="8">
             <el-form-item label="出生年月">
               <el-input v-model="form.birthMonth" type="month" placeholder="如：1985-06" />
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="16">
             <el-form-item label="身份证号">
               <el-input v-model="form.idCard" placeholder="18位身份证号码" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="4">
-            <el-form-item label="工号" required>
-              <el-input v-model="form.code" placeholder="" />
             </el-form-item>
           </el-col>
         </el-row>
 
         <!-- 第二行：入职信息 -->
-        <el-row :gutter="16">
-          <el-col :span="6">
+        <el-row :gutter="24">
+          <el-col :span="8">
             <el-form-item label="入职日期" required>
               <el-date-picker
                 v-model="form.entryDate"
                 type="date"
-                placeholder=""
+                placeholder="请选择入职日期"
                 value-format="YYYY-MM-DD"
                 style="width: 100%"
               />
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="8">
             <el-form-item label="部门" required>
-              <el-select v-model="form.dept" placeholder="请选择">
-                <el-option label="诊断科" value="诊断科" />
-                <el-option label="技术组" value="技术组" />
-                <el-option label="细胞室" value="细胞室" />
-                <el-option label="免疫组化" value="免疫组化" />
-                <el-option label="分子病理" value="分子病理" />
-                <el-option label="行政管理" value="行政管理" />
+              <el-select v-model="form.dept" placeholder="请选择部门" style="width: 100%">
+                <el-option
+                  v-for="opt in DEPT_OPTIONS"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="8">
             <el-form-item label="岗位" required>
-              <el-select v-model="form.post" placeholder="请选择">
-                <el-option label="科室主任" value="科室主任" />
-                <el-option label="诊断医师" value="诊断医师" />
-                <el-option label="技术人员" value="技术人员" />
-                <el-option label="质控人员" value="质控人员" />
-                <el-option label="行政人员" value="行政人员" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="职称">
-              <el-select v-model="form.position" placeholder="请选择">
-                <el-option label="主任医师" value="主任医师" />
-                <el-option label="副主任医师" value="副主任医师" />
-                <el-option label="主治医师" value="主治医师" />
-                <el-option label="住院医师" value="住院医师" />
-                <el-option label="主任技师" value="主任技师" />
-                <el-option label="副主任技师" value="副主任技师" />
-                <el-option label="主管技师" value="主管技师" />
-                <el-option label="技师" value="技师" />
-                <el-option label="技士" value="技士" />
+              <el-select v-model="form.post" placeholder="请选择岗位" style="width: 100%">
+                <el-option
+                  v-for="opt in POST_OPTIONS"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
 
         <!-- 第三行：学历信息 -->
-        <el-row :gutter="16">
-          <el-col :span="6">
+        <el-row :gutter="24">
+          <el-col :span="8">
             <el-form-item label="学历">
-              <el-select v-model="form.education" placeholder="请选择">
-                <el-option label="研究生" value="研究生" />
-                <el-option label="本科" value="本科" />
-                <el-option label="大专" value="大专" />
-                <el-option label="中专" value="中专" />
-                <el-option label="高中" value="高中" />
+              <el-select v-model="form.education" placeholder="请选择学历" style="width: 100%">
+                <el-option
+                  v-for="opt in EDUCATION_OPTIONS"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="8">
             <el-form-item label="学位">
-              <el-select v-model="form.degree" placeholder="请选择">
-                <el-option label="博士" value="博士" />
-                <el-option label="硕士" value="硕士" />
-                <el-option label="学士" value="学士" />
+              <el-select v-model="form.degree" placeholder="请选择学位" style="width: 100%">
+                <el-option
+                  v-for="opt in DEGREE_OPTIONS"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="8">
+            <el-form-item label="职称">
+              <el-select v-model="form.position" placeholder="请选择职称" style="width: 100%">
+                <el-option
+                  v-for="opt in POSITION_OPTIONS"
+                  :key="opt.value"
+                  :label="opt.label"
+                  :value="opt.value"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <!-- 第四行：院校专业 -->
+        <el-row :gutter="24">
+          <el-col :span="12">
             <el-form-item label="毕业院校">
               <el-input v-model="form.school" placeholder="如：北京协和医学院" />
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="12">
             <el-form-item label="专业">
               <el-input v-model="form.major" placeholder="如：临床医学" />
             </el-form-item>
@@ -367,9 +379,7 @@
               <el-col :span="5">
                 <el-input v-model="cert.number" size="small" placeholder="证书编号" />
               </el-col>
-              <el-col :span="4">
-                
-              </el-col>
+              <el-col :span="4"></el-col>
               <el-col :span="4">
                 <el-date-picker
                   v-model="cert.issueDate"
@@ -408,7 +418,7 @@
         </div>
         <el-form-item label="授权检测项目">
           <el-row :gutter="8">
-            <el-col :span="6" v-for="item in authItems" :key="item.value">
+            <el-col :span="6" v-for="item in AUTH_ITEMS" :key="item.value">
               <el-checkbox v-model="form.authItems" :label="item.value">
                 {{ item.label }}
               </el-checkbox>
@@ -501,13 +511,12 @@
           </el-tag>
         </el-descriptions-item>
       </el-descriptions>
-      
+
       <div class="detail-certs">
         <h6 class="section-title">资质证书</h6>
         <el-table :data="detailData.certs || []" size="small" border>
           <el-table-column prop="name" label="证书名称" />
           <el-table-column prop="number" label="证书编号" />
-          
           <el-table-column prop="issueDate" label="发证日期" />
           <el-table-column prop="expiryDate" label="有效期">
             <template #default="{ row }">
@@ -524,451 +533,96 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Plus, List, Search, View, Edit, Delete, Download } from '@element-plus/icons-vue'
-import { PersonnelAPI } from '@/api/personnel'
-import type { Personnel, PersonnelForm, CertItem } from '@/types/personnel'
+import { ElMessage } from 'element-plus'
+import {
+  ArrowLeft, Plus, List, Search, View, Edit, Delete, Download,
+  User, Collection, Document, RefreshLeft, Check
+} from '@element-plus/icons-vue'
+
+// Composables
+import { usePersonnelData, usePersonnelForm, usePersonnelDetail } from './composables'
+
+// Utils
+import {
+  AUTH_ITEMS, DEPT_OPTIONS, POST_OPTIONS, POSITION_OPTIONS,
+  EDUCATION_OPTIONS, DEGREE_OPTIONS, GENDER_OPTIONS, STATUS_OPTIONS,
+  getStatusType, getStatusLabel, getExpiryClass, getExpiryText, exportToCSV
+} from './utils'
 
 const router = useRouter()
 
-// 加载状态
-const loading = ref(false)
+// ===== 数据管理 =====
+const {
+  loading,
+  currentPage,
+  pageSize,
+  total,
+  stats,
+  filterForm,
+  personnelList,
+  loadData,
+  updateStats,
+  applyFilter,
+  resetFilter,
+  filterStatus,
+  debounceSearch,
+  handleSizeChange,
+  handleCurrentChange
+} = usePersonnelData()
 
-// 分页相关
-const currentPage = ref(1)
-const pageSize = ref(10)
-const total = ref(0)
+// ===== 表单管理 =====
+const {
+  dialogVisible,
+  dialogTitle,
+  formRef,
+  form,
+  openAddDialog,
+  addCertRow,
+  removeCertRow,
+  editPerson,
+  savePerson,
+  deletePerson
+} = usePersonnelForm(loadData, updateStats)
 
-// 统计数据
-const stats = reactive({
-  total: 0,
-  active: 0,
-  training: 0,
-  expiring: 0,
-  expired: 0,
-  inactive: 0
-})
+// ===== 详情管理 =====
+const {
+  detailVisible,
+  detailTitle,
+  detailData,
+  viewDetail
+} = usePersonnelDetail()
 
-// 筛选表单
-const filterForm = reactive({
-  name: '',
-  dept: '',
-  position: '',
-  status: ''
-})
-
-// 人员列表
-const personnelList = ref<Personnel[]>([])
-
-// 授权检测项目选项
-const authItems = [
-  { label: '常规病理诊断', value: '常规病理诊断' },
-  { label: '术中冰冻诊断', value: '术中冰冻诊断' },
-  { label: '细胞学诊断', value: '细胞学诊断' },
-  { label: '免疫组化判读', value: '免疫组化判读' },
-  { label: '分子病理检测', value: '分子病理检测' },
-  { label: '取材', value: '取材' },
-  { label: '制片', value: '制片' },
-  { label: '染色', value: '染色' },
-  { label: '报告签发', value: '报告签发' }
-]
-
-// 弹窗相关
-const dialogVisible = ref(false)
-const dialogTitle = ref('新增人员')
-const formRef = ref()
-const isEdit = ref(false)
-const currentId = ref<number | null>(null)
-
-// 表单数据
-const form = reactive<PersonnelForm>({
-  name: '',
-  gender: '',
-  birthMonth: '',
-  idCard: '',
-  code: '',
-  entryDate: '',
-  dept: '',
-  post: '',
-  position: '',
-  education: '',
-  degree: '',
-  school: '',
-  major: '',
-  certs: [],
-  authItems: [],
-  authDate: '',
-  authExpiry: '',
-  phone: '',
-  email: '',
-  remark: ''
-})
-
-// 详情弹窗
-const detailVisible = ref(false)
-const detailTitle = ref('')
-const detailData = reactive<Partial<Personnel>>({})
-
-// 防抖函数
-let debounceTimer: number | null = null
-const debounceSearch = () => {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  debounceTimer = window.setTimeout(() => {
-    applyFilter()
-  }, 300)
+// ===== 导出数据 =====
+const exportData = () => {
+  exportToCSV(personnelList.value)
+  ElMessage.success('导出成功')
 }
 
-// 初始化
-onMounted(() => {
-  loadData()
-  updateStats()
-})
-
-// 加载人员列表
-const loadData = async () => {
-  loading.value = true
-  try {
-    const params: any = {
-      page: currentPage.value,
-      size: pageSize.value
-    }
-    if (filterForm.name) params.name = filterForm.name
-    if (filterForm.dept) params.department = filterForm.dept
-    if (filterForm.position) params.position = filterForm.position
-    if (filterForm.status) params.status = filterForm.status
-
-    const res = await PersonnelAPI.getList(params)
-    if (res.code === 200) {
-      personnelList.value = res.data.list
-      total.value = res.data.total
-    }
-  } catch (error) {
-    ElMessage.error('加载数据失败')
-  } finally {
-    loading.value = false
-  }
-}
-
-// 更新统计
-const updateStats = async () => {
-  try {
-    const res = await PersonnelAPI.getList({ size: 9999 })
-    if (res.code === 200) {
-      const allData = res.data.list
-      stats.total = allData.length
-      stats.active = allData.filter((p: Personnel) => p.status === 'active').length
-      stats.training = allData.filter((p: Personnel) => p.status === 'training').length
-      stats.expiring = allData.filter((p: Personnel) => p.status === 'expiring').length
-      stats.expired = allData.filter((p: Personnel) => p.status === 'expired').length
-      stats.inactive = allData.filter((p: Personnel) => p.status === 'inactive').length
-    }
-  } catch (error) {
-    console.error('统计更新失败', error)
-  }
-}
-
-// 筛选
-const applyFilter = () => {
-  currentPage.value = 1
-  loadData()
-}
-
-// 重置筛选
-const resetFilter = () => {
-  filterForm.name = ''
-  filterForm.dept = ''
-  filterForm.position = ''
-  filterForm.status = ''
-  currentPage.value = 1
-  loadData()
-}
-
-// 状态筛选
-const filterStatus = (status: string) => {
-  filterForm.status = status === 'all' ? '' : status
-  applyFilter()
-}
-
-// 分页事件
-const handleSizeChange = (val: number) => {
-  pageSize.value = val
-  loadData()
-}
-
-const handleCurrentChange = (val: number) => {
-  currentPage.value = val
-  loadData()
-}
-
-// 返回
+// ===== 导航 =====
 const goBack = () => {
   router.push('/iso15189-wizard')
 }
 
-// 打开新增弹窗
-const openAddDialog = () => {
-  isEdit.value = false
-  currentId.value = null
-  dialogTitle.value = '新增人员'
-  resetForm()
-  dialogVisible.value = true
-}
-
-// 重置表单
-const resetForm = () => {
-  form.name = ''
-  form.gender = ''
-  form.birthMonth = ''
-  form.idCard = ''
-  form.code = ''
-  form.entryDate = ''
-  form.dept = ''
-  form.post = ''
-  form.position = ''
-  form.education = ''
-  form.degree = ''
-  form.school = ''
-  form.major = ''
-  form.certs = []
-  form.authItems = []
-  form.authDate = ''
-  form.authExpiry = ''
-  form.phone = ''
-  form.email = ''
-  form.remark = ''
-}
-
-// 添加证书行
-const addCertRow = () => {
-  form.certs.push({
-    name: '',
-    number: '',
-    
-    issueDate: '',
-    expiryDate: ''
-  })
-}
-
-// 删除证书行
-const removeCertRow = (idx: number) => {
-  form.certs.splice(idx, 1)
-}
-
-// 编辑人员
-const editPerson = async (id: number) => {
-  try {
-    const res = await PersonnelAPI.getById(id)
-    if (res.code === 200 && res.data) {
-      const p = res.data
-      isEdit.value = true
-      currentId.value = id
-      dialogTitle.value = '编辑人员'
-      
-      form.name = p.name
-      form.gender = p.gender || ''
-      form.birthMonth = p.birthMonth || ''
-      form.idCard = p.idCard || ''
-      form.code = p.code
-      form.entryDate = p.entryDate || ''
-      form.dept = p.dept
-      form.post = p.post || ''
-      form.position = p.position || ''
-      form.education = p.education || ''
-      form.degree = p.degree || ''
-      form.school = p.school || ''
-      form.major = p.major || ''
-      form.certs = p.certs || []
-      form.authItems = p.authItems || []
-      form.authDate = p.authDate || ''
-      form.authExpiry = p.authExpiry || ''
-      form.phone = p.phone || ''
-      form.email = p.email || ''
-      form.remark = p.remark || ''
-      
-      dialogVisible.value = true
-    } else {
-      ElMessage.error('获取人员信息失败')
-    }
-  } catch (error) {
-    ElMessage.error('获取人员信息失败')
-  }
-}
-
-// 保存人员
-const savePerson = async () => {
-  // 必填验证
-  if (!form.name || !form.gender || !form.code || !form.dept || !form.post || !form.entryDate) {
-    ElMessage.error('请填写必填项（姓名、性别、工号、部门、岗位、入职日期）')
-    return
-  }
-
-  // 计算状态
-  let status = 'active'
-  if (form.authItems.length === 0) {
-    status = 'training'
-  } else {
-    let minCertDays = 9999
-    form.certs.forEach((cert: CertItem) => {
-      if (cert.expiryDate) {
-        const days = getDaysUntil(cert.expiryDate)
-        if (days < minCertDays) minCertDays = days
-      }
-    })
-    const authDays = getDaysUntil(form.authExpiry)
-    const minDays = Math.min(minCertDays, authDays)
-    
-    if (minDays < 0) status = 'expired'
-    else if (minDays < 90) status = 'expiring'
-  }
-
-  const personData = {
-    ...form,
-    status
-  }
-
-  try {
-    if (isEdit.value && currentId.value) {
-      const res = await PersonnelAPI.update(currentId.value, personData)
-      if (res.code === 200) {
-        ElMessage.success('修改成功')
-        dialogVisible.value = false
-        loadData()
-        updateStats()
-      } else {
-        ElMessage.error('修改失败：' + res.message)
-      }
-    } else {
-      const res = await PersonnelAPI.create(personData)
-      if (res.code === 201) {
-        ElMessage.success('添加成功')
-        dialogVisible.value = false
-        loadData()
-        updateStats()
-      } else {
-        ElMessage.error('添加失败：' + res.message)
-      }
-    }
-  } catch (error) {
-    ElMessage.error('操作失败')
-  }
-}
-
-// 删除人员
-const deletePerson = async (id: number) => {
-  try {
-    await ElMessageBox.confirm('确定要删除该人员吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
-    const res = await PersonnelAPI.delete(id)
-    if (res.code === 200) {
-      ElMessage.success('删除成功')
-      loadData()
-      updateStats()
-    } else {
-      ElMessage.error('删除失败：' + res.message)
-    }
-  } catch (error) {
-    // 用户取消
-  }
-}
-
-// 查看详情
-const viewDetail = async (id: number) => {
-  try {
-    const res = await PersonnelAPI.getById(id)
-    if (res.code === 200 && res.data) {
-      Object.assign(detailData, res.data)
-      detailTitle.value = `${res.data.name} - 详细信息`
-      detailVisible.value = true
-    } else {
-      ElMessage.error('获取人员信息失败')
-    }
-  } catch (error) {
-    ElMessage.error('获取人员信息失败')
-  }
-}
-
-// 导出数据
-const exportData = () => {
-  let csv = '姓名,性别,出生年月,工号,部门,岗位,职称,学历,学位,毕业院校,专业,证书清单,授权项目,状态\n'
-  personnelList.value.forEach((p: Personnel) => {
-    const certSummary = p.certs ? p.certs.map((c: CertItem) => `${c.name}(${c.expiryDate || '长期'})`).join(';') : ''
-    csv += `${p.name},${p.gender || ''},${p.birthMonth || ''},${p.code},${p.dept},${p.post || ''},${p.position || ''},${p.education || ''},${p.degree || ''},${p.school || ''},${p.major || ''},"${certSummary}","${p.authItems ? p.authItems.join(';') : ''}",${p.status}\n`
-  })
-
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = `人员清单_${new Date().toISOString().split('T')[0]}.csv`
-  link.click()
-
-  ElMessage.success('导出成功')
-}
-
-// 获取状态标签类型
-const getStatusType = (status?: string) => {
-  const types: Record<string, string> = {
-    active: 'success',
-    training: 'info',
-    expiring: 'warning',
-    expired: 'danger',
-    inactive: 'info'
-  }
-  return types[status || ''] || 'info'
-}
-
-// 获取状态标签文本
-const getStatusLabel = (status?: string) => {
-  const labels: Record<string, string> = {
-    active: '在职授权',
-    training: '培训中',
-    expiring: '即将到期',
-    expired: '已过期',
-    inactive: '已离职'
-  }
-  return labels[status || ''] || status
-}
-
-// 获取过期样式类
-const getExpiryClass = (authExpiry?: string) => {
-  const days = getDaysUntil(authExpiry)
-  if (days < 0) return 'expiry-warning'
-  if (days < 90) return 'expiry-soon'
-  return 'expiry-ok'
-}
-
-// 获取过期文本
-const getExpiryText = (authExpiry?: string) => {
-  const days = getDaysUntil(authExpiry)
-  if (days < 0) return '已过期'
-  if (days < 90) return `${days}天后到期`
-  return '正常'
-}
-
-// 计算剩余天数
-const getDaysUntil = (dateStr?: string) => {
-  if (!dateStr) return 9999
-  const target = new Date(dateStr)
-  const today = new Date()
-  const diff = target.getTime() - today.getTime()
-  return Math.ceil(diff / (1000 * 60 * 60 * 24))
-}
+// ===== 初始化 =====
+onMounted(() => {
+  loadData()
+  updateStats()
+})
 </script>
 
 <style scoped lang="scss">
-// 天蓝色主题配色
-$primary-color: #667eea;
-$primary-dark: #6b46c1;
+// 明亮新医疗科技风格配色
+$primary-color: var(--medical-blue);
+$primary-dark: #005a8d;
+$primary-light: var(--medical-blue-light);
 $success-color: #10b981;
 $info-color: #06b6d4;
 $warning-color: #f59e0b;
 $danger-color: #ef4444;
 $secondary-color: #6b7280;
-$bg-color: #f8fafc;
+$bg-color: #f0f5f9;
 
 .personnel-management {
   padding: 0;
@@ -977,130 +631,213 @@ $bg-color: #f8fafc;
 }
 
 .page-header {
-  background: linear-gradient(135deg, #5a67d8 0%, #6b46c1 100%);
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
   color: white;
   padding: 1.5rem 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  box-shadow: 0 4px 20px rgba(var(--medical-blue-rgb), 0.3);
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+  }
 
   h3 {
     margin: 0;
     font-weight: 600;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.2);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    font-size: 1.6rem;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 1;
   }
 
   p {
-    margin: 0.25rem 0 0 0;
+    margin: 0.5rem 0 0 0;
     opacity: 0.95;
-    font-size: 0.9rem;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0.3px;
+    position: relative;
+    z-index: 1;
   }
 
   .header-actions {
     display: flex;
-    gap: 8px;
+    gap: 12px;
+    position: relative;
+    z-index: 1;
+
+    :deep(.el-button--default) {
+      background: white;
+      border-color: white;
+      color: var(--medical-blue);
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+
+      &:hover {
+        background: #f8fafc;
+        border-color: white;
+        color: #005a8d;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+      }
+    }
   }
 }
 
 .cnas-alert {
-  margin: 1rem 2rem 0;
+  margin: 1.5rem 2rem 0;
+  border-radius: 12px;
+  overflow: hidden;
+
+  :deep(.el-alert) {
+    background: linear-gradient(135deg, rgba(var(--medical-blue-rgb), 0.08) 0%, rgba(var(--medical-blue-light-rgb), 0.08) 100%);
+    border: 1px solid rgba(var(--medical-blue-rgb), 0.15);
+    padding: 1rem 1.25rem;
+
+    .el-alert__icon {
+      color: var(--medical-blue-light);
+      font-size: 1.2rem;
+    }
+  }
 
   .cnas-title {
     display: flex;
     align-items: center;
     gap: 8px;
+    color: var(--medical-blue);
+    font-weight: 600;
+
+    strong {
+      color: var(--medical-blue);
+    }
   }
 
   .cnas-files {
-    margin-top: 4px;
-    font-size: 0.85rem;
+    margin-top: 8px;
+    font-size: 0.875rem;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
+    color: #4a5568;
+
+    .el-icon {
+      color: var(--medical-blue-light);
+    }
   }
 }
 
 .stats-row {
-  padding: 1rem 2rem;
+  padding: 1.5rem 2rem;
+  background: linear-gradient(180deg, #e8f4f8 0%, #f0f5f9 100%);
 }
 
 .stat-card {
   background: white;
-  border-radius: 12px;
-  padding: 1.25rem;
-  border-left: 4px solid;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-  transition: all 0.25s ease;
+  border-radius: 16px;
+  padding: 1.5rem;
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.06);
+  transition: all 0.3s ease;
   cursor: pointer;
-  
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  }
+
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(var(--medical-blue-rgb), 0.12);
+    border-color: rgba(var(--medical-blue-rgb), 0.15);
   }
-  
-  &.border-primary {
-    border-left-color: $primary-color;
+
+  &.border-primary::before {
+    background: linear-gradient(90deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
   }
-  
-  &.border-success {
-    border-left-color: $success-color;
+
+  &.border-success::before {
+    background: linear-gradient(90deg, #00b894 0%, #00d4aa 100%);
   }
-  
-  &.border-info {
-    border-left-color: $info-color;
+
+  &.border-info::before {
+    background: linear-gradient(90deg, var(--medical-blue-lighter) 0%, #90e0ef 100%);
   }
-  
-  &.border-warning {
-    border-left-color: $warning-color;
+
+  &.border-warning::before {
+    background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%);
   }
-  
-  &.border-danger {
-    border-left-color: $danger-color;
+
+  &.border-danger::before {
+    background: linear-gradient(90deg, #ef4444 0%, #f87171 100%);
   }
-  
-  &.border-secondary {
-    border-left-color: $secondary-color;
+
+  &.border-secondary::before {
+    background: linear-gradient(90deg, #6b7280 0%, #9ca3af 100%);
   }
 }
 
 .stat-value {
-  font-size: 2rem;
+  font-size: 2.2rem;
   font-weight: 700;
-  color: #333;
-  margin-bottom: 0.25rem;
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.5rem;
 }
 
 .stat-label {
-  color: #666;
-  font-size: 0.875rem;
+  color: #64748b;
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .filter-bar {
-  background: #f8f9fa;
-  padding: 1rem;
+  background: white;
+  padding: 1.25rem;
   margin: 0 2rem;
-  border-radius: 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.04);
 }
 
 .content-card {
   background: white;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border-radius: 16px;
+  border: 1px solid rgba(var(--medical-blue-rgb), 0.08);
+  box-shadow: 0 4px 16px rgba(var(--medical-blue-rgb), 0.05);
   transition: all 0.25s ease;
   margin: 1rem 2rem;
   overflow: hidden;
 
   .card-header {
-    background: #f8f9fa;
+    background: linear-gradient(135deg, #f8fafc 0%, #f0f5f9 100%);
     padding: 1rem 1.25rem;
-    border-bottom: 1px solid #e9ecef;
+    border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.1);
     font-weight: 600;
-    color: #495057;
+    color: var(--medical-blue);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1112,19 +849,38 @@ $bg-color: #f8fafc;
     display: flex;
     align-items: center;
     gap: 8px;
+    white-space: nowrap;
   }
 
   .person-avatar {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #667eea, #764ba2);
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
     color: white;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 0.9rem;
+    box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
+    flex-shrink: 0;
+  }
+
+  :deep(.el-table__cell) {
+    white-space: nowrap;
+
+    .cell {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  :deep(.el-table__cell .cell > div) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
@@ -1164,8 +920,49 @@ $bg-color: #f8fafc;
   }
 }
 
-// 表单样式
 .person-form {
+  :deep(.el-input__wrapper) {
+    border-radius: 8px;
+    box-shadow: 0 0 0 1px rgba(var(--medical-blue-rgb), 0.2) inset;
+    padding: 0 12px;
+    height: 40px;
+
+    &:hover {
+      box-shadow: 0 0 0 1px rgba(var(--medical-blue-light-rgb), 0.5) inset;
+    }
+
+    &.is-focus {
+      box-shadow: 0 0 0 1px var(--medical-blue) inset, 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
+    }
+  }
+
+  :deep(.el-select .el-input__wrapper) {
+    height: 40px;
+  }
+
+  :deep(.el-date-editor.el-input) {
+    width: 100%;
+
+    .el-input__wrapper {
+      height: 40px;
+    }
+  }
+
+  :deep(.el-form-item) {
+    margin-bottom: 20px;
+  }
+
+  :deep(.el-form-item__label) {
+    color: #475569;
+    font-weight: 500;
+    padding-right: 12px;
+  }
+
+  :deep(.el-form-item.is-required .el-form-item__label::before) {
+    content: '* ';
+    color: #ef4444;
+  }
+
   .form-section {
     margin-top: 1.5rem;
     margin-bottom: 1rem;
@@ -1178,7 +975,7 @@ $bg-color: #f8fafc;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #e9ecef;
+      border-bottom: 1px solid rgba(var(--medical-blue-rgb), 0.15);
       padding-bottom: 0.5rem;
     }
   }
@@ -1186,10 +983,10 @@ $bg-color: #f8fafc;
   .section-title {
     font-size: 1rem;
     font-weight: 600;
-    color: #495057;
+    color: var(--medical-blue);
     margin: 0;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid #e9ecef;
+    border-bottom: 2px solid rgba(var(--medical-blue-rgb), 0.15);
   }
 }
 
@@ -1233,50 +1030,52 @@ $bg-color: #f8fafc;
   color: #f56c6c;
 }
 
-// Element Plus 按钮主题色覆盖
 :deep(.el-button--primary) {
-  background-color: #667eea;
-  border-color: #667eea;
-  
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  border: none;
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
+
   &:hover,
   &:focus {
-    background-color: #6b46c1;
-    border-color: #6b46c1;
+    background: linear-gradient(135deg, #005a8d 0%, var(--medical-blue) 100%);
+    box-shadow: 0 4px 12px rgba(var(--medical-blue-rgb), 0.4);
+    transform: translateY(-1px);
   }
-  
+
   &:active {
-    background-color: #0369a1;
-    border-color: #0369a1;
+    background: linear-gradient(135deg, #004c75 0%, #005a8d 100%);
+    transform: translateY(0);
   }
 }
 
 :deep(.el-button--primary.is-plain) {
-  color: #667eea;
-  background-color: #ede9fe;
-  border-color: #7dd3fc;
-  
+  color: var(--medical-blue);
+  background: rgba(var(--medical-blue-light-rgb), 0.1);
+  border: 1px solid var(--medical-blue-light);
+
   &:hover,
   &:focus {
     color: #fff;
-    background-color: #667eea;
-    border-color: #667eea;
+    background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+    border-color: transparent;
   }
 }
 
 :deep(.el-pagination.is-background .el-pager li:not(.is-disabled).is-active) {
-  background-color: #667eea;
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  box-shadow: 0 2px 8px rgba(var(--medical-blue-rgb), 0.3);
 }
 
 :deep(.el-pagination.is-background .el-pager li:not(.is-disabled):hover) {
-  color: #667eea;
+  color: var(--medical-blue);
 }
 
 :deep(.el-input__wrapper.is-focus) {
-  box-shadow: 0 0 0 1px #667eea inset;
+  box-shadow: 0 0 0 1px var(--medical-blue) inset, 0 0 0 3px rgba(var(--medical-blue-rgb), 0.1);
 }
 
 :deep(.el-select .el-input.is-focus .el-input__wrapper) {
-  box-shadow: 0 0 0 1px #667eea inset;
+  box-shadow: 0 0 0 1px var(--medical-blue) inset;
 }
 
 :deep(.el-tag--success) {
@@ -1286,9 +1085,9 @@ $bg-color: #f8fafc;
 }
 
 :deep(.el-tag--info) {
-  background-color: #ede9fe;
-  border-color: #ddd6fe;
-  color: #0369a1;
+  background-color: rgba(var(--medical-blue-light-rgb), 0.1);
+  border-color: rgba(var(--medical-blue-light-rgb), 0.3);
+  color: var(--medical-blue);
 }
 
 :deep(.el-tag--warning) {
@@ -1301,5 +1100,57 @@ $bg-color: #f8fafc;
   background-color: #fee2e2;
   border-color: #fecaca;
   color: #b91c1c;
+}
+
+:deep(.el-dialog) {
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(var(--medical-blue-rgb), 0.2);
+}
+
+:deep(.el-dialog__header) {
+  background: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 100%);
+  margin-right: 0;
+  padding: 1rem 1.5rem;
+  position: relative;
+
+  .el-dialog__title {
+    font-weight: 600;
+    color: white;
+    font-size: 1.1rem;
+  }
+
+  .el-dialog__headerbtn {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    top: 50%;
+    transform: translateY(-50%);
+    right: 1rem;
+
+    .el-dialog__close {
+      color: white;
+      font-size: 16px;
+
+      &:hover {
+        color: #f0f9ff;
+        transform: rotate(90deg);
+        transition: all 0.3s ease;
+      }
+    }
+  }
+}
+
+:deep(.el-dialog__body) {
+  padding: 1.5rem;
+  background: linear-gradient(180deg, #f8fafc 0%, #f0f5f9 100%);
+}
+
+:deep(.el-dialog__footer) {
+  border-top: 1px solid rgba(var(--medical-blue-rgb), 0.1);
+  padding: 1rem 1.5rem;
+  background: white;
 }
 </style>

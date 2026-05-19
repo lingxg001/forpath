@@ -1,5 +1,6 @@
 package com.forpath.service;
 
+import com.forpath.constants.FeatureConstants;
 import com.forpath.dto.LicenseFeatureConfigDTO;
 import com.forpath.entity.Feature;
 import com.forpath.entity.LicenseFeature;
@@ -13,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 授权配置服务
@@ -28,7 +30,9 @@ public class LicenseConfigService {
     
     /**
      * 获取指定授权版本的功能配置
+     * 注：Feature 表数据量固定且很小（通常 < 100 条），findAll 不会导致性能问题
      */
+    @Transactional(readOnly = true)
     public LicenseFeatureConfigDTO getLicenseFeatureConfig(LicenseType licenseType) {
         LicenseFeatureConfigDTO config = new LicenseFeatureConfigDTO();
         config.setLicenseType(licenseType.name());
@@ -46,7 +50,7 @@ public class LicenseConfigService {
             
             // 检查该功能是否已启用
             boolean enabled = enabledFeatures.stream()
-                .anyMatch(lf -> lf.getFeature().getId().equals(feature.getId()) && lf.getIsEnabled());
+                .anyMatch(lf -> lf.getFeature() != null && Objects.equals(lf.getFeature().getId(), feature.getId()) && Boolean.TRUE.equals(lf.getIsEnabled()));
             item.setEnabled(enabled);
             
             items.add(item);
@@ -126,16 +130,16 @@ public class LicenseConfigService {
         switch (type) {
             case TRIAL:
                 // 试用版：基础功能 + 部分高级功能（用于展示）
-                return !code.equals("API_ACCESS") && !code.equals("MULTI_ORG");
-                
+                return !FeatureConstants.API_ACCESS.equals(code) && !FeatureConstants.MULTI_ORG.equals(code);
+
             case STANDARD:
                 // 标准版：基础功能
-                return !code.equals("ANALYSIS") && !code.equals("AI_ASSIST") 
-                    && !code.equals("API_ACCESS") && !code.equals("MULTI_ORG");
-                
+                return !FeatureConstants.ANALYSIS.equals(code) && !FeatureConstants.AI_ASSIST.equals(code)
+                    && !FeatureConstants.API_ACCESS.equals(code) && !FeatureConstants.MULTI_ORG.equals(code);
+
             case PROFESSIONAL:
                 // 专业版：除企业专属外全部
-                return !code.equals("API_ACCESS") && !code.equals("MULTI_ORG");
+                return !FeatureConstants.API_ACCESS.equals(code) && !FeatureConstants.MULTI_ORG.equals(code);
                 
             case ENTERPRISE:
                 // 企业版：全部功能
@@ -149,6 +153,7 @@ public class LicenseConfigService {
     /**
      * 检查某功能是否对某授权类型启用
      */
+    @Transactional(readOnly = true)
     public boolean isFeatureEnabledForType(LicenseType licenseType, Long featureId) {
         return licenseFeatureRepository.existsByLicenseTypeAndFeatureIdAndIsEnabledTrue(licenseType, featureId);
     }

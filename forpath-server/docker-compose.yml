@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: forpath-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: forpath_root_2024
+      MYSQL_DATABASE: forpath
+      MYSQL_USER: forpath
+      MYSQL_PASSWORD: forpath_pass_2024
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: forpath-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-32-char-min}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-86400000}
+      INIT_DEFAULT_PASSWORD: ${INIT_DEFAULT_PASSWORD:-admin123}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: forpath
+      MYSQL_USER: forpath
+      MYSQL_PASSWORD: forpath_pass_2024
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080}
+    volumes:
+      - ./uploads:/opt/forpath/uploads
+      - ./logs:/opt/forpath/logs
+
+volumes:
+  mysql_data:

@@ -11,6 +11,20 @@
   --primary-light: #60a5fa;
   --primary-lighter: #7dd3fc;
   --primary-lightest: #e0f2fe;
+
+  /* ---------- 医疗蓝渐变主题（页面头部/卡片） ---------- */
+  --medical-blue: #0077b6;
+  --medical-blue-rgb: 0, 119, 182;
+  --medical-blue-light: #00b4d8;
+  --medical-blue-light-rgb: 0, 180, 216;
+  --medical-blue-lighter: #48cae4;
+  --medical-blue-lighter-rgb: 72, 202, 228;
+  --medical-blue-dark: #004d7a;
+  --medical-blue-dark-rgb: 0, 77, 122;
+  --medical-gradient: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-blue-light) 50%, var(--medical-blue-lighter) 100%);
+  --medical-shadow: rgba(var(--medical-blue-rgb), 0.3);
+  --medical-shadow-sm: rgba(var(--medical-blue-rgb), 0.25);
+  --medical-shadow-xs: rgba(var(--medical-blue-rgb), 0.1);
   
   /* ---------- 功能色 ---------- */
   /* 成功 - 医疗绿 */

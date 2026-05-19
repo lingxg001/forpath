@@ -174,9 +174,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Phone, ArrowLeft, Plus, List, Document, Clock, Loading, CircleCheck } from '@element-plus/icons-vue'
+import request from '@/utils/request'
 
 const loading = ref(false)
 const dialogVisible = ref(false)
@@ -196,11 +197,36 @@ const form = reactive({
   submitDate: ''
 })
 
-const complaintList = ref([
+const defaultComplaints = [
   { id: 1, code: 'CP-2026-001', customer: '张三', type: '服务质量', content: '检验报告等待时间过长，影响病人治疗', status: '待处理', submitDate: '2026-03-15', handler: '', phone: '13800138001', result: '' },
   { id: 2, code: 'CP-2026-002', customer: '李四', type: '检验结果', content: '对检验结果有疑问，要求复检', status: '处理中', submitDate: '2026-03-14', handler: '王医生', phone: '13900139001', result: '已安排复检' },
   { id: 3, code: 'CP-2026-003', customer: '王五', type: '报告延迟', content: '报告超出承诺时间未出', status: '已解决', submitDate: '2026-03-10', handler: '李主任', phone: '13700137001', result: '已加急处理并解释' }
-])
+]
+
+const complaintList = ref<any[]>([])
+
+// 从后端加载数据
+const loadData = async () => {
+  try {
+    const res: any = await request.get('/internal/page-data/complaint')
+    if (res.code === 200 && res.data && Array.isArray(res.data)) {
+      complaintList.value = res.data
+    } else {
+      complaintList.value = [...defaultComplaints]
+    }
+  } catch (e) {
+    complaintList.value = [...defaultComplaints]
+  }
+}
+
+// 保存到后端
+const saveToBackend = async () => {
+  try {
+    await request.post('/internal/page-data/complaint', complaintList.value)
+  } catch (e) {
+    console.error('保存投诉数据失败', e)
+  }
+}
 
 const stats = computed(() => {
   return {
@@ -240,29 +266,39 @@ const viewComplaint = (row: any) => {
   ElMessage.info(`投诉编号: ${row.code}\n投诉人: ${row.customer}\n状态: ${row.status}`)
 }
 
-const saveComplaint = () => {
+const saveComplaint = async () => {
   if (isEditing.value && currentId.value) {
     const index = complaintList.value.findIndex(c => c.id === currentId.value)
     if (index > -1) complaintList.value[index] = { ...complaintList.value[index], ...form }
     ElMessage.success('更新成功')
   } else {
-    const newId = Math.max(...complaintList.value.map(c => c.id)) + 1
+    const newId = complaintList.value.length > 0 ? Math.max(...complaintList.value.map(c => c.id)) + 1 : 1
     complaintList.value.push({ id: newId, ...form, submitDate: new Date().toISOString().split('T')[0] })
     ElMessage.success('新增成功')
   }
+  await saveToBackend()
   dialogVisible.value = false
 }
 
 const deleteComplaint = (id: number) => {
-  ElMessageBox.confirm('确定要删除这条投诉记录吗？', '提示', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }).then(() => {
+  ElMessageBox.confirm('确定要删除这条投诉记录吗？', '提示', { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }).then(async () => {
     complaintList.value = complaintList.value.filter(c => c.id !== id)
+    await saveToBackend()
     ElMessage.success('删除成功')
   })
 }
 
+let loadingTimer: ReturnType<typeof setTimeout> | null = null
+
 onMounted(() => {
   loading.value = true
-  setTimeout(() => loading.value = false, 300)
+  loadData().then(() => {
+    loadingTimer = setTimeout(() => loading.value = false, 300)
+  })
+})
+
+onUnmounted(() => {
+  if (loadingTimer) clearTimeout(loadingTimer)
 })
 </script>
 

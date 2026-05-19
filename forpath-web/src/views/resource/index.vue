@@ -84,13 +84,34 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { Box, ArrowLeft, User, Setting, HomeFilled, List } from '@element-plus/icons-vue'
+import request from '@/utils/request'
 
 const stats = ref({
-  personnel: 25,
-  equipment: 48,
-  facility: 12,
-  reagent: 156
+  personnel: 0,
+  equipment: 0,
+  facility: 0,
+  reagent: 0
 })
+
+const loadStats = async () => {
+  try {
+    const [personnelRes, equipmentRes, facilityRes, reagentRes] = await Promise.all([
+      request.get('/internal/personnel?page=1&size=1').catch(() => ({ data: { code: 200, data: { total: 0 } } })),
+      request.get('/internal/equipment?page=1&size=1').catch(() => ({ data: { code: 200, data: { total: 0 } } })),
+      request.get('/internal/facilities?page=1&size=1').catch(() => ({ data: { code: 200, data: { total: 0 } } })),
+      request.get('/internal/reagents?page=1&size=1').catch(() => ({ data: { code: 200, data: { total: 0 } } }))
+    ])
+    stats.value.personnel = personnelRes.data?.data?.total || 0
+    stats.value.equipment = equipmentRes.data?.data?.total || 0
+    stats.value.facility = facilityRes.data?.data?.total || 0
+    stats.value.reagent = reagentRes.data?.data?.total || 0
+  } catch (e) {
+    console.error('加载统计数据失败:', e)
+    stats.value = { personnel: 25, equipment: 48, facility: 12, reagent: 156 }
+  }
+}
+
+onMounted(() => loadStats())
 </script>
 
 <style scoped lang="scss">
